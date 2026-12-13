@@ -2,7 +2,7 @@ from typing import AsyncGenerator, Optional
 
 import pytest
 
-import sentry_sdk
+import mytracelight_sdk
 
 strawberry = pytest.importorskip("strawberry")
 pytest.importorskip("fastapi")
@@ -15,25 +15,25 @@ from flask import Flask
 from strawberry.fastapi import GraphQLRouter
 from strawberry.flask.views import GraphQLView
 
-from sentry_sdk.consts import OP
-from sentry_sdk.integrations.fastapi import FastApiIntegration
-from sentry_sdk.integrations.flask import FlaskIntegration
-from sentry_sdk.integrations.starlette import StarletteIntegration
-from sentry_sdk.integrations.strawberry import (
-    SentryAsyncExtension,
-    SentrySyncExtension,
+from mytracelight_sdk.consts import OP
+from mytracelight_sdk.integrations.fastapi import FastApiIntegration
+from mytracelight_sdk.integrations.flask import FlaskIntegration
+from mytracelight_sdk.integrations.starlette import StarletteIntegration
+from mytracelight_sdk.integrations.strawberry import (
+    MyTraceLightAsyncExtension,
+    MyTraceLightSyncExtension,
     StrawberryIntegration,
 )
 from tests.conftest import ApproxDict
 
 try:
     from strawberry.extensions.tracing import (
-        SentryTracingExtension,
-        SentryTracingExtensionSync,
+        MyTraceLightTracingExtension,
+        MyTraceLightTracingExtensionSync,
     )
 except ImportError:
-    SentryTracingExtension = None
-    SentryTracingExtensionSync = None
+    MyTraceLightTracingExtension = None
+    MyTraceLightTracingExtensionSync = None
 
 parameterize_strawberry_test = pytest.mark.parametrize(
     "client_factory,async_execution,framework_integrations",
@@ -70,12 +70,12 @@ class QueryWithArg:
 class QueryWithCaptureException:
     @strawberry.field
     def echo(self, value: str) -> str:
-        sentry_sdk.capture_exception(RuntimeError("boom"))
+        mytracelight_sdk.capture_exception(RuntimeError("boom"))
         return value
 
     @strawberry.field
     def hello(self) -> str:
-        sentry_sdk.capture_exception(RuntimeError("boom"))
+        mytracelight_sdk.capture_exception(RuntimeError("boom"))
         return "Hello World"
 
 
@@ -122,65 +122,65 @@ def sync_app_client_factory():
     return create_app
 
 
-def test_async_execution_uses_async_extension(sentry_init):
-    sentry_init(integrations=[StrawberryIntegration(async_execution=True)])
+def test_async_execution_uses_async_extension(mytracelight_init):
+    mytracelight_init(integrations=[StrawberryIntegration(async_execution=True)])
 
     schema = strawberry.Schema(Query)
-    assert SentryAsyncExtension in schema.extensions
-    assert SentrySyncExtension not in schema.extensions
+    assert MyTraceLightAsyncExtension in schema.extensions
+    assert MyTraceLightSyncExtension not in schema.extensions
 
 
-def test_sync_execution_uses_sync_extension(sentry_init):
-    sentry_init(integrations=[StrawberryIntegration(async_execution=False)])
+def test_sync_execution_uses_sync_extension(mytracelight_init):
+    mytracelight_init(integrations=[StrawberryIntegration(async_execution=False)])
 
     schema = strawberry.Schema(Query)
-    assert SentrySyncExtension in schema.extensions
-    assert SentryAsyncExtension not in schema.extensions
+    assert MyTraceLightSyncExtension in schema.extensions
+    assert MyTraceLightAsyncExtension not in schema.extensions
 
 
-def test_use_sync_extension_if_not_specified(sentry_init):
-    sentry_init(integrations=[StrawberryIntegration()])
+def test_use_sync_extension_if_not_specified(mytracelight_init):
+    mytracelight_init(integrations=[StrawberryIntegration()])
     schema = strawberry.Schema(Query)
-    assert SentrySyncExtension in schema.extensions
-    assert SentryAsyncExtension not in schema.extensions
+    assert MyTraceLightSyncExtension in schema.extensions
+    assert MyTraceLightAsyncExtension not in schema.extensions
 
 
 @pytest.mark.skipif(
-    SentryTracingExtension is None,
-    reason="SentryTracingExtension no longer available in this Strawberry version",
+    MyTraceLightTracingExtension is None,
+    reason="MyTraceLightTracingExtension no longer available in this Strawberry version",
 )
-def test_replace_existing_sentry_async_extension(sentry_init):
-    sentry_init(integrations=[StrawberryIntegration()])
+def test_replace_existing_mytracelight_async_extension(mytracelight_init):
+    mytracelight_init(integrations=[StrawberryIntegration()])
 
-    schema = strawberry.Schema(Query, extensions=[SentryTracingExtension])
-    assert SentryTracingExtension not in schema.extensions
-    assert SentrySyncExtension not in schema.extensions
-    assert SentryAsyncExtension in schema.extensions
+    schema = strawberry.Schema(Query, extensions=[MyTraceLightTracingExtension])
+    assert MyTraceLightTracingExtension not in schema.extensions
+    assert MyTraceLightSyncExtension not in schema.extensions
+    assert MyTraceLightAsyncExtension in schema.extensions
 
 
 @pytest.mark.skipif(
-    SentryTracingExtensionSync is None,
-    reason="SentryTracingExtensionSync no longer available in this Strawberry version",
+    MyTraceLightTracingExtensionSync is None,
+    reason="MyTraceLightTracingExtensionSync no longer available in this Strawberry version",
 )
-def test_replace_existing_sentry_sync_extension(sentry_init):
-    sentry_init(integrations=[StrawberryIntegration()])
+def test_replace_existing_mytracelight_sync_extension(mytracelight_init):
+    mytracelight_init(integrations=[StrawberryIntegration()])
 
-    schema = strawberry.Schema(Query, extensions=[SentryTracingExtensionSync])
-    assert SentryTracingExtensionSync not in schema.extensions
-    assert SentryAsyncExtension not in schema.extensions
-    assert SentrySyncExtension in schema.extensions
+    schema = strawberry.Schema(Query, extensions=[MyTraceLightTracingExtensionSync])
+    assert MyTraceLightTracingExtensionSync not in schema.extensions
+    assert MyTraceLightAsyncExtension not in schema.extensions
+    assert MyTraceLightSyncExtension in schema.extensions
 
 
 @parameterize_strawberry_test
 def test_do_not_capture_request_if_data_collection_settings_are_off(
     request,
-    sentry_init,
+    mytracelight_init,
     capture_events,
     client_factory,
     async_execution,
     framework_integrations,
 ):
-    sentry_init(
+    mytracelight_init(
         data_collection={
             "graphql": {"document": False, "variables": False},
             "http_bodies": [],
@@ -237,7 +237,7 @@ def test_do_not_capture_request_if_data_collection_settings_are_off(
 )
 def test_event_processor_data_collection(
     request,
-    sentry_init,
+    mytracelight_init,
     capture_events,
     client_factory,
     async_execution,
@@ -250,7 +250,7 @@ def test_event_processor_data_collection(
         + framework_integrations,
         "data_collection": data_collection,
     }
-    sentry_init(**init_kwargs)
+    mytracelight_init(**init_kwargs)
     events = capture_events()
 
     schema = strawberry.Schema(QueryWithArg)
@@ -302,7 +302,7 @@ def test_event_processor_data_collection(
 @parameterize_strawberry_test
 def test_response_data_collection(
     request,
-    sentry_init,
+    mytracelight_init,
     capture_events,
     client_factory,
     async_execution,
@@ -311,7 +311,7 @@ def test_response_data_collection(
     expect_response,
 ):
     data_collection = {} if http_bodies is None else {"http_bodies": http_bodies}
-    sentry_init(
+    mytracelight_init(
         integrations=[StrawberryIntegration(async_execution=async_execution)]
         + framework_integrations,
         data_collection=data_collection,
@@ -370,12 +370,12 @@ def test_response_data_collection(
     ],
 )
 def test_request_data_collection_no_framework(
-    sentry_init, capture_events, data_collection, expect_query, expect_variables
+    mytracelight_init, capture_events, data_collection, expect_query, expect_variables
 ):
     # capturing an event during direct schema execution (without a web
     # framework integration) exercises the request data collection through
     # the integration's public event-processing path
-    sentry_init(
+    mytracelight_init(
         integrations=[StrawberryIntegration()],
         data_collection=data_collection,
     )
@@ -414,8 +414,8 @@ def test_request_data_collection_no_framework(
         assert "variables" not in request_data
 
 
-def test_request_data_collection_no_variables(sentry_init, capture_events):
-    sentry_init(
+def test_request_data_collection_no_variables(mytracelight_init, capture_events):
+    mytracelight_init(
         integrations=[StrawberryIntegration()],
         data_collection={"graphql": {"document": True, "variables": True}},
     )
@@ -440,13 +440,13 @@ def test_request_data_collection_no_variables(sentry_init, capture_events):
 @parameterize_strawberry_test
 def test_breadcrumb_no_operation_name(
     request,
-    sentry_init,
+    mytracelight_init,
     capture_events,
     client_factory,
     async_execution,
     framework_integrations,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[
             StrawberryIntegration(async_execution=async_execution),
         ]
@@ -477,13 +477,13 @@ def test_breadcrumb_no_operation_name(
 @parameterize_strawberry_test
 def test_capture_segment_on_error(
     request,
-    sentry_init,
+    mytracelight_init,
     capture_items,
     client_factory,
     async_execution,
     framework_integrations,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[
             StrawberryIntegration(async_execution=async_execution),
         ]
@@ -501,7 +501,7 @@ def test_capture_segment_on_error(
     query = "query ErrorQuery { error }"
     client.post("/graphql", json={"query": query, "operationName": "ErrorQuery"})
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     error_events = [i.payload for i in items if i.type == "event"]
     spans = [i.payload for i in items if i.type == "span"]
 
@@ -537,13 +537,13 @@ def test_capture_segment_on_error(
 @parameterize_strawberry_test
 def test_capture_segment_on_success(
     request,
-    sentry_init,
+    mytracelight_init,
     capture_items,
     client_factory,
     async_execution,
     framework_integrations,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[
             StrawberryIntegration(async_execution=async_execution),
         ]
@@ -561,7 +561,7 @@ def test_capture_segment_on_success(
     query = "query GreetingQuery { hello }"
     client.post("/graphql", json={"query": query, "operationName": "GreetingQuery"})
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [i.payload for i in items]
 
     assert len(spans) == 5
@@ -594,13 +594,13 @@ def test_capture_segment_on_success(
 @parameterize_strawberry_test
 def test_segment_no_operation_name(
     request,
-    sentry_init,
+    mytracelight_init,
     capture_items,
     client_factory,
     async_execution,
     framework_integrations,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[
             StrawberryIntegration(async_execution=async_execution),
         ]
@@ -618,7 +618,7 @@ def test_segment_no_operation_name(
     query = "{ hello }"
     client.post("/graphql", json={"query": query})
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [i.payload for i in items]
 
     assert len(spans) == 5
@@ -650,13 +650,13 @@ def test_segment_no_operation_name(
 @parameterize_strawberry_test
 def test_segment_mutation(
     request,
-    sentry_init,
+    mytracelight_init,
     capture_items,
     client_factory,
     async_execution,
     framework_integrations,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[
             StrawberryIntegration(async_execution=async_execution),
         ]
@@ -674,7 +674,7 @@ def test_segment_mutation(
     query = 'mutation Change { change(attribute: "something") }'
     client.post("/graphql", json={"query": query})
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [i.payload for i in items]
 
     assert len(spans) == 5
@@ -722,7 +722,7 @@ def test_segment_mutation(
 )
 def test_graphql_span_data_collection(
     request,
-    sentry_init,
+    mytracelight_init,
     capture_items,
     client_factory,
     async_execution,
@@ -737,7 +737,7 @@ def test_graphql_span_data_collection(
         "data_collection": data_collection,
     }
 
-    sentry_init(**init_kwargs)
+    mytracelight_init(**init_kwargs)
 
     items = capture_items("span")
 
@@ -749,7 +749,7 @@ def test_graphql_span_data_collection(
     query = "query GreetingQuery { hello }"
     client.post("/graphql", json={"query": query, "operationName": "GreetingQuery"})
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [i.payload for i in items]
     assert len(spans) == 5
     query_span = spans[3]
@@ -778,7 +778,7 @@ def test_graphql_span_data_collection(
 )
 def test_handle_none_query_gracefully(
     request,
-    sentry_init,
+    mytracelight_init,
     capture_events,
     client_factory,
     async_execution,
@@ -791,7 +791,7 @@ def test_handle_none_query_gracefully(
     }
     if data_collection is not None:
         init_kwargs["data_collection"] = data_collection
-    sentry_init(**init_kwargs)
+    mytracelight_init(**init_kwargs)
     events = capture_events()
 
     schema = strawberry.Schema(Query)
@@ -801,13 +801,13 @@ def test_handle_none_query_gracefully(
 
     client.post("/graphql", json={})
 
-    assert len(events) == 0, "expected no events to be sent to Sentry"
+    assert len(events) == 0, "expected no events to be sent to MyTraceLight"
 
 
 @parameterize_strawberry_test
 def test_span_origin_for_gql_mutations_and_related_ops(
     request,
-    sentry_init,
+    mytracelight_init,
     capture_items,
     client_factory,
     async_execution,
@@ -816,7 +816,7 @@ def test_span_origin_for_gql_mutations_and_related_ops(
     """
     Tests for OP.GRAPHQL_MUTATION, OP.GRAPHQL_PARSE, OP.GRAPHQL_VALIDATE, OP.GRAPHQL_RESOLVE,
     """
-    sentry_init(
+    mytracelight_init(
         integrations=[
             StrawberryIntegration(async_execution=async_execution),
         ]
@@ -836,7 +836,7 @@ def test_span_origin_for_gql_mutations_and_related_ops(
 
     is_flask = "Flask" in str(framework_integrations[0])
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [i.payload for i in items]
 
     assert len(spans) == 5
@@ -855,7 +855,7 @@ def test_span_origin_for_gql_mutations_and_related_ops(
 @parameterize_strawberry_test
 def test_span_origin_for_gql_query_ops(
     request,
-    sentry_init,
+    mytracelight_init,
     capture_items,
     client_factory,
     async_execution,
@@ -864,7 +864,7 @@ def test_span_origin_for_gql_query_ops(
     """
     Tests for OP.GRAPHQL_QUERY
     """
-    sentry_init(
+    mytracelight_init(
         integrations=[
             StrawberryIntegration(async_execution=async_execution),
         ]
@@ -884,7 +884,7 @@ def test_span_origin_for_gql_query_ops(
 
     is_flask = "Flask" in str(framework_integrations[0])
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [i.payload for i in items]
 
     assert len(spans) == 5
@@ -903,7 +903,7 @@ def test_span_origin_for_gql_query_ops(
 @parameterize_strawberry_test
 def test_span_origin3(
     request,
-    sentry_init,
+    mytracelight_init,
     capture_items,
     client_factory,
     async_execution,
@@ -912,7 +912,7 @@ def test_span_origin3(
     """
     Tests for OP.GRAPHQL_SUBSCRIPTION
     """
-    sentry_init(
+    mytracelight_init(
         integrations=[
             StrawberryIntegration(async_execution=async_execution),
         ]
@@ -932,7 +932,7 @@ def test_span_origin3(
 
     is_flask = "Flask" in str(framework_integrations[0])
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [i.payload for i in items]
 
     assert len(spans) == 5

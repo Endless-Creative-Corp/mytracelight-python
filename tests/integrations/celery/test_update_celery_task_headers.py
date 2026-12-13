@@ -4,9 +4,9 @@ from unittest import mock
 
 import pytest
 
-import sentry_sdk
-from sentry_sdk.integrations.celery import _update_celery_task_headers
-from sentry_sdk.tracing_utils import Baggage
+import mytracelight_sdk
+from mytracelight_sdk.integrations.celery import _update_celery_task_headers
+from mytracelight_sdk.tracing_utils import Baggage
 
 BAGGAGE_VALUE = (
     "sentry-trace_id=771a43a4192642f0b136d5159a501700,"
@@ -15,7 +15,7 @@ BAGGAGE_VALUE = (
     "custom=value"
 )
 
-SENTRY_TRACE_VALUE = "771a43a4192642f0b136d5159a501700-1234567890abcdef-1"
+MYTRACELIGHT_TRACE_VALUE = "771a43a4192642f0b136d5159a501700-1234567890abcdef-1"
 
 
 @pytest.mark.parametrize("monitor_beat_tasks", [True, False, None, "", "bla", 1, 0])
@@ -28,21 +28,21 @@ def test_monitor_beat_tasks(monitor_beat_tasks):
     assert headers == {}  # left unchanged
 
     if monitor_beat_tasks:
-        assert outgoing_headers["sentry-monitor-start-timestamp-s"] == mock.ANY
+        assert outgoing_headers["mytracelight-monitor-start-timestamp-s"] == mock.ANY
         assert (
-            outgoing_headers["headers"]["sentry-monitor-start-timestamp-s"] == mock.ANY
+            outgoing_headers["headers"]["mytracelight-monitor-start-timestamp-s"] == mock.ANY
         )
     else:
-        assert "sentry-monitor-start-timestamp-s" not in outgoing_headers
-        assert "sentry-monitor-start-timestamp-s" not in outgoing_headers["headers"]
+        assert "mytracelight-monitor-start-timestamp-s" not in outgoing_headers
+        assert "mytracelight-monitor-start-timestamp-s" not in outgoing_headers["headers"]
 
 
 @pytest.mark.parametrize("monitor_beat_tasks", [True, False, None, "", "bla", 1, 0])
 def test_monitor_beat_tasks_with_headers(monitor_beat_tasks):
     headers = {
         "blub": "foo",
-        "sentry-something": "bar",
-        "sentry-task-enqueued-time": mock.ANY,
+        "mytracelight-something": "bar",
+        "mytracelight-task-enqueued-time": mock.ANY,
     }
     span = None
 
@@ -50,32 +50,32 @@ def test_monitor_beat_tasks_with_headers(monitor_beat_tasks):
 
     assert headers == {
         "blub": "foo",
-        "sentry-something": "bar",
-        "sentry-task-enqueued-time": mock.ANY,
+        "mytracelight-something": "bar",
+        "mytracelight-task-enqueued-time": mock.ANY,
     }  # left unchanged
 
     if monitor_beat_tasks:
         assert outgoing_headers["blub"] == "foo"
-        assert outgoing_headers["sentry-something"] == "bar"
-        assert outgoing_headers["sentry-monitor-start-timestamp-s"] == mock.ANY
-        assert outgoing_headers["headers"]["sentry-something"] == "bar"
+        assert outgoing_headers["mytracelight-something"] == "bar"
+        assert outgoing_headers["mytracelight-monitor-start-timestamp-s"] == mock.ANY
+        assert outgoing_headers["headers"]["mytracelight-something"] == "bar"
         assert (
-            outgoing_headers["headers"]["sentry-monitor-start-timestamp-s"] == mock.ANY
+            outgoing_headers["headers"]["mytracelight-monitor-start-timestamp-s"] == mock.ANY
         )
     else:
         assert outgoing_headers["blub"] == "foo"
-        assert outgoing_headers["sentry-something"] == "bar"
-        assert "sentry-monitor-start-timestamp-s" not in outgoing_headers
-        assert "sentry-monitor-start-timestamp-s" not in outgoing_headers["headers"]
+        assert outgoing_headers["mytracelight-something"] == "bar"
+        assert "mytracelight-monitor-start-timestamp-s" not in outgoing_headers
+        assert "mytracelight-monitor-start-timestamp-s" not in outgoing_headers["headers"]
 
 
-def test_span_with_segment(sentry_init):
-    sentry_init(traces_sample_rate=1.0)
+def test_span_with_segment(mytracelight_init):
+    mytracelight_init(traces_sample_rate=1.0)
     headers = {}
     monitor_beat_tasks = False
 
-    with sentry_sdk.start_span(name="test_segment") as segment:
-        with sentry_sdk.start_span(name="test_span") as span:
+    with mytracelight_sdk.start_span(name="test_segment") as segment:
+        with mytracelight_sdk.start_span(name="test_span") as span:
             outgoing_headers = _update_celery_task_headers(
                 headers, span, monitor_beat_tasks
             )
@@ -89,15 +89,15 @@ def test_span_with_segment(sentry_init):
             )
 
 
-def test_span_with_segment_custom_headers(sentry_init):
-    sentry_init(traces_sample_rate=1.0)
+def test_span_with_segment_custom_headers(mytracelight_init):
+    mytracelight_init(traces_sample_rate=1.0)
     headers = {
         "baggage": BAGGAGE_VALUE,
-        "sentry-trace": SENTRY_TRACE_VALUE,
+        "sentry-trace": MYTRACELIGHT_TRACE_VALUE,
     }
 
-    with sentry_sdk.start_span(name="test_segment") as segment:
-        with sentry_sdk.start_span(name="test_span") as span:
+    with mytracelight_sdk.start_span(name="test_segment") as segment:
+        with mytracelight_sdk.start_span(name="test_span") as span:
             outgoing_headers = _update_celery_task_headers(headers, span, False)
 
             assert outgoing_headers["sentry-trace"] == span._to_traceparent()
@@ -105,7 +105,7 @@ def test_span_with_segment_custom_headers(sentry_init):
 
             incoming_baggage = Baggage.from_incoming_header(headers["baggage"])
             combined_baggage = copy(segment._get_baggage())
-            combined_baggage.sentry_items.update(incoming_baggage.sentry_items)
+            combined_baggage.mytracelight_items.update(incoming_baggage.mytracelight_items)
             combined_baggage.third_party_items = ",".join(
                 [
                     x
@@ -125,20 +125,20 @@ def test_span_with_segment_custom_headers(sentry_init):
 
 
 @pytest.mark.parametrize("monitor_beat_tasks", [True, False])
-def test_celery_trace_propagation_default(sentry_init, monitor_beat_tasks):
+def test_celery_trace_propagation_default(mytracelight_init, monitor_beat_tasks):
     """
     The celery integration does not check the traces_sample_rate.
     By default traces_sample_rate is None which means "do not propagate traces".
     But the celery integration does not check this value.
     The Celery integration has its own mechanism to propagate traces:
-    https://docs.sentry.io/platforms/python/integrations/celery/#distributed-traces
+    https://docs.mytracelight.my.id/platforms/python/integrations/celery/#distributed-traces
     """
-    sentry_init()
+    mytracelight_init()
 
     headers = {}
     span = None
 
-    scope = sentry_sdk.get_isolation_scope()
+    scope = mytracelight_sdk.get_isolation_scope()
 
     outgoing_headers = _update_celery_task_headers(headers, span, monitor_beat_tasks)
 
@@ -148,11 +148,11 @@ def test_celery_trace_propagation_default(sentry_init, monitor_beat_tasks):
     assert outgoing_headers["headers"]["baggage"] == scope.get_baggage().serialize()
 
     if monitor_beat_tasks:
-        assert "sentry-monitor-start-timestamp-s" in outgoing_headers
-        assert "sentry-monitor-start-timestamp-s" in outgoing_headers["headers"]
+        assert "mytracelight-monitor-start-timestamp-s" in outgoing_headers
+        assert "mytracelight-monitor-start-timestamp-s" in outgoing_headers["headers"]
     else:
-        assert "sentry-monitor-start-timestamp-s" not in outgoing_headers
-        assert "sentry-monitor-start-timestamp-s" not in outgoing_headers["headers"]
+        assert "mytracelight-monitor-start-timestamp-s" not in outgoing_headers
+        assert "mytracelight-monitor-start-timestamp-s" not in outgoing_headers["headers"]
 
 
 @pytest.mark.parametrize(
@@ -160,21 +160,21 @@ def test_celery_trace_propagation_default(sentry_init, monitor_beat_tasks):
     list(itertools.product([None, 0, 0.0, 0.5, 1.0, 1, 2], [True, False])),
 )
 def test_celery_trace_propagation_traces_sample_rate(
-    sentry_init, traces_sample_rate, monitor_beat_tasks
+    mytracelight_init, traces_sample_rate, monitor_beat_tasks
 ):
     """
     The celery integration does not check the traces_sample_rate.
     By default traces_sample_rate is None which means "do not propagate traces".
     But the celery integration does not check this value.
     The Celery integration has its own mechanism to propagate traces:
-    https://docs.sentry.io/platforms/python/integrations/celery/#distributed-traces
+    https://docs.mytracelight.my.id/platforms/python/integrations/celery/#distributed-traces
     """
-    sentry_init(traces_sample_rate=traces_sample_rate)
+    mytracelight_init(traces_sample_rate=traces_sample_rate)
 
     headers = {}
     span = None
 
-    scope = sentry_sdk.get_isolation_scope()
+    scope = mytracelight_sdk.get_isolation_scope()
 
     outgoing_headers = _update_celery_task_headers(headers, span, monitor_beat_tasks)
 
@@ -184,8 +184,8 @@ def test_celery_trace_propagation_traces_sample_rate(
     assert outgoing_headers["headers"]["baggage"] == scope.get_baggage().serialize()
 
     if monitor_beat_tasks:
-        assert "sentry-monitor-start-timestamp-s" in outgoing_headers
-        assert "sentry-monitor-start-timestamp-s" in outgoing_headers["headers"]
+        assert "mytracelight-monitor-start-timestamp-s" in outgoing_headers
+        assert "mytracelight-monitor-start-timestamp-s" in outgoing_headers["headers"]
     else:
-        assert "sentry-monitor-start-timestamp-s" not in outgoing_headers
-        assert "sentry-monitor-start-timestamp-s" not in outgoing_headers["headers"]
+        assert "mytracelight-monitor-start-timestamp-s" not in outgoing_headers
+        assert "mytracelight-monitor-start-timestamp-s" not in outgoing_headers["headers"]

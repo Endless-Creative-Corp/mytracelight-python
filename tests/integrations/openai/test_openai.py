@@ -2,8 +2,8 @@ import json
 
 import pytest
 
-import sentry_sdk
-from sentry_sdk.utils import package_version
+import mytracelight_sdk
+from mytracelight_sdk.utils import package_version
 
 try:
     from openai import NOT_GIVEN
@@ -82,10 +82,10 @@ except ImportError:
 
 from unittest import mock  # python 3.3 and above
 
-from sentry_sdk.consts import OP, SPANDATA
-from sentry_sdk.integrations.openai import OpenAIIntegration
-from sentry_sdk.integrations.stdlib import StdlibIntegration
-from sentry_sdk.utils import safe_serialize
+from mytracelight_sdk.consts import OP, SPANDATA
+from mytracelight_sdk.integrations.openai import OpenAIIntegration
+from mytracelight_sdk.integrations.stdlib import StdlibIntegration
+from mytracelight_sdk.utils import safe_serialize
 
 try:
     from unittest.mock import AsyncMock
@@ -184,11 +184,11 @@ EXAMPLE_COMPLETIONS_TOOLS = [
     reason="ChatCompletionCustomToolParam is unavailable before.",
 )
 def test_chat_completion_tool_definitions(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     nonstreaming_chat_completions_model_response,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[OpenAIIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -249,7 +249,7 @@ def test_chat_completion_tool_definitions(
         ],
     )
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     span = next(item.payload for item in items)
 
     assert json.loads(span["attributes"][SPANDATA.GEN_AI_TOOL_DEFINITIONS]) == [
@@ -276,11 +276,11 @@ def test_chat_completion_tool_definitions(
 
 
 def test_nonstreaming_chat_completion_no_sensitive_data(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     nonstreaming_chat_completions_model_response,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[OpenAIIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -326,7 +326,7 @@ def test_nonstreaming_chat_completion_no_sensitive_data(
     )
 
     assert response == "the model response"
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     span = next(item.payload for item in items)
     assert span["attributes"]["sentry.op"] == "gen_ai.chat"
     assert span["attributes"][SPANDATA.GEN_AI_PROVIDER_NAME] == "openai"
@@ -427,13 +427,13 @@ def test_nonstreaming_chat_completion_no_sensitive_data(
     ],
 )
 def test_nonstreaming_chat_completion(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     get_messages,
     expected_system_instructions,
     nonstreaming_chat_completions_model_response,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[OpenAIIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -476,7 +476,7 @@ def test_nonstreaming_chat_completion(
     )
 
     assert response == "the model response"
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     span = next(item.payload for item in items)
     assert span["attributes"]["sentry.op"] == "gen_ai.chat"
     assert span["attributes"][SPANDATA.GEN_AI_PROVIDER_NAME] == "openai"
@@ -508,11 +508,11 @@ def test_nonstreaming_chat_completion(
 
 @pytest.mark.asyncio
 async def test_nonstreaming_chat_completion_async_no_sensitive_data(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     nonstreaming_chat_completions_model_response,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[OpenAIIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -555,7 +555,7 @@ async def test_nonstreaming_chat_completion_async_no_sensitive_data(
     response = response.choices[0].message.content
 
     assert response == "the model response"
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     span = next(item.payload for item in items)
     assert span["attributes"]["sentry.op"] == "gen_ai.chat"
     assert span["attributes"][SPANDATA.GEN_AI_PROVIDER_NAME] == "openai"
@@ -657,13 +657,13 @@ async def test_nonstreaming_chat_completion_async_no_sensitive_data(
     ],
 )
 async def test_nonstreaming_chat_completion_async(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     get_messages,
     expected_system_instructions,
     nonstreaming_chat_completions_model_response,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[OpenAIIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -703,7 +703,7 @@ async def test_nonstreaming_chat_completion_async(
     response = response.choices[0].message.content
 
     assert response == "the model response"
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     span = next(item.payload for item in items)
     assert span["attributes"]["sentry.op"] == "gen_ai.chat"
     assert span["attributes"][SPANDATA.GEN_AI_PROVIDER_NAME] == "openai"
@@ -744,12 +744,12 @@ def tiktoken_encoding_if_installed():
 
 # noinspection PyTypeChecker
 def test_streaming_chat_completion_no_sensitive_data(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     get_model_response,
     server_side_event_chunks,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[
             OpenAIIntegration(
                 tiktoken_encoding_name=tiktoken_encoding_if_installed(),
@@ -837,7 +837,7 @@ def test_streaming_chat_completion_no_sensitive_data(
         )
 
     assert response_string == "hello world"
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     span = next(item.payload for item in items)
     assert span["attributes"]["sentry.op"] == "gen_ai.chat"
     assert span["attributes"][SPANDATA.GEN_AI_PROVIDER_NAME] == "openai"
@@ -871,13 +871,13 @@ def test_streaming_chat_completion_no_sensitive_data(
     reason="OpenAI versions <=1.1.0 do not support the stream_options parameter.",
 )
 def test_streaming_chat_completion_with_usage_in_stream(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     get_model_response,
     server_side_event_chunks,
 ):
     """When stream_options=include_usage is set, token usage comes from the final chunk's usage field."""
-    sentry_init(
+    mytracelight_init(
         integrations=[OpenAIIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -944,7 +944,7 @@ def test_streaming_chat_completion_with_usage_in_stream(
         for _ in response_stream:
             pass
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     span = next(item.payload for item in items)
     assert span["attributes"]["sentry.op"] == "gen_ai.chat"
     assert span["attributes"]["gen_ai.usage.input_tokens"] == 20
@@ -957,13 +957,13 @@ def test_streaming_chat_completion_with_usage_in_stream(
     reason="OpenAI versions <=1.1.0 do not support the stream_options parameter.",
 )
 def test_streaming_chat_completion_empty_content_preserves_token_usage(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     get_model_response,
     server_side_event_chunks,
 ):
     """Token usage from the stream is recorded even when no content is produced (e.g. content filter)."""
-    sentry_init(
+    mytracelight_init(
         integrations=[OpenAIIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -1011,7 +1011,7 @@ def test_streaming_chat_completion_empty_content_preserves_token_usage(
         for _ in response_stream:
             pass
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     span = next(item.payload for item in items)
     assert span["attributes"]["sentry.op"] == "gen_ai.chat"
     assert span["attributes"]["gen_ai.usage.input_tokens"] == 20
@@ -1025,14 +1025,14 @@ def test_streaming_chat_completion_empty_content_preserves_token_usage(
 )
 @pytest.mark.asyncio
 async def test_streaming_chat_completion_empty_content_preserves_token_usage_async(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     get_model_response,
     async_iterator,
     server_side_event_chunks,
 ):
     """Token usage from the stream is recorded even when no content is produced - async variant."""
-    sentry_init(
+    mytracelight_init(
         integrations=[OpenAIIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -1082,7 +1082,7 @@ async def test_streaming_chat_completion_empty_content_preserves_token_usage_asy
         async for _ in response_stream:
             pass
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     span = next(item.payload for item in items)
     assert span["attributes"]["sentry.op"] == "gen_ai.chat"
     assert span["attributes"]["gen_ai.usage.input_tokens"] == 20
@@ -1096,14 +1096,14 @@ async def test_streaming_chat_completion_empty_content_preserves_token_usage_asy
 )
 @pytest.mark.asyncio
 async def test_streaming_chat_completion_async_with_usage_in_stream(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     get_model_response,
     async_iterator,
     server_side_event_chunks,
 ):
     """When stream_options=include_usage is set, token usage comes from the final chunk's usage field (async)."""
-    sentry_init(
+    mytracelight_init(
         integrations=[OpenAIIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -1172,7 +1172,7 @@ async def test_streaming_chat_completion_async_with_usage_in_stream(
         async for _ in response_stream:
             pass
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     span = next(item.payload for item in items)
     assert span["attributes"]["sentry.op"] == "gen_ai.chat"
     assert span["attributes"]["gen_ai.usage.input_tokens"] == 20
@@ -1266,7 +1266,7 @@ async def test_streaming_chat_completion_async_with_usage_in_stream(
     ],
 )
 def test_streaming_chat_completion(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     get_messages,
     expected_system_instructions,
@@ -1275,7 +1275,7 @@ def test_streaming_chat_completion(
     get_model_response,
     server_side_event_chunks,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[
             OpenAIIntegration(
                 tiktoken_encoding_name=tiktoken_encoding_if_installed(),
@@ -1359,7 +1359,7 @@ def test_streaming_chat_completion(
             map(lambda x: x.choices[0].delta.content, response_stream)
         )
     assert response_string == "hello world"
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     span = next(item.payload for item in items)
     assert span["attributes"]["sentry.op"] == "gen_ai.chat"
     assert span["attributes"][SPANDATA.GEN_AI_PROVIDER_NAME] == "openai"
@@ -1405,13 +1405,13 @@ def test_streaming_chat_completion(
 # noinspection PyTypeChecker
 @pytest.mark.asyncio
 async def test_streaming_chat_completion_async_no_sensitive_data(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     get_model_response,
     async_iterator,
     server_side_event_chunks,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[
             OpenAIIntegration(
                 tiktoken_encoding_name=tiktoken_encoding_if_installed(),
@@ -1502,7 +1502,7 @@ async def test_streaming_chat_completion_async_no_sensitive_data(
             response_string += x.choices[0].delta.content
 
     assert response_string == "hello world"
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     span = next(item.payload for item in items)
     assert span["attributes"]["sentry.op"] == "gen_ai.chat"
     assert span["attributes"][SPANDATA.GEN_AI_PROVIDER_NAME] == "openai"
@@ -1619,7 +1619,7 @@ async def test_streaming_chat_completion_async_no_sensitive_data(
     ],
 )
 async def test_streaming_chat_completion_async(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     get_messages,
     expected_system_instructions,
@@ -1629,7 +1629,7 @@ async def test_streaming_chat_completion_async(
     async_iterator,
     server_side_event_chunks,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[
             OpenAIIntegration(
                 tiktoken_encoding_name=tiktoken_encoding_if_installed(),
@@ -1718,7 +1718,7 @@ async def test_streaming_chat_completion_async(
             response_string += x.choices[0].delta.content
 
     assert response_string == "hello world"
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     span = next(item.payload for item in items)
     assert span["attributes"]["sentry.op"] == "gen_ai.chat"
     assert span["attributes"][SPANDATA.GEN_AI_PROVIDER_NAME] == "openai"
@@ -1762,10 +1762,10 @@ async def test_streaming_chat_completion_async(
 
 
 def test_bad_chat_completion(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[OpenAIIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -1783,17 +1783,17 @@ def test_bad_chat_completion(
         )
 
     (event,) = (item.payload for item in items if item.type == "event")
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     (span,) = (item.payload for item in items if item.type == "span")
     assert event["level"] == "error"
     assert span["status"] == "error"
 
 
 def test_span_status_error(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[OpenAIIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -1813,17 +1813,17 @@ def test_span_status_error(
     (error,) = (item.payload for item in items if item.type == "event")
     assert error["level"] == "error"
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items if item.type == "span"]
     assert spans[0]["status"] == "error"
 
 
 @pytest.mark.asyncio
 async def test_bad_chat_completion_async(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[OpenAIIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -1841,17 +1841,17 @@ async def test_bad_chat_completion_async(
         )
 
     (event,) = (item.payload for item in items if item.type == "event")
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     (span,) = (item.payload for item in items if item.type == "span")
     assert event["level"] == "error"
     assert span["status"] == "error"
 
 
 def test_embeddings_create_no_sensitive_data(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[OpenAIIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -1882,7 +1882,7 @@ def test_embeddings_create_no_sensitive_data(
 
     assert len(response.data[0].embedding) == 3
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     span = next(item.payload for item in items)
     assert span["attributes"]["sentry.op"] == "gen_ai.embeddings"
     assert span["attributes"][SPANDATA.GEN_AI_PROVIDER_NAME] == "openai"
@@ -1964,12 +1964,12 @@ def test_embeddings_create_no_sensitive_data(
     ],
 )
 def test_embeddings_create(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     get_input,
     expected_embeddings_input,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[OpenAIIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -2002,7 +2002,7 @@ def test_embeddings_create(
 
     assert len(response.data[0].embedding) == 3
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     span = next(item.payload for item in items)
     assert span["attributes"]["sentry.op"] == "gen_ai.embeddings"
     assert span["attributes"][SPANDATA.GEN_AI_PROVIDER_NAME] == "openai"
@@ -2019,10 +2019,10 @@ def test_embeddings_create(
 
 @pytest.mark.asyncio
 async def test_embeddings_create_async_no_sensitive_data(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[OpenAIIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -2055,7 +2055,7 @@ async def test_embeddings_create_async_no_sensitive_data(
 
     assert len(response.data[0].embedding) == 3
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     span = next(item.payload for item in items)
     assert span["attributes"]["sentry.op"] == "gen_ai.embeddings"
     assert span["attributes"][SPANDATA.GEN_AI_PROVIDER_NAME] == "openai"
@@ -2138,12 +2138,12 @@ async def test_embeddings_create_async_no_sensitive_data(
     ],
 )
 async def test_embeddings_create_async(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     get_input,
     expected_embeddings_input,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[OpenAIIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -2176,7 +2176,7 @@ async def test_embeddings_create_async(
 
     assert len(response.data[0].embedding) == 3
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     span = next(item.payload for item in items)
     assert span["attributes"]["sentry.op"] == "gen_ai.embeddings"
     assert span["attributes"][SPANDATA.GEN_AI_PROVIDER_NAME] == "openai"
@@ -2192,10 +2192,10 @@ async def test_embeddings_create_async(
 
 
 def test_embeddings_create_raises_error(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[OpenAIIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -2212,7 +2212,7 @@ def test_embeddings_create_raises_error(
         client.embeddings.create(input="hello", model="text-embedding-3-large")
 
     (event,) = (item.payload for item in items if item.type == "event")
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     (span,) = (item.payload for item in items if item.type == "span")
     assert event["level"] == "error"
     assert span["status"] == "error"
@@ -2220,10 +2220,10 @@ def test_embeddings_create_raises_error(
 
 @pytest.mark.asyncio
 async def test_embeddings_create_raises_error_async(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[OpenAIIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -2240,18 +2240,18 @@ async def test_embeddings_create_raises_error_async(
         await client.embeddings.create(input="hello", model="text-embedding-3-large")
 
     (event,) = (item.payload for item in items if item.type == "event")
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     (span,) = (item.payload for item in items if item.type == "span")
     assert event["level"] == "error"
     assert span["status"] == "error"
 
 
 def test_span_origin_nonstreaming_chat(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     nonstreaming_chat_completions_model_response,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[OpenAIIntegration()],
         traces_sample_rate=1.0,
     )
@@ -2276,18 +2276,18 @@ def test_span_origin_nonstreaming_chat(
         model="some-model", messages=[{"role": "system", "content": "hello"}]
     )
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items if item.type == "span"]
     assert spans[0]["attributes"]["sentry.origin"] == "auto.ai.openai"
 
 
 @pytest.mark.asyncio
 async def test_span_origin_nonstreaming_chat_async(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     nonstreaming_chat_completions_model_response,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[OpenAIIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -2313,16 +2313,16 @@ async def test_span_origin_nonstreaming_chat_async(
         model="some-model", messages=[{"role": "system", "content": "hello"}]
     )
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items if item.type == "span"]
     assert spans[0]["attributes"]["sentry.origin"] == "auto.ai.openai"
 
 
 def test_span_origin_streaming_chat(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[OpenAIIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -2374,18 +2374,18 @@ def test_span_origin_streaming_chat(
 
     "".join(map(lambda x: x.choices[0].delta.content, response_stream))
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items if item.type == "span"]
     assert spans[0]["attributes"]["sentry.origin"] == "auto.ai.openai"
 
 
 @pytest.mark.asyncio
 async def test_span_origin_streaming_chat_async(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     async_iterator,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[OpenAIIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -2444,16 +2444,16 @@ async def test_span_origin_streaming_chat_async(
 
     # "".join(map(lambda x: x.choices[0].delta.content, response_stream))
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items if item.type == "span"]
     assert spans[0]["attributes"]["sentry.origin"] == "auto.ai.openai"
 
 
 def test_span_origin_embeddings(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[OpenAIIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -2476,17 +2476,17 @@ def test_span_origin_embeddings(
 
     client.embeddings.create(input="hello", model="text-embedding-3-large")
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items if item.type == "span"]
     assert spans[0]["attributes"]["sentry.origin"] == "auto.ai.openai"
 
 
 @pytest.mark.asyncio
 async def test_span_origin_embeddings_async(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[OpenAIIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -2509,7 +2509,7 @@ async def test_span_origin_embeddings_async(
 
     await client.embeddings.create(input="hello", model="text-embedding-3-large")
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items if item.type == "span"]
     assert spans[0]["attributes"]["sentry.origin"] == "auto.ai.openai"
 
@@ -2519,14 +2519,14 @@ async def test_span_origin_embeddings_async(
     reason="Previous versions do not expose cached input tokens. See https://github.com/openai/openai-python/commit/7c8c11158c4e0b63fef495c32447d6e31870073f.",
 )
 def test_completions_token_usage_with_detailed_fields(
-    sentry_init,
+    mytracelight_init,
     capture_events,
     capture_items,
     nonstreaming_chat_completions_model_response,
     get_model_response,
 ):
     """Cached and reasoning token counts are extracted from prompt_tokens_details and completion_tokens_details."""
-    sentry_init(
+    mytracelight_init(
         integrations=[OpenAIIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -2562,7 +2562,7 @@ def test_completions_token_usage_with_detailed_fields(
             messages=[{"role": "user", "content": "hello"}],
         )
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     (span,) = (item.payload for item in items)
 
     assert span["attributes"][SPANDATA.GEN_AI_USAGE_INPUT_TOKENS] == 20
@@ -2573,14 +2573,14 @@ def test_completions_token_usage_with_detailed_fields(
 
 
 def test_completions_token_usage_manual_input_counting(
-    sentry_init,
+    mytracelight_init,
     capture_events,
     capture_items,
     nonstreaming_chat_completions_model_response,
     get_model_response,
 ):
     """When prompt_tokens is missing, input tokens are counted manually from messages."""
-    sentry_init(
+    mytracelight_init(
         integrations=[
             OpenAIIntegration(tiktoken_encoding_name=tiktoken_encoding_if_installed())
         ],
@@ -2620,7 +2620,7 @@ def test_completions_token_usage_manual_input_counting(
             ],
         )
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     (span,) = (item.payload for item in items)
 
     assert span["attributes"][SPANDATA.GEN_AI_USAGE_OUTPUT_TOKENS] == 10
@@ -2634,7 +2634,7 @@ def test_completions_token_usage_manual_input_counting(
     reason="Previous versions do not report token usage when streaming. See https://github.com/openai/openai-python/commit/6cc515874f5f4b26b35f408d6afc3c14b4dfe3b0.",
 )
 def test_completions_token_usage_manual_output_counting_streaming(
-    sentry_init,
+    mytracelight_init,
     capture_events,
     capture_items,
     get_model_response,
@@ -2642,7 +2642,7 @@ def test_completions_token_usage_manual_output_counting_streaming(
     streaming_chat_completions_model_response,
 ):
     """When completion_tokens is missing, output tokens are counted from streamed content."""
-    sentry_init(
+    mytracelight_init(
         integrations=[
             OpenAIIntegration(tiktoken_encoding_name=tiktoken_encoding_if_installed())
         ],
@@ -2680,7 +2680,7 @@ def test_completions_token_usage_manual_output_counting_streaming(
         for _ in response_stream:
             pass
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     (span,) = (item.payload for item in items)
 
     assert span["attributes"][SPANDATA.GEN_AI_USAGE_INPUT_TOKENS] == 20
@@ -2690,13 +2690,13 @@ def test_completions_token_usage_manual_output_counting_streaming(
 
 
 def test_completions_token_usage_manual_output_counting_choices(
-    sentry_init,
+    mytracelight_init,
     capture_events,
     capture_items,
     get_model_response,
 ):
     """When completion_tokens is missing, output tokens are counted from response.choices."""
-    sentry_init(
+    mytracelight_init(
         integrations=[
             OpenAIIntegration(tiktoken_encoding_name=tiktoken_encoding_if_installed())
         ],
@@ -2749,7 +2749,7 @@ def test_completions_token_usage_manual_output_counting_choices(
             messages=[{"role": "user", "content": "hello"}],
         )
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     (span,) = (item.payload for item in items)
 
     assert span["attributes"][SPANDATA.GEN_AI_USAGE_INPUT_TOKENS] == 20
@@ -2760,14 +2760,14 @@ def test_completions_token_usage_manual_output_counting_choices(
 
 @pytest.mark.skipif(SKIP_RESPONSES_TESTS, reason="Responses API not available")
 def test_responses_token_usage_manual_output_counting_response_output(
-    sentry_init,
+    mytracelight_init,
     capture_events,
     capture_items,
     get_model_response,
     nonstreaming_responses_model_response,
 ):
     """When output_tokens is missing, output tokens are counted from response.output."""
-    sentry_init(
+    mytracelight_init(
         integrations=[
             OpenAIIntegration(tiktoken_encoding_name=tiktoken_encoding_if_installed())
         ],
@@ -2804,7 +2804,7 @@ def test_responses_token_usage_manual_output_counting_response_output(
     ):
         client.responses.create(model="gpt-4o", input="hello")
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     (span,) = (item.payload for item in items)
 
     assert span["attributes"][SPANDATA.GEN_AI_USAGE_INPUT_TOKENS] == 20
@@ -2815,10 +2815,10 @@ def test_responses_token_usage_manual_output_counting_response_output(
 
 @pytest.mark.skipif(SKIP_RESPONSES_TESTS, reason="Responses API not available")
 def test_ai_client_span_responses_api_no_sensitive_data(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[OpenAIIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -2844,7 +2844,7 @@ def test_ai_client_span_responses_api_no_sensitive_data(
         reasoning={"effort": "high"},
     )
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
 
     assert len(spans) == 1
@@ -2877,10 +2877,10 @@ def test_ai_client_span_responses_api_no_sensitive_data(
 
 @pytest.mark.skipif(SKIP_RESPONSES_TESTS, reason="Responses API not available")
 def test_ai_client_span_responses_tool_definitions(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[OpenAIIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -2919,7 +2919,7 @@ def test_ai_client_span_responses_tool_definitions(
         ],
     )
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     assert json.loads(spans[0]["attributes"][SPANDATA.GEN_AI_TOOL_DEFINITIONS]) == [
         {
@@ -3092,14 +3092,14 @@ def test_ai_client_span_responses_tool_definitions(
 )
 @pytest.mark.skipif(SKIP_RESPONSES_TESTS, reason="Responses API not available")
 def test_ai_client_span_responses_api(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     instructions,
     input,
     expected_system_instructions,
     expected_request_messages,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[OpenAIIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -3125,7 +3125,7 @@ def test_ai_client_span_responses_api(
         reasoning={"effort": "high"},
     )
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
 
     assert len(spans) == 1
@@ -3171,12 +3171,12 @@ def test_ai_client_span_responses_api(
 )
 @pytest.mark.skipif(SKIP_RESPONSES_TESTS, reason="Responses API not available")
 def test_responses_api_conversation_id(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     conversation,
     expected_id,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[OpenAIIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -3192,7 +3192,7 @@ def test_responses_api_conversation_id(
         conversation=conversation,
     )
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     (span,) = (item.payload for item in items)
 
     if expected_id is None:
@@ -3212,12 +3212,12 @@ def test_responses_api_conversation_id(
 )
 @pytest.mark.skipif(SKIP_RESPONSES_TESTS, reason="Responses API not available")
 def test_responses_api_reasoning_level(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     reasoning,
     expected_level,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[OpenAIIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -3233,7 +3233,7 @@ def test_responses_api_reasoning_level(
         reasoning=reasoning,
     )
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     span = next(item.payload for item in items if item.type == "span")
 
     if expected_level is None:
@@ -3247,10 +3247,10 @@ def test_responses_api_reasoning_level(
 
 @pytest.mark.skipif(SKIP_RESPONSES_TESTS, reason="Responses API not available")
 def test_error_in_responses_api(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[OpenAIIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -3276,7 +3276,7 @@ def test_error_in_responses_api(
         )
 
     # make sure the span where the error occurred is captured
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items if item.type == "span"]
     assert spans[0]["attributes"]["sentry.op"] == OP.GEN_AI_CHAT
 
@@ -3434,14 +3434,14 @@ def test_error_in_responses_api(
     ],
 )
 async def test_ai_client_span_responses_async_api(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     instructions,
     input,
     expected_system_instructions,
     expected_request_messages,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[OpenAIIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -3467,7 +3467,7 @@ async def test_ai_client_span_responses_async_api(
         reasoning={"effort": "high"},
     )
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
 
     assert len(spans) == 1
@@ -3648,7 +3648,7 @@ async def test_ai_client_span_responses_async_api(
 )
 @pytest.mark.skipif(SKIP_RESPONSES_TESTS, reason="Responses API not available")
 async def test_ai_client_span_streaming_responses_async_api(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     instructions,
     input,
@@ -3658,7 +3658,7 @@ async def test_ai_client_span_streaming_responses_async_api(
     async_iterator,
     server_side_event_chunks,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[OpenAIIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -3694,7 +3694,7 @@ async def test_ai_client_span_streaming_responses_async_api(
         async for _ in result:
             pass
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     spans = [
         span for span in spans if span["attributes"].get("sentry.op") == OP.GEN_AI_CHAT
@@ -3737,10 +3737,10 @@ async def test_ai_client_span_streaming_responses_async_api(
 @pytest.mark.asyncio
 @pytest.mark.skipif(SKIP_RESPONSES_TESTS, reason="Responses API not available")
 async def test_error_in_responses_async_api(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[OpenAIIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -3766,7 +3766,7 @@ async def test_error_in_responses_async_api(
         )
 
     # make sure the span where the error occurred is captured
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items if item.type == "span"]
     assert spans[0]["attributes"]["sentry.op"] == OP.GEN_AI_CHAT
 
@@ -3854,12 +3854,12 @@ else:
 
 @pytest.mark.skipif(SKIP_RESPONSES_TESTS, reason="Responses API not available")
 def test_streaming_responses_api(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     get_model_response,
     server_side_event_chunks,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[OpenAIIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -3901,7 +3901,7 @@ def test_streaming_responses_api(
 
     assert response_string == "hello world"
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     (span,) = (item.payload for item in items)
     assert span["attributes"]["sentry.op"] == OP.GEN_AI_CHAT
     assert span["attributes"][SPANDATA.GEN_AI_PROVIDER_NAME] == "openai"
@@ -3922,12 +3922,12 @@ def test_streaming_responses_api(
 
 @pytest.mark.skipif(SKIP_RESPONSES_TESTS, reason="Responses API not available")
 def test_streaming_responses_api_no_sensitive_data(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     get_model_response,
     server_side_event_chunks,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[OpenAIIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -3969,7 +3969,7 @@ def test_streaming_responses_api_no_sensitive_data(
 
     assert response_string == "hello world"
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     (span,) = (item.payload for item in items)
     assert span["attributes"]["sentry.op"] == OP.GEN_AI_CHAT
     assert span["attributes"][SPANDATA.GEN_AI_PROVIDER_NAME] == "openai"
@@ -3991,13 +3991,13 @@ def test_streaming_responses_api_no_sensitive_data(
 @pytest.mark.asyncio
 @pytest.mark.skipif(SKIP_RESPONSES_TESTS, reason="Responses API not available")
 async def test_streaming_responses_api_async(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     get_model_response,
     async_iterator,
     server_side_event_chunks,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[OpenAIIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -4037,7 +4037,7 @@ async def test_streaming_responses_api_async(
 
     assert response_string == "hello world"
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     (span,) = (item.payload for item in items)
     assert span["attributes"]["sentry.op"] == OP.GEN_AI_CHAT
     assert span["attributes"][SPANDATA.GEN_AI_PROVIDER_NAME] == "openai"
@@ -4059,13 +4059,13 @@ async def test_streaming_responses_api_async(
 @pytest.mark.asyncio
 @pytest.mark.skipif(SKIP_RESPONSES_TESTS, reason="Responses API not available")
 async def test_streaming_responses_api_async_no_sensitive_data(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     get_model_response,
     async_iterator,
     server_side_event_chunks,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[OpenAIIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -4105,7 +4105,7 @@ async def test_streaming_responses_api_async_no_sensitive_data(
 
     assert response_string == "hello world"
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     (span,) = (item.payload for item in items)
     assert span["attributes"]["sentry.op"] == OP.GEN_AI_CHAT
     assert span["attributes"][SPANDATA.GEN_AI_PROVIDER_NAME] == "openai"
@@ -4139,13 +4139,13 @@ async def test_streaming_responses_api_async_no_sensitive_data(
     ],
 )
 def test_chat_completion_reasoning_level(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     reasoning_effort,
     expected_level,
     nonstreaming_chat_completions_model_response,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[OpenAIIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -4173,7 +4173,7 @@ def test_chat_completion_reasoning_level(
         reasoning_effort=reasoning_effort,
     )
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     span = next(item.payload for item in items if item.type == "span")
 
     if expected_level is None:
@@ -4201,7 +4201,7 @@ def test_chat_completion_reasoning_level(
     ],
 )
 def test_openai_message_role_mapping(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     test_message,
     expected_role,
@@ -4209,7 +4209,7 @@ def test_openai_message_role_mapping(
 ):
     """Test that OpenAI integration properly maps message roles like 'ai' to 'assistant'"""
 
-    sentry_init(
+    mytracelight_init(
         integrations=[OpenAIIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -4242,7 +4242,7 @@ def test_openai_message_role_mapping(
     client.chat.completions.create(model="test-model", messages=test_messages)
 
     # Verify that the span was created correctly
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     span = next(item.payload for item in items)
     assert span["attributes"]["sentry.op"] == "gen_ai.chat"
     assert SPANDATA.GEN_AI_REQUEST_MESSAGES in span["attributes"]
@@ -4255,7 +4255,7 @@ def test_openai_message_role_mapping(
 
 # noinspection PyTypeChecker
 def test_streaming_chat_completion_ttft(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     get_model_response,
     server_side_event_chunks,
@@ -4263,7 +4263,7 @@ def test_streaming_chat_completion_ttft(
     """
     Test that streaming chat completions capture time-to-first-token (TTFT).
     """
-    sentry_init(
+    mytracelight_init(
         integrations=[OpenAIIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -4319,7 +4319,7 @@ def test_streaming_chat_completion_ttft(
         for _ in response_stream:
             pass
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     span = next(item.payload for item in items)
     assert span["attributes"]["sentry.op"] == "gen_ai.chat"
 
@@ -4334,7 +4334,7 @@ def test_streaming_chat_completion_ttft(
 # noinspection PyTypeChecker
 @pytest.mark.asyncio
 async def test_streaming_chat_completion_ttft_async(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     get_model_response,
     async_iterator,
@@ -4343,7 +4343,7 @@ async def test_streaming_chat_completion_ttft_async(
     """
     Test that async streaming chat completions capture time-to-first-token (TTFT).
     """
-    sentry_init(
+    mytracelight_init(
         integrations=[OpenAIIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -4401,7 +4401,7 @@ async def test_streaming_chat_completion_ttft_async(
         async for _ in response_stream:
             pass
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     span = next(item.payload for item in items)
     assert span["attributes"]["sentry.op"] == "gen_ai.chat"
 
@@ -4416,7 +4416,7 @@ async def test_streaming_chat_completion_ttft_async(
 # noinspection PyTypeChecker
 @pytest.mark.skipif(SKIP_RESPONSES_TESTS, reason="Responses API not available")
 def test_streaming_responses_api_ttft(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     get_model_response,
     server_side_event_chunks,
@@ -4424,7 +4424,7 @@ def test_streaming_responses_api_ttft(
     """
     Test that streaming responses API captures time-to-first-token (TTFT).
     """
-    sentry_init(
+    mytracelight_init(
         integrations=[OpenAIIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -4450,7 +4450,7 @@ def test_streaming_responses_api_ttft(
         for _ in response_stream:
             pass
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     span = next(item.payload for item in items)
     assert span["attributes"]["sentry.op"] == OP.GEN_AI_CHAT
 
@@ -4466,7 +4466,7 @@ def test_streaming_responses_api_ttft(
 @pytest.mark.asyncio
 @pytest.mark.skipif(SKIP_RESPONSES_TESTS, reason="Responses API not available")
 async def test_streaming_responses_api_ttft_async(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     get_model_response,
     async_iterator,
@@ -4475,7 +4475,7 @@ async def test_streaming_responses_api_ttft_async(
     """
     Test that async streaming responses API captures time-to-first-token (TTFT).
     """
-    sentry_init(
+    mytracelight_init(
         integrations=[OpenAIIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -4501,7 +4501,7 @@ async def test_streaming_responses_api_ttft_async(
         async for _ in response_stream:
             pass
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     span = next(item.payload for item in items)
     assert span["attributes"]["sentry.op"] == OP.GEN_AI_CHAT
 

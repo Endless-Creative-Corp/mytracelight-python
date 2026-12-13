@@ -10,18 +10,18 @@ from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.orm import relationship, sessionmaker
 from sqlalchemy.util import greenlet_spawn
 
-import sentry_sdk
-from sentry_sdk import capture_message
-from sentry_sdk.consts import SPANDATA
-from sentry_sdk.integrations.sqlalchemy import SqlalchemyIntegration
-from sentry_sdk.tracing_utils import record_sql_queries
+import mytracelight_sdk
+from mytracelight_sdk import capture_message
+from mytracelight_sdk.consts import SPANDATA
+from mytracelight_sdk.integrations.sqlalchemy import SqlalchemyIntegration
+from mytracelight_sdk.tracing_utils import record_sql_queries
 
 
 def test_orm_queries(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[SqlalchemyIntegration()],
         data_collection={"database_query_data": True},
     )
@@ -81,11 +81,11 @@ def test_orm_queries(
 
 
 def test_transactions(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     render_span_tree,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[SqlalchemyIntegration()],
         data_collection={"database_query_data": True},
         traces_sample_rate=1.0,
@@ -116,7 +116,7 @@ def test_transactions(
     session = Session()
 
     items = capture_items("span")
-    with sentry_sdk.start_span(name="custom parent"):
+    with mytracelight_sdk.start_span(name="custom parent"):
         with session.begin_nested():
             session.query(Person).first()
 
@@ -129,7 +129,7 @@ def test_transactions(
         with session.begin_nested():
             session.query(Person).first()
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     sqlalchemy_spans = [
         span
@@ -163,10 +163,10 @@ def test_transactions(
 
 
 def test_transactions_no_engine_url(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[SqlalchemyIntegration()],
         data_collection={"database_query_data": True},
         traces_sample_rate=1.0,
@@ -198,7 +198,7 @@ def test_transactions_no_engine_url(
     session = Session()
 
     items = capture_items("span")
-    with sentry_sdk.start_span(name="custom parent"):
+    with mytracelight_sdk.start_span(name="custom parent"):
         with session.begin_nested():
             session.query(Person).first()
 
@@ -211,7 +211,7 @@ def test_transactions_no_engine_url(
         with session.begin_nested():
             session.query(Person).first()
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     sqlalchemy_spans = [
         span
@@ -226,10 +226,10 @@ def test_transactions_no_engine_url(
 
 
 def test_long_sql_query_preserved(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1,
         integrations=[SqlalchemyIntegration()],
     )
@@ -238,11 +238,11 @@ def test_long_sql_query_preserved(
         "sqlite:///:memory:", connect_args={"check_same_thread": False}
     )
     items = capture_items("span")
-    with sentry_sdk.start_span(name="custom parent"):
+    with mytracelight_sdk.start_span(name="custom parent"):
         with engine.connect() as con:
             con.execute(text(" UNION ".join("SELECT {}".format(i) for i in range(100))))
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     name = spans[0]["name"]
     assert name.startswith("SELECT 0 UNION SELECT 1")
@@ -250,9 +250,9 @@ def test_long_sql_query_preserved(
 
 
 def test_engine_name_not_string(
-    sentry_init,
+    mytracelight_init,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[SqlalchemyIntegration()],
     )
 
@@ -266,21 +266,21 @@ def test_engine_name_not_string(
 
 
 def test_query_source_disabled(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
-    sentry_options = {
+    mytracelight_options = {
         "integrations": [SqlalchemyIntegration()],
         "traces_sample_rate": 1.0,
         "enable_db_query_source": False,
         "db_query_source_threshold_ms": 0,
     }
 
-    sentry_init(**sentry_options)
+    mytracelight_init(**mytracelight_options)
 
     items = capture_items("span")
 
-    with sentry_sdk.start_span(name="custom parent"):
+    with mytracelight_sdk.start_span(name="custom parent"):
         Base = declarative_base()
 
         class Person(Base):
@@ -301,7 +301,7 @@ def test_query_source_disabled(
 
         assert session.query(Person).first() == bob
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     for span in spans:
         if span["attributes"].get("sentry.op") == "db" and span["name"].startswith(
@@ -320,24 +320,24 @@ def test_query_source_disabled(
 
 @pytest.mark.parametrize("enable_db_query_source", [None, True])
 def test_query_source_enabled(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     enable_db_query_source,
 ):
-    sentry_options = {
+    mytracelight_options = {
         "integrations": [SqlalchemyIntegration()],
         "traces_sample_rate": 1.0,
         "db_query_source_threshold_ms": 0,
     }
 
     if enable_db_query_source is not None:
-        sentry_options["enable_db_query_source"] = enable_db_query_source
+        mytracelight_options["enable_db_query_source"] = enable_db_query_source
 
-    sentry_init(**sentry_options)
+    mytracelight_init(**mytracelight_options)
 
     items = capture_items("span")
 
-    with sentry_sdk.start_span(name="custom parent"):
+    with mytracelight_sdk.start_span(name="custom parent"):
         Base = declarative_base()
 
         class Person(Base):
@@ -358,7 +358,7 @@ def test_query_source_enabled(
 
         assert session.query(Person).first() == bob
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     for span in spans:
         if span["attributes"].get("sentry.op") == "db" and span["name"].startswith(
@@ -376,10 +376,10 @@ def test_query_source_enabled(
 
 
 def test_query_source(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[SqlalchemyIntegration()],
         traces_sample_rate=1.0,
         enable_db_query_source=True,
@@ -387,7 +387,7 @@ def test_query_source(
     )
     items = capture_items("span")
 
-    with sentry_sdk.start_span(name="custom parent"):
+    with mytracelight_sdk.start_span(name="custom parent"):
         Base = declarative_base()
 
         class Person(Base):
@@ -408,7 +408,7 @@ def test_query_source(
 
         assert session.query(Person).first() == bob
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     for span in spans:
         if span["attributes"].get("sentry.op") == "db" and span["name"].startswith(
@@ -440,8 +440,8 @@ def test_query_source(
         raise AssertionError("No db span found")
 
 
-def test_query_source_through_async_bridge(sentry_init, capture_items):
-    sentry_init(
+def test_query_source_through_async_bridge(mytracelight_init, capture_items):
+    mytracelight_init(
         integrations=[SqlalchemyIntegration()],
         traces_sample_rate=1.0,
         enable_db_query_source=True,
@@ -457,9 +457,9 @@ def test_query_source_through_async_bridge(sentry_init, capture_items):
             await greenlet_spawn(connection.execute, text("SELECT 1"))
 
     items = capture_items("span")
-    with sentry_sdk.start_span(name="custom parent"):
+    with mytracelight_sdk.start_span(name="custom parent"):
         asyncio.run(query_from_coroutine())
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     sources = [
         item.payload["attributes"].get(SPANDATA.CODE_FUNCTION)
@@ -470,13 +470,13 @@ def test_query_source_through_async_bridge(sentry_init, capture_items):
 
 
 def test_query_source_with_module_in_search_path(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
     """
     Test that query source is relative to the path of the module it ran in
     """
-    sentry_init(
+    mytracelight_init(
         integrations=[SqlalchemyIntegration()],
         traces_sample_rate=1.0,
         enable_db_query_source=True,
@@ -489,7 +489,7 @@ def test_query_source_with_module_in_search_path(
     )
 
     items = capture_items("span")
-    with sentry_sdk.start_span(name="custom parent"):
+    with mytracelight_sdk.start_span(name="custom parent"):
         Base = declarative_base()
 
         class Person(Base):
@@ -511,7 +511,7 @@ def test_query_source_with_module_in_search_path(
 
         assert query_first_model_from_session(Person, session) == bob
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     for span in spans:
         if span["attributes"].get("sentry.op") == "db" and span["name"].startswith(
@@ -547,10 +547,10 @@ def test_query_source_with_module_in_search_path(
 
 
 def test_no_query_source_if_duration_too_short(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[SqlalchemyIntegration()],
         traces_sample_rate=1.0,
         enable_db_query_source=True,
@@ -558,7 +558,7 @@ def test_no_query_source_if_duration_too_short(
     )
     items = capture_items("span")
 
-    with sentry_sdk.start_span(name="custom parent"):
+    with mytracelight_sdk.start_span(name="custom parent"):
         Base = declarative_base()
 
         class Person(Base):
@@ -592,12 +592,12 @@ def test_no_query_source_if_duration_too_short(
                 self._ctx_mgr.__exit__(type, value, traceback)
 
         with mock.patch(
-            "sentry_sdk.integrations.sqlalchemy.record_sql_queries",
+            "mytracelight_sdk.integrations.sqlalchemy.record_sql_queries",
             fake_record_sql_queries,
         ):
             assert session.query(Person).first() == bob
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     for span in spans:
         if span["attributes"].get("sentry.op") == "db" and span["name"].startswith(
@@ -615,10 +615,10 @@ def test_no_query_source_if_duration_too_short(
 
 
 def test_query_source_if_duration_over_threshold(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[SqlalchemyIntegration()],
         traces_sample_rate=1.0,
         enable_db_query_source=True,
@@ -627,7 +627,7 @@ def test_query_source_if_duration_over_threshold(
 
     items = capture_items("span")
 
-    with sentry_sdk.start_span(name="custom parent"):
+    with mytracelight_sdk.start_span(name="custom parent"):
         Base = declarative_base()
 
         class Person(Base):
@@ -661,12 +661,12 @@ def test_query_source_if_duration_over_threshold(
                 self._ctx_mgr.__exit__(type, value, traceback)
 
         with mock.patch(
-            "sentry_sdk.integrations.sqlalchemy.record_sql_queries",
+            "mytracelight_sdk.integrations.sqlalchemy.record_sql_queries",
             fake_record_sql_queries,
         ):
             assert session.query(Person).first() == bob
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     for span in spans:
         if span["attributes"].get("sentry.op") == "db" and span["name"].startswith(
@@ -702,10 +702,10 @@ def test_query_source_if_duration_over_threshold(
 
 
 def test_span_origin(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[SqlalchemyIntegration()],
         traces_sample_rate=1.0,
     )
@@ -714,11 +714,11 @@ def test_span_origin(
         "sqlite:///:memory:", connect_args={"check_same_thread": False}
     )
     items = capture_items("span")
-    with sentry_sdk.start_span(name="custom parent"):
+    with mytracelight_sdk.start_span(name="custom parent"):
         with engine.connect() as con:
             con.execute(text("SELECT 0"))
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
 
     assert spans[0]["attributes"]["sentry.origin"] == "auto.db.sqlalchemy"

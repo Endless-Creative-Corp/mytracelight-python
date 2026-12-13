@@ -1,12 +1,12 @@
 """
-Unit tests for the Sentry MCP integration with FastMCP.
+Unit tests for the MyTraceLight MCP integration with FastMCP.
 
-This test suite verifies that Sentry's MCPIntegration properly instruments
+This test suite verifies that MyTraceLight's MCPIntegration properly instruments
 both FastMCP implementations:
 - mcp.server.fastmcp.FastMCP (FastMCP from the mcp package)
 - fastmcp.FastMCP (standalone fastmcp package)
 
-Tests focus on verifying Sentry integration behavior:
+Tests focus on verifying MyTraceLight integration behavior:
 - Integration doesn't break FastMCP functionality
 - Span creation when tools/prompts/resources are called through MCP protocol
 - Span data accuracy (operation, name, origin, etc.)
@@ -21,8 +21,8 @@ from unittest import mock
 
 import pytest
 
-import sentry_sdk
-from sentry_sdk.integrations.logging import LoggingIntegration
+import mytracelight_sdk
+from mytracelight_sdk.integrations.logging import LoggingIntegration
 
 try:
     from unittest.mock import AsyncMock
@@ -35,8 +35,8 @@ except ImportError:
 
 from mcp.server.streamable_http_manager import StreamableHTTPSessionManager
 
-from sentry_sdk.consts import OP, SPANDATA
-from sentry_sdk.integrations.mcp import MCPIntegration
+from mytracelight_sdk.consts import OP, SPANDATA
+from mytracelight_sdk.integrations.mcp import MCPIntegration
 
 try:
     from fastmcp.prompts import Message
@@ -111,20 +111,20 @@ def reset_request_ctx():
 
 
 # =============================================================================
-# Tool Handler Tests - Verifying Sentry Integration
+# Tool Handler Tests - Verifying MyTraceLight Integration
 # =============================================================================
 
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("FastMCP", fastmcp_implementations, ids=fastmcp_ids)
 async def test_fastmcp_tool_sync(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     FastMCP,
     stdio,
 ):
     """Test that FastMCP synchronous tool handlers create proper spans"""
-    sentry_init(
+    mytracelight_init(
         integrations=[MCPIntegration()],
         traces_sample_rate=1.0,
         data_collection={
@@ -155,7 +155,7 @@ async def test_fastmcp_tool_sync(
         request_id="req-123",
     )
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     assert len(spans) == 1
 
@@ -175,13 +175,13 @@ async def test_fastmcp_tool_sync(
 @pytest.mark.asyncio
 @pytest.mark.parametrize("FastMCP", fastmcp_implementations, ids=fastmcp_ids)
 async def test_fastmcp_tool_sync_no_sensitive_data(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     FastMCP,
     stdio,
 ):
     """Test that FastMCP synchronous tool handlers create proper spans"""
-    sentry_init(
+    mytracelight_init(
         integrations=[MCPIntegration()],
         traces_sample_rate=1.0,
         data_collection={
@@ -212,7 +212,7 @@ async def test_fastmcp_tool_sync_no_sensitive_data(
         request_id="req-123",
     )
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     assert len(spans) == 1
 
@@ -231,9 +231,9 @@ async def test_fastmcp_tool_sync_no_sensitive_data(
 
 @pytest.mark.parametrize("FastMCP", fastmcp_implementations, ids=fastmcp_ids)
 @pytest.mark.asyncio
-async def test_fastmcp_tool_async(sentry_init, capture_items, FastMCP, json_rpc):
+async def test_fastmcp_tool_async(mytracelight_init, capture_items, FastMCP, json_rpc):
     """Test that FastMCP async tool handlers create proper spans"""
-    sentry_init(
+    mytracelight_init(
         integrations=[MCPIntegration()],
         traces_sample_rate=1.0,
         data_collection={
@@ -280,7 +280,7 @@ async def test_fastmcp_tool_async(sentry_init, capture_items, FastMCP, json_rpc)
         "operation": "multiplication",
     }
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     spans = [
         span
@@ -305,10 +305,10 @@ async def test_fastmcp_tool_async(sentry_init, capture_items, FastMCP, json_rpc)
 @pytest.mark.parametrize("FastMCP", fastmcp_implementations, ids=fastmcp_ids)
 @pytest.mark.asyncio
 async def test_fastmcp_tool_async_no_sensitive_data(
-    sentry_init, capture_items, FastMCP, json_rpc
+    mytracelight_init, capture_items, FastMCP, json_rpc
 ):
     """Test that FastMCP async tool handlers create proper spans"""
-    sentry_init(
+    mytracelight_init(
         integrations=[MCPIntegration()],
         traces_sample_rate=1.0,
         data_collection={
@@ -355,7 +355,7 @@ async def test_fastmcp_tool_async_no_sensitive_data(
         "operation": "multiplication",
     }
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     spans = [
         span
@@ -380,7 +380,7 @@ async def test_fastmcp_tool_async_no_sensitive_data(
 @pytest.mark.asyncio
 @pytest.mark.parametrize("FastMCP", fastmcp_implementations, ids=fastmcp_ids)
 async def test_fastmcp_tool_with_error(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     FastMCP,
     stdio,
@@ -388,7 +388,7 @@ async def test_fastmcp_tool_with_error(
     """Test that FastMCP tool handler errors are captured properly"""
     # TODO: This test doesn't capture errors via the MCP integration, but rather
     # via logging. Might be worth another look if that's intended.
-    sentry_init(
+    mytracelight_init(
         integrations=[MCPIntegration(), LoggingIntegration(event_level=logging.ERROR)],
         traces_sample_rate=1.0,
     )
@@ -411,7 +411,7 @@ async def test_fastmcp_tool_with_error(
         request_id="req-error",
     )
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     # Check span was created
     spans = [item.payload for item in items if item.type == "span"]
     tool_spans = [s for s in spans if s["attributes"].get("sentry.op") == OP.MCP_SERVER]
@@ -430,13 +430,13 @@ async def test_fastmcp_tool_with_error(
 @pytest.mark.asyncio
 @pytest.mark.parametrize("FastMCP", fastmcp_implementations, ids=fastmcp_ids)
 async def test_fastmcp_tool_with_complex_return(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     FastMCP,
     stdio,
 ):
     """Test FastMCP tool with complex nested return value"""
-    sentry_init(
+    mytracelight_init(
         integrations=[MCPIntegration()],
         traces_sample_rate=1.0,
         data_collection={
@@ -470,7 +470,7 @@ async def test_fastmcp_tool_with_complex_return(
         request_id="req-complex",
     )
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     # Verify span was created with complex data
     spans = [item.payload for item in items]
     tool_spans = [s for s in spans if s["attributes"].get("sentry.op") == OP.MCP_SERVER]
@@ -488,13 +488,13 @@ async def test_fastmcp_tool_with_complex_return(
 @pytest.mark.asyncio
 @pytest.mark.parametrize("FastMCP", fastmcp_implementations, ids=fastmcp_ids)
 async def test_fastmcp_prompt_sync(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     FastMCP,
     stdio,
 ):
     """Test that FastMCP synchronous prompt handlers create proper spans"""
-    sentry_init(
+    mytracelight_init(
         integrations=[MCPIntegration()],
         traces_sample_rate=1.0,
         data_collection={
@@ -526,7 +526,7 @@ async def test_fastmcp_prompt_sync(
             return [message]
 
         items = capture_items("span")
-        with sentry_sdk.start_span(name="custom parent"):
+        with mytracelight_sdk.start_span(name="custom parent"):
             await stdio(
                 mcp._mcp_server,
                 method="prompts/get",
@@ -537,7 +537,7 @@ async def test_fastmcp_prompt_sync(
                 request_id="req-prompt",
             )
 
-        sentry_sdk.flush()
+        mytracelight_sdk.flush()
         # Verify prompt span was created
         spans = [item.payload for item in items]
         prompt_spans = [
@@ -555,13 +555,13 @@ async def test_fastmcp_prompt_sync(
 @pytest.mark.asyncio
 @pytest.mark.parametrize("FastMCP", fastmcp_implementations, ids=fastmcp_ids)
 async def test_fastmcp_prompt_sync_no_sensitive_data(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     FastMCP,
     stdio,
 ):
     """Test that FastMCP synchronous prompt handlers create proper spans"""
-    sentry_init(
+    mytracelight_init(
         integrations=[MCPIntegration()],
         traces_sample_rate=1.0,
         data_collection={
@@ -593,7 +593,7 @@ async def test_fastmcp_prompt_sync_no_sensitive_data(
             return [message]
 
         items = capture_items("span")
-        with sentry_sdk.start_span(name="custom parent"):
+        with mytracelight_sdk.start_span(name="custom parent"):
             await stdio(
                 mcp._mcp_server,
                 method="prompts/get",
@@ -604,7 +604,7 @@ async def test_fastmcp_prompt_sync_no_sensitive_data(
                 request_id="req-prompt",
             )
 
-        sentry_sdk.flush()
+        mytracelight_sdk.flush()
         # Verify prompt span was created
         spans = [item.payload for item in items]
         prompt_spans = [
@@ -627,13 +627,13 @@ async def test_fastmcp_prompt_sync_no_sensitive_data(
 @pytest.mark.asyncio
 @pytest.mark.parametrize("FastMCP", fastmcp_implementations, ids=fastmcp_ids)
 async def test_fastmcp_resource_sync(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     FastMCP,
     stdio,
 ):
     """Test that FastMCP synchronous resource handlers create proper spans"""
-    sentry_init(
+    mytracelight_init(
         integrations=[MCPIntegration()],
         traces_sample_rate=1.0,
     )
@@ -664,7 +664,7 @@ async def test_fastmcp_resource_sync(
                 pytest.skip(f"Resource URI not supported in this FastMCP version: {e}")
             raise
 
-        sentry_sdk.flush()
+        mytracelight_sdk.flush()
         # Verify resource span was created
         spans = [item.payload for item in items]
         resource_spans = [
@@ -679,9 +679,9 @@ async def test_fastmcp_resource_sync(
 
 @pytest.mark.parametrize("FastMCP", fastmcp_implementations, ids=fastmcp_ids)
 @pytest.mark.asyncio
-async def test_fastmcp_resource_async(sentry_init, capture_items, FastMCP, json_rpc):
+async def test_fastmcp_resource_async(mytracelight_init, capture_items, FastMCP, json_rpc):
     """Test that FastMCP async resource handlers create proper spans"""
-    sentry_init(
+    mytracelight_init(
         integrations=[MCPIntegration()],
         traces_sample_rate=1.0,
     )
@@ -727,7 +727,7 @@ async def test_fastmcp_resource_async(sentry_init, capture_items, FastMCP, json_
 
         assert "resource data" in result.json()["result"]["contents"][0]["text"]
 
-        sentry_sdk.flush()
+        mytracelight_sdk.flush()
         spans = [item.payload for item in items]
         spans = [
             span
@@ -748,13 +748,13 @@ async def test_fastmcp_resource_async(sentry_init, capture_items, FastMCP, json_
 @pytest.mark.asyncio
 @pytest.mark.parametrize("FastMCP", fastmcp_implementations, ids=fastmcp_ids)
 async def test_fastmcp_span_origin(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     FastMCP,
     stdio,
 ):
     """Test that FastMCP span origin is set correctly"""
-    sentry_init(
+    mytracelight_init(
         integrations=[MCPIntegration()],
         traces_sample_rate=1.0,
     )
@@ -777,7 +777,7 @@ async def test_fastmcp_span_origin(
         request_id="req-origin",
     )
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     spans = [item.payload for item in items]
 
@@ -793,9 +793,9 @@ async def test_fastmcp_span_origin(
 
 
 @pytest.mark.parametrize("FastMCP", fastmcp_implementations, ids=fastmcp_ids)
-def test_fastmcp_http_transport(sentry_init, capture_items, FastMCP, json_rpc):
+def test_fastmcp_http_transport(mytracelight_init, capture_items, FastMCP, json_rpc):
     """Test that FastMCP correctly detects HTTP transport"""
-    sentry_init(
+    mytracelight_init(
         integrations=[MCPIntegration()],
         traces_sample_rate=1.0,
     )
@@ -835,7 +835,7 @@ def test_fastmcp_http_transport(sentry_init, capture_items, FastMCP, json_rpc):
         "processed": "TEST"
     }
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     spans = [
         span
@@ -852,13 +852,13 @@ def test_fastmcp_http_transport(sentry_init, capture_items, FastMCP, json_rpc):
 @pytest.mark.asyncio
 @pytest.mark.parametrize("FastMCP", fastmcp_implementations, ids=fastmcp_ids)
 async def test_fastmcp_stdio_transport(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     FastMCP,
     stdio,
 ):
     """Test that FastMCP correctly detects stdio transport"""
-    sentry_init(
+    mytracelight_init(
         integrations=[MCPIntegration()],
         traces_sample_rate=1.0,
     )
@@ -881,7 +881,7 @@ async def test_fastmcp_stdio_transport(
         request_id="req-stdio",
     )
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     # Find MCP spans
     spans = [item.payload for item in items]
     mcp_spans = [s for s in spans if s["attributes"].get("sentry.op") == OP.MCP_SERVER]

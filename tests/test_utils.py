@@ -6,10 +6,10 @@ from unittest import mock
 
 import pytest
 
-import sentry_sdk
-from sentry_sdk._queue import Queue
-from sentry_sdk.integrations import DidNotEnable, Integration, _check_minimum_version
-from sentry_sdk.utils import (
+import mytracelight_sdk
+from mytracelight_sdk._queue import Queue
+from mytracelight_sdk.integrations import DidNotEnable, Integration, _check_minimum_version
+from mytracelight_sdk.utils import (
     Components,
     Dsn,
     _get_installed_modules,
@@ -24,7 +24,7 @@ from sentry_sdk.utils import (
     get_error_message,
     get_git_revision,
     get_lines_from_file,
-    is_sentry_url,
+    is_mytracelight_url,
     is_valid_sample_rate,
     logger,
     match_regex_list,
@@ -507,17 +507,17 @@ def _frame_with_locals():
     ],
 )
 def test_stack_frame_variables_bool_when_serializing_frame(
-    sentry_init, data_collection, expected_vars
+    mytracelight_init, data_collection, expected_vars
 ):
-    sentry_init(data_collection=data_collection)
+    mytracelight_init(data_collection=data_collection)
 
     result = serialize_frame(_frame_with_locals())
 
     assert ("vars" in result) is expected_vars
 
 
-def test_stack_frame_variables_true_does_not_filter_sensitive_locals(sentry_init):
-    sentry_init(data_collection={"stack_frame_variables": True})
+def test_stack_frame_variables_true_does_not_filter_sensitive_locals(mytracelight_init):
+    mytracelight_init(data_collection={"stack_frame_variables": True})
 
     result = serialize_frame(_frame_with_locals())
 
@@ -571,36 +571,36 @@ def test_stack_frame_variables_true_does_not_filter_sensitive_locals(sentry_init
     ],
 )
 def test_stack_frame_variables_filtering_when_serializing_frame(
-    sentry_init, behaviour, expected_vars
+    mytracelight_init, behaviour, expected_vars
 ):
-    sentry_init(data_collection={"stack_frame_variables": behaviour})
+    mytracelight_init(data_collection={"stack_frame_variables": behaviour})
 
     result = serialize_frame(_frame_with_locals())
 
     assert result["vars"] == expected_vars
 
 
-def test_stack_frame_variables_off_omits_vars(sentry_init):
-    sentry_init(data_collection={"stack_frame_variables": {"mode": "off"}})
+def test_stack_frame_variables_off_omits_vars(mytracelight_init):
+    mytracelight_init(data_collection={"stack_frame_variables": {"mode": "off"}})
 
     result = serialize_frame(_frame_with_locals())
 
     assert "vars" not in result
 
 
-def test_stack_frame_variables_omits_vars_when_frame_has_no_locals(sentry_init):
+def test_stack_frame_variables_omits_vars_when_frame_has_no_locals(mytracelight_init):
     def _frame_without_locals():
         return sys._getframe()
 
-    sentry_init(data_collection={"stack_frame_variables": {"mode": "denylist"}})
+    mytracelight_init(data_collection={"stack_frame_variables": {"mode": "denylist"}})
 
     result = serialize_frame(_frame_without_locals())
 
     assert "vars" not in result
 
 
-def test_stack_frame_variables_filtering_uses_custom_repr(sentry_init):
-    sentry_init(data_collection={"stack_frame_variables": {"mode": "denylist"}})
+def test_stack_frame_variables_filtering_uses_custom_repr(mytracelight_init):
+    mytracelight_init(data_collection={"stack_frame_variables": {"mode": "denylist"}})
 
     def custom_repr(value):
         return "CUSTOM" if value == "not sensitive" else None
@@ -612,9 +612,9 @@ def test_stack_frame_variables_filtering_uses_custom_repr(sentry_init):
 
 
 def test_data_collection_stack_frame_variables_filtering_applies_to_captured_exception(
-    sentry_init, capture_events
+    mytracelight_init, capture_events
 ):
-    sentry_init(
+    mytracelight_init(
         data_collection={
             "stack_frame_variables": {"mode": "denylist", "terms": ["nickname"]}
         }
@@ -630,7 +630,7 @@ def test_data_collection_stack_frame_variables_filtering_applies_to_captured_exc
     try:
         raise_with_locals()
     except ValueError:
-        sentry_sdk.capture_exception()
+        mytracelight_sdk.capture_exception()
 
     (event,) = events
     frame = event["exception"]["values"][0]["stacktrace"]["frames"][-1]
@@ -640,8 +640,8 @@ def test_data_collection_stack_frame_variables_filtering_applies_to_captured_exc
     assert frame["vars"]["nickname"] == "'[Filtered]'"
 
 
-def test_serialize_frame_variables_serializer_failure(sentry_init):
-    sentry_init(
+def test_serialize_frame_variables_serializer_failure(mytracelight_init):
+    mytracelight_init(
         data_collection={
             "stack_frame_variables": {"mode": "denylist", "terms": ["password"]}
         }
@@ -650,7 +650,7 @@ def test_serialize_frame_variables_serializer_failure(sentry_init):
     failure_message = "<failed to serialize, use init(debug=True) to see error logs>"
 
     frame = sys._getframe()
-    with mock.patch("sentry_sdk.serializer.serialize", return_value=failure_message):
+    with mock.patch("mytracelight_sdk.serializer.serialize", return_value=failure_message):
         result = serialize_frame(frame)
 
     assert result["vars"] == failure_message
@@ -743,7 +743,7 @@ def test_check_minimum_version(monkeypatch, version, min_version, expected_pass)
     class TestIntegration(Integration):
         identifier = "test"
 
-    monkeypatch.setattr(sentry_sdk.integrations, "_MIN_VERSIONS", {"test": min_version})
+    monkeypatch.setattr(mytracelight_sdk.integrations, "_MIN_VERSIONS", {"test": min_version})
     try:
         _check_minimum_version(TestIntegration, parse_version(version))
     except DidNotEnable:
@@ -761,41 +761,41 @@ def test_check_minimum_version(monkeypatch, version, min_version, expected_pass)
 @pytest.fixture
 def mock_client_with_dsn():
     """
-    Returns a mocked Client with a DSN host of "abcd1234.ingest.sentry.io".
+    Returns a mocked Client with a DSN host of "abcd1234.ingest.mytracelight.my.id".
     """
-    mock_client = mock.Mock(spec=sentry_sdk.Client)
-    mock_client.transport = mock.Mock(spec=sentry_sdk.Transport)
+    mock_client = mock.Mock(spec=mytracelight_sdk.Client)
+    mock_client.transport = mock.Mock(spec=mytracelight_sdk.Transport)
     mock_client.transport.parsed_dsn = mock.Mock(spec=Dsn)
 
-    mock_client.transport.parsed_dsn.host = "abcd1234.ingest.sentry.io"
+    mock_client.transport.parsed_dsn.host = "abcd1234.ingest.mytracelight.my.id"
 
     return mock_client
 
 
 @pytest.mark.parametrize(
-    ["test_url", "is_sentry_url_expected"],
+    ["test_url", "is_mytracelight_url_expected"],
     [
-        ["https://asdf@abcd1234.ingest.sentry.io/123456789", True],
-        ["HTTP://ABCD1234.INGEST.SENTRY.IO:8443/envelope", True],
-        ["abcd1234.ingest.sentry.io", True],
-        ["abcd1234.ingest.sentry.io:9000", True],
-        ["https://asdf@abcd1234.ingest.notsentry.io/123456789", False],
-        ["https://abcd1234.ingest.sentry.io.evil.test/api/1", False],
-        ["https://abcd1234.ingest.sentry.io@attacker.test/api/1", False],
-        ["https://attacker.test/abcd1234.ingest.sentry.io", False],
-        ["https://attacker.test/?next=abcd1234.ingest.sentry.io", False],
-        ["abcd1234.ingest.sentry.io.evil.test", False],
+        ["https://asdf@abcd1234.ingest.mytracelight.my.id/123456789", True],
+        ["HTTP://ABCD1234.INGEST.MYTRACELIGHT.MY.ID:8443/envelope", True],
+        ["abcd1234.ingest.mytracelight.my.id", True],
+        ["abcd1234.ingest.mytracelight.my.id:9000", True],
+        ["https://asdf@abcd1234.ingest.notmytracelight.io/123456789", False],
+        ["https://abcd1234.ingest.mytracelight.my.id.evil.test/api/1", False],
+        ["https://abcd1234.ingest.mytracelight.my.id@attacker.test/api/1", False],
+        ["https://attacker.test/abcd1234.ingest.mytracelight.my.id", False],
+        ["https://attacker.test/?next=abcd1234.ingest.mytracelight.my.id", False],
+        ["abcd1234.ingest.mytracelight.my.id.evil.test", False],
         ["https://[::1", False],
     ],
 )
-def test_is_sentry_url(test_url, is_sentry_url_expected, mock_client_with_dsn):
-    ret_val = is_sentry_url(mock_client_with_dsn, test_url)
+def test_is_mytracelight_url(test_url, is_mytracelight_url_expected, mock_client_with_dsn):
+    ret_val = is_mytracelight_url(mock_client_with_dsn, test_url)
 
-    assert ret_val == is_sentry_url_expected
+    assert ret_val == is_mytracelight_url_expected
 
 
 @pytest.mark.parametrize(
-    ["test_url", "is_sentry_url_expected"],
+    ["test_url", "is_mytracelight_url_expected"],
     [
         ["2001:db8::1", True],
         ["[2001:db8::1]:9000", True],
@@ -803,18 +803,18 @@ def test_is_sentry_url(test_url, is_sentry_url_expected, mock_client_with_dsn):
         ["http://[2001:db8::2]:9000/envelope", False],
     ],
 )
-def test_is_sentry_url_ipv6(test_url, is_sentry_url_expected, mock_client_with_dsn):
+def test_is_mytracelight_url_ipv6(test_url, is_mytracelight_url_expected, mock_client_with_dsn):
     mock_client_with_dsn.transport.parsed_dsn.host = "2001:db8::1"
 
-    ret_val = is_sentry_url(mock_client_with_dsn, test_url)
+    ret_val = is_mytracelight_url(mock_client_with_dsn, test_url)
 
-    assert ret_val == is_sentry_url_expected
+    assert ret_val == is_mytracelight_url_expected
 
 
-def test_is_sentry_url_no_client():
-    test_url = "https://asdf@abcd1234.ingest.sentry.io/123456789"
+def test_is_mytracelight_url_no_client():
+    test_url = "https://asdf@abcd1234.ingest.mytracelight.my.id/123456789"
 
-    ret_val = is_sentry_url(None, test_url)
+    ret_val = is_mytracelight_url(None, test_url)
 
     assert not ret_val
 
@@ -850,9 +850,9 @@ def test_safe_str_fails():
 def test_installed_modules_caching():
     mock_generate_installed_modules = mock.Mock()
     mock_generate_installed_modules.return_value = {"package": "1.0.0"}
-    with mock.patch("sentry_sdk.utils._installed_modules", None):
+    with mock.patch("mytracelight_sdk.utils._installed_modules", None):
         with mock.patch(
-            "sentry_sdk.utils._generate_installed_modules",
+            "mytracelight_sdk.utils._generate_installed_modules",
             mock_generate_installed_modules,
         ):
             _get_installed_modules()
@@ -864,14 +864,14 @@ def test_installed_modules_caching():
 
 
 def test_devnull_inaccessible():
-    with mock.patch("sentry_sdk.utils.open", side_effect=OSError("oh no")):
+    with mock.patch("mytracelight_sdk.utils.open", side_effect=OSError("oh no")):
         revision = get_git_revision()
 
     assert revision is None
 
 
 def test_devnull_not_found():
-    with mock.patch("sentry_sdk.utils.open", side_effect=FileNotFoundError("oh no")):
+    with mock.patch("mytracelight_sdk.utils.open", side_effect=FileNotFoundError("oh no")):
         revision = get_git_revision()
 
     assert revision is None
@@ -883,21 +883,21 @@ def test_default_release():
 
 
 def test_default_release_empty_string():
-    with mock.patch("sentry_sdk.utils.get_git_revision", return_value=""):
+    with mock.patch("mytracelight_sdk.utils.get_git_revision", return_value=""):
         release = get_default_release()
 
     assert release is None
 
 
-def test_get_default_release_sentry_release_env(monkeypatch):
-    monkeypatch.setenv("SENTRY_RELEASE", "sentry-env-release")
-    assert get_default_release() == "sentry-env-release"
+def test_get_default_release_mytracelight_release_env(monkeypatch):
+    monkeypatch.setenv("MYTRACELIGHT_RELEASE", "mytracelight-env-release")
+    assert get_default_release() == "mytracelight-env-release"
 
 
 def test_get_default_release_other_release_env(monkeypatch):
     monkeypatch.setenv("SOURCE_VERSION", "other-env-release")
 
-    with mock.patch("sentry_sdk.utils.get_git_revision", return_value=""):
+    with mock.patch("mytracelight_sdk.utils.get_git_revision", return_value=""):
         release = get_default_release()
 
     assert release == "other-env-release"
@@ -906,7 +906,7 @@ def test_get_default_release_other_release_env(monkeypatch):
 def test_get_default_release_heroku_build_commit(monkeypatch):
     monkeypatch.setenv("HEROKU_BUILD_COMMIT", "heroku-build-commit-sha")
 
-    with mock.patch("sentry_sdk.utils.get_git_revision", return_value=""):
+    with mock.patch("mytracelight_sdk.utils.get_git_revision", return_value=""):
         release = get_default_release()
 
     assert release == "heroku-build-commit-sha"
@@ -916,7 +916,7 @@ def test_get_default_release_heroku_slug_commit_fallback(monkeypatch):
     # Although deprecated by Heroku, HEROKU_SLUG_COMMIT should still be used if HEROKU_BUILD_COMMIT is not set
     monkeypatch.setenv("HEROKU_SLUG_COMMIT", "heroku-slug-commit-sha")
 
-    with mock.patch("sentry_sdk.utils.get_git_revision", return_value=""):
+    with mock.patch("mytracelight_sdk.utils.get_git_revision", return_value=""):
         release = get_default_release()
 
     assert release == "heroku-slug-commit-sha"
@@ -927,20 +927,20 @@ def test_get_default_release_heroku_build_commit_takes_priority(monkeypatch):
     monkeypatch.setenv("HEROKU_BUILD_COMMIT", "heroku-build-commit-sha")
     monkeypatch.setenv("HEROKU_SLUG_COMMIT", "heroku-slug-commit-sha")
 
-    with mock.patch("sentry_sdk.utils.get_git_revision", return_value=""):
+    with mock.patch("mytracelight_sdk.utils.get_git_revision", return_value=""):
         release = get_default_release()
 
     assert release == "heroku-build-commit-sha"
 
 
-def test_ensure_integration_enabled_integration_enabled(sentry_init):
+def test_ensure_integration_enabled_integration_enabled(mytracelight_init):
     def original_function():
         return "original"
 
     def function_to_patch():
         return "patched"
 
-    sentry_init(integrations=[TestIntegration()])
+    mytracelight_init(integrations=[TestIntegration()])
 
     # Test the decorator by applying to function_to_patch
     patched_function = ensure_integration_enabled(TestIntegration, original_function)(
@@ -951,14 +951,14 @@ def test_ensure_integration_enabled_integration_enabled(sentry_init):
     assert patched_function.__name__ == "original_function"
 
 
-def test_ensure_integration_enabled_integration_disabled(sentry_init):
+def test_ensure_integration_enabled_integration_disabled(mytracelight_init):
     def original_function():
         return "original"
 
     def function_to_patch():
         return "patched"
 
-    sentry_init(integrations=[])  # TestIntegration is disabled
+    mytracelight_init(integrations=[])  # TestIntegration is disabled
 
     # Test the decorator by applying to function_to_patch
     patched_function = ensure_integration_enabled(TestIntegration, original_function)(
@@ -969,14 +969,14 @@ def test_ensure_integration_enabled_integration_disabled(sentry_init):
     assert patched_function.__name__ == "original_function"
 
 
-def test_ensure_integration_enabled_no_original_function_enabled(sentry_init):
+def test_ensure_integration_enabled_no_original_function_enabled(mytracelight_init):
     shared_variable = "original"
 
     def function_to_patch():
         nonlocal shared_variable
         shared_variable = "patched"
 
-    sentry_init(integrations=[TestIntegration])
+    mytracelight_init(integrations=[TestIntegration])
 
     # Test the decorator by applying to function_to_patch
     patched_function = ensure_integration_enabled(TestIntegration)(function_to_patch)
@@ -986,14 +986,14 @@ def test_ensure_integration_enabled_no_original_function_enabled(sentry_init):
     assert patched_function.__name__ == "function_to_patch"
 
 
-def test_ensure_integration_enabled_no_original_function_disabled(sentry_init):
+def test_ensure_integration_enabled_no_original_function_disabled(mytracelight_init):
     shared_variable = "original"
 
     def function_to_patch():
         nonlocal shared_variable
         shared_variable = "patched"
 
-    sentry_init(integrations=[])
+    mytracelight_init(integrations=[])
 
     # Test the decorator by applying to function_to_patch
     patched_function = ensure_integration_enabled(TestIntegration)(function_to_patch)
@@ -1050,7 +1050,7 @@ def test_get_current_thread_meta_gevent_in_thread():
     results = Queue(maxsize=1)
 
     def target():
-        with mock.patch("sentry_sdk.utils.is_gevent", side_effect=[True]):
+        with mock.patch("mytracelight_sdk.utils.is_gevent", side_effect=[True]):
             job = gevent.spawn(get_current_thread_meta)
             job.join()
             results.put(job.value)
@@ -1066,9 +1066,9 @@ def test_get_current_thread_meta_gevent_in_thread_failed_to_get_hub():
     results = Queue(maxsize=1)
 
     def target():
-        with mock.patch("sentry_sdk.utils.is_gevent", side_effect=[True]):
+        with mock.patch("mytracelight_sdk.utils.is_gevent", side_effect=[True]):
             with mock.patch(
-                "sentry_sdk.utils.get_gevent_hub", side_effect=["fake gevent hub"]
+                "mytracelight_sdk.utils.get_gevent_hub", side_effect=["fake gevent hub"]
             ):
                 job = gevent.spawn(get_current_thread_meta)
                 job.join()
@@ -1178,7 +1178,7 @@ def test_qualname_from_function_inner_function():
     def test_function(): ...
 
     assert (
-        sentry_sdk.utils.qualname_from_function(test_function)
+        mytracelight_sdk.utils.qualname_from_function(test_function)
         == "tests.test_utils.test_qualname_from_function_inner_function.<locals>.test_function"
     )
 
@@ -1189,7 +1189,7 @@ def test_qualname_from_function_none_name():
     test_function.__module__ = None
 
     assert (
-        sentry_sdk.utils.qualname_from_function(test_function)
+        mytracelight_sdk.utils.qualname_from_function(test_function)
         == "test_qualname_from_function_none_name.<locals>.test_function"
     )
 
@@ -1226,7 +1226,7 @@ def test_get_lines_from_file_handle_linecache_errors():
     assert result == expected_result
 
     with mock.patch(
-        "sentry_sdk.utils.linecache.getlines",
+        "mytracelight_sdk.utils.linecache.getlines",
         side_effect=OSError("something went wrong"),
     ):
         result = get_lines_from_file("filename", 10)
@@ -1237,7 +1237,7 @@ def test_get_lines_from_file_handle_linecache_errors():
     def fake_getlines(filename):
         return lines
 
-    with mock.patch("sentry_sdk.utils.linecache.getlines", fake_getlines):
+    with mock.patch("mytracelight_sdk.utils.linecache.getlines", fake_getlines):
         result = get_lines_from_file("filename", 10)
         assert result == expected_result
 
@@ -1264,16 +1264,16 @@ def test_get_lines_from_file_handle_linecache_errors():
     ],
 )
 def test_get_lines_from_file_frame_context_lines(
-    sentry_init, options, expected_context_lines
+    mytracelight_init, options, expected_context_lines
 ):
     source = ["line{}\n".format(i) for i in range(20)]
 
-    sentry_init(**options)
+    mytracelight_init(**options)
 
     def fake_getlines(filename):
         return source
 
-    with mock.patch("sentry_sdk.utils.linecache.getlines", fake_getlines):
+    with mock.patch("mytracelight_sdk.utils.linecache.getlines", fake_getlines):
         pre_context, context_line, post_context = get_lines_from_file("filename", 10)
 
     assert context_line == "line10"
@@ -1328,7 +1328,7 @@ def test_package_version_does_not_scan_all_installed_packages(monkeypatch):
     def _fail():
         raise AssertionError("package_version must not scan all installed packages")
 
-    monkeypatch.setattr("sentry_sdk.utils._get_installed_modules", _fail)
+    monkeypatch.setattr("mytracelight_sdk.utils._get_installed_modules", _fail)
 
     assert package_version("pytest") is not None
     assert package_version("non_existent_package") is None

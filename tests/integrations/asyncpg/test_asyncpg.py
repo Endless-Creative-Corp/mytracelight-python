@@ -3,7 +3,7 @@ Tests need pytest-asyncio installed.
 
 Tests need a local postgresql instance running, this can best be done using
 ```sh
-docker run --rm --name some-postgres -e POSTGRES_USER=postgres -e POSTGRES_PASSWORD=sentry -d -p 5432:5432 postgres
+docker run --rm --name some-postgres -e POSTGRES_USER=postgres -e POSTGRES_PASSWORD=mytracelight -d -p 5432:5432 postgres
 ```
 
 The tests use the following credentials to establish a database connection.
@@ -20,18 +20,18 @@ import pytest
 import pytest_asyncio
 from asyncpg import Connection, connect
 
-import sentry_sdk
-from sentry_sdk import capture_message
-from sentry_sdk.consts import OP, SPANDATA
-from sentry_sdk.integrations.asyncpg import AsyncPGIntegration
-from sentry_sdk.tracing_utils import record_sql_queries
+import mytracelight_sdk
+from mytracelight_sdk import capture_message
+from mytracelight_sdk.consts import OP, SPANDATA
+from mytracelight_sdk.integrations.asyncpg import AsyncPGIntegration
+from mytracelight_sdk.tracing_utils import record_sql_queries
 from tests.conftest import ApproxDict
 
-PG_HOST = os.getenv("SENTRY_PYTHON_TEST_POSTGRES_HOST", "localhost")
-PG_PORT = int(os.getenv("SENTRY_PYTHON_TEST_POSTGRES_PORT", "5432"))
-PG_USER = os.getenv("SENTRY_PYTHON_TEST_POSTGRES_USER", "postgres")
-PG_PASSWORD = os.getenv("SENTRY_PYTHON_TEST_POSTGRES_PASSWORD", "sentry")
-PG_NAME_BASE = os.getenv("SENTRY_PYTHON_TEST_POSTGRES_NAME", "postgres")
+PG_HOST = os.getenv("MYTRACELIGHT_PYTHON_TEST_POSTGRES_HOST", "localhost")
+PG_PORT = int(os.getenv("MYTRACELIGHT_PYTHON_TEST_POSTGRES_PORT", "5432"))
+PG_USER = os.getenv("MYTRACELIGHT_PYTHON_TEST_POSTGRES_USER", "postgres")
+PG_PASSWORD = os.getenv("MYTRACELIGHT_PYTHON_TEST_POSTGRES_PASSWORD", "mytracelight")
+PG_NAME_BASE = os.getenv("MYTRACELIGHT_PYTHON_TEST_POSTGRES_NAME", "postgres")
 
 
 def _get_db_name():
@@ -97,10 +97,10 @@ async def _clean_pg():
 
 @pytest.mark.asyncio
 async def test_connect(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ) -> None:
-    sentry_init(
+    mytracelight_init(
         integrations=[AsyncPGIntegration()],
         data_collection={"database_query_data": True},
     )
@@ -124,10 +124,10 @@ async def test_connect(
 
 @pytest.mark.asyncio
 async def test_execute(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ) -> None:
-    sentry_init(
+    mytracelight_init(
         integrations=[AsyncPGIntegration()],
         data_collection={"database_query_data": True},
     )
@@ -197,10 +197,10 @@ async def test_execute(
 
 @pytest.mark.asyncio
 async def test_execute_many(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ) -> None:
-    sentry_init(
+    mytracelight_init(
         integrations=[AsyncPGIntegration()],
         data_collection={"database_query_data": True},
     )
@@ -245,8 +245,8 @@ async def test_execute_many(
 
 
 @pytest.mark.asyncio
-async def test_cursor(sentry_init, capture_events) -> None:
-    sentry_init(
+async def test_cursor(mytracelight_init, capture_events) -> None:
+    mytracelight_init(
         integrations=[AsyncPGIntegration()],
         data_collection={"database_query_data": True},
     )
@@ -306,8 +306,8 @@ async def test_cursor(sentry_init, capture_events) -> None:
 
 
 @pytest.mark.asyncio
-async def test_cursor_manual(sentry_init, capture_events) -> None:
-    sentry_init(
+async def test_cursor_manual(mytracelight_init, capture_events) -> None:
+    mytracelight_init(
         integrations=[AsyncPGIntegration()],
         data_collection={"database_query_data": True},
     )
@@ -375,8 +375,8 @@ async def test_cursor_manual(sentry_init, capture_events) -> None:
 
 
 @pytest.mark.asyncio
-async def test_prepared_stmt(sentry_init, capture_events) -> None:
-    sentry_init(
+async def test_prepared_stmt(mytracelight_init, capture_events) -> None:
+    mytracelight_init(
         integrations=[AsyncPGIntegration()],
         data_collection={"database_query_data": True},
     )
@@ -431,8 +431,8 @@ async def test_prepared_stmt(sentry_init, capture_events) -> None:
 
 
 @pytest.mark.asyncio
-async def test_connection_pool(sentry_init, capture_events) -> None:
-    sentry_init(
+async def test_connection_pool(mytracelight_init, capture_events) -> None:
+    mytracelight_init(
         integrations=[AsyncPGIntegration()],
         data_collection={"database_query_data": True},
     )
@@ -500,10 +500,10 @@ async def test_connection_pool(sentry_init, capture_events) -> None:
 
 @pytest.mark.asyncio
 async def test_query_source_disabled(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[AsyncPGIntegration()],
         traces_sample_rate=1.0,
         enable_db_query_source=False,
@@ -511,7 +511,7 @@ async def test_query_source_disabled(
     )
 
     items = capture_items("span")
-    with sentry_sdk.start_span(name="test_segment"):
+    with mytracelight_sdk.start_span(name="test_segment"):
         conn: Connection = await connect(PG_CONNECTION_URI)
 
         await conn.execute(
@@ -520,7 +520,7 @@ async def test_query_source_disabled(
 
         await conn.close()
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     spans = [item.payload for item in items]
 
@@ -544,22 +544,22 @@ async def test_query_source_disabled(
 @pytest.mark.asyncio
 @pytest.mark.parametrize("enable_db_query_source", [None, True])
 async def test_query_source_enabled(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     enable_db_query_source,
 ):
-    sentry_options = {
+    mytracelight_options = {
         "integrations": [AsyncPGIntegration()],
         "traces_sample_rate": 1.0,
         "db_query_source_threshold_ms": 0,
     }
     if enable_db_query_source is not None:
-        sentry_options["enable_db_query_source"] = enable_db_query_source
+        mytracelight_options["enable_db_query_source"] = enable_db_query_source
 
-    sentry_init(**sentry_options)
+    mytracelight_init(**mytracelight_options)
 
     items = capture_items("span")
-    with sentry_sdk.start_span(name="test_segment"):
+    with mytracelight_sdk.start_span(name="test_segment"):
         conn: Connection = await connect(PG_CONNECTION_URI)
 
         await conn.execute(
@@ -568,7 +568,7 @@ async def test_query_source_enabled(
 
         await conn.close()
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     spans = [item.payload for item in items]
 
@@ -587,13 +587,13 @@ async def test_query_source_enabled(
 
 @pytest.mark.asyncio
 async def test_query_source_with_module_in_search_path(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
     """
     Test that query source is relative to the path of the module it ran in
     """
-    sentry_init(
+    mytracelight_init(
         integrations=[AsyncPGIntegration()],
         traces_sample_rate=1.0,
         enable_db_query_source=True,
@@ -603,7 +603,7 @@ async def test_query_source_with_module_in_search_path(
     from asyncpg_helpers.helpers import execute_query_in_connection
 
     items = capture_items("span")
-    with sentry_sdk.start_span(name="test_segment"):
+    with mytracelight_sdk.start_span(name="test_segment"):
         conn: Connection = await connect(PG_CONNECTION_URI)
 
         await execute_query_in_connection(
@@ -612,7 +612,7 @@ async def test_query_source_with_module_in_search_path(
         )
 
         await conn.close()
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     spans = [item.payload for item in items]
 
@@ -645,10 +645,10 @@ async def test_query_source_with_module_in_search_path(
 
 @pytest.mark.asyncio
 async def test_no_query_source_if_duration_too_short(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[AsyncPGIntegration()],
         traces_sample_rate=1.0,
         enable_db_query_source=True,
@@ -657,7 +657,7 @@ async def test_no_query_source_if_duration_too_short(
 
     items = capture_items("span")
 
-    with sentry_sdk.start_span(name="test_segment"):
+    with mytracelight_sdk.start_span(name="test_segment"):
         conn: Connection = await connect(PG_CONNECTION_URI)
 
         await conn.execute(
@@ -666,7 +666,7 @@ async def test_no_query_source_if_duration_too_short(
 
         await conn.close()
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     spans = [item.payload for item in items]
 
@@ -688,8 +688,8 @@ async def test_no_query_source_if_duration_too_short(
 
 
 @pytest.mark.asyncio
-async def test_query_source_if_duration_over_threshold(sentry_init, capture_items):
-    sentry_init(
+async def test_query_source_if_duration_over_threshold(mytracelight_init, capture_items):
+    mytracelight_init(
         integrations=[AsyncPGIntegration()],
         traces_sample_rate=1.0,
         enable_db_query_source=True,
@@ -698,7 +698,7 @@ async def test_query_source_if_duration_over_threshold(sentry_init, capture_item
 
     items = capture_items()
 
-    with sentry_sdk.start_span(name="test_segment"):
+    with mytracelight_sdk.start_span(name="test_segment"):
         conn: Connection = await connect(PG_CONNECTION_URI)
 
         @contextmanager
@@ -710,7 +710,7 @@ async def test_query_source_if_duration_over_threshold(sentry_init, capture_item
                 yield span
 
         with mock.patch(
-            "sentry_sdk.integrations.asyncpg.record_sql_queries",
+            "mytracelight_sdk.integrations.asyncpg.record_sql_queries",
             fake_record_sql_queries,
         ):
             await conn.execute(
@@ -719,7 +719,7 @@ async def test_query_source_if_duration_over_threshold(sentry_init, capture_item
 
         await conn.close()
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     spans = [item.payload for item in items]
 
@@ -737,20 +737,20 @@ async def test_query_source_if_duration_over_threshold(sentry_init, capture_item
 
 
 @pytest.mark.asyncio
-async def test_span_origin(sentry_init, capture_items):
-    sentry_init(
+async def test_span_origin(mytracelight_init, capture_items):
+    mytracelight_init(
         integrations=[AsyncPGIntegration()],
         traces_sample_rate=1.0,
     )
 
     items = capture_items("span")
-    with sentry_sdk.start_span(name="test_segment"):
+    with mytracelight_sdk.start_span(name="test_segment"):
         conn: Connection = await connect(PG_CONNECTION_URI)
 
         await conn.execute("SELECT 1")
         await conn.fetchrow("SELECT 2")
         await conn.close()
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     spans = [item.payload for item in items]
 
@@ -774,16 +774,16 @@ async def test_span_origin(sentry_init, capture_items):
 
 @pytest.mark.asyncio
 async def test_multiline_query_description_normalized(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[AsyncPGIntegration()],
         traces_sample_rate=1.0,
     )
 
     items = capture_items("span")
-    with sentry_sdk.start_span(name="test_segment"):
+    with mytracelight_sdk.start_span(name="test_segment"):
         conn: Connection = await connect(PG_CONNECTION_URI)
         await conn.execute(
             """
@@ -798,7 +798,7 @@ async def test_multiline_query_description_normalized(
         )
         await conn.close()
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     spans = [item.payload for item in items]
 
@@ -833,10 +833,10 @@ def _assert_query_source(span, expected_function):
 
 @pytest.mark.asyncio
 async def test_query_source_execute(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[AsyncPGIntegration()],
         traces_sample_rate=1.0,
         enable_db_query_source=True,
@@ -844,7 +844,7 @@ async def test_query_source_execute(
     )
 
     items = capture_items("span")
-    with sentry_sdk.start_span(name="test_segment"):
+    with mytracelight_sdk.start_span(name="test_segment"):
         conn: Connection = await connect(PG_CONNECTION_URI)
         await conn.execute(
             "INSERT INTO users(name, password, dob) VALUES($1, $2, $3)",
@@ -853,7 +853,7 @@ async def test_query_source_execute(
             datetime.date(1990, 12, 25),
         )
         await conn.close()
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     spans = [item.payload for item in items]
     assert len(spans) == 3
@@ -872,10 +872,10 @@ async def test_query_source_execute(
 
 @pytest.mark.asyncio
 async def test_query_source_executemany(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[AsyncPGIntegration()],
         traces_sample_rate=1.0,
         enable_db_query_source=True,
@@ -883,14 +883,14 @@ async def test_query_source_executemany(
     )
 
     items = capture_items("span")
-    with sentry_sdk.start_span(name="test_segment"):
+    with mytracelight_sdk.start_span(name="test_segment"):
         conn: Connection = await connect(PG_CONNECTION_URI)
         await conn.executemany(
             "INSERT INTO users(name, password, dob) VALUES($1, $2, $3)",
             [("Bob", "secret_pw", datetime.date(1984, 3, 1))],
         )
         await conn.close()
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     spans = [item.payload for item in items]
     assert len(spans) == 3
@@ -908,10 +908,10 @@ async def test_query_source_executemany(
 
 @pytest.mark.asyncio
 async def test_query_source_prepare(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[AsyncPGIntegration()],
         traces_sample_rate=1.0,
         enable_db_query_source=True,
@@ -919,11 +919,11 @@ async def test_query_source_prepare(
     )
 
     items = capture_items("span")
-    with sentry_sdk.start_span(name="test_segment"):
+    with mytracelight_sdk.start_span(name="test_segment"):
         conn: Connection = await connect(PG_CONNECTION_URI)
         await conn.prepare("SELECT * FROM users WHERE name = $1")
         await conn.close()
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     spans = [item.payload for item in items]
     assert len(spans) == 3
@@ -945,29 +945,29 @@ async def test_query_source_prepare(
 
 @pytest.mark.asyncio
 async def test_cursor_iteration_creates_db_cursor_iter_spans(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ) -> None:
     """
-    Regression test for https://github.com/getsentry/sentry-python/issues/6576
+    Regression test for https://github.com/enrichoalkalas01/mytracelight-python/issues/6576
 
     When iterating a server-side cursor with a small prefetch, asyncpg fetches
     rows in batches. Each batch triggers BaseCursor._bind_exec (on first query) and
     BaseCursor._exec (second query onwards) through CursorIterator.__anext__, which creates a
     span with the same query description. The resulting burst of identical spans
-    causes Sentry's N+1 query detector to raise a false positive.
+    causes MyTraceLight's N+1 query detector to raise a false positive.
 
     To mitigate, we set the "op"/"sentry.op" to `db.cursor.iter` instead of `db`
-    so that the sentry backend can exclude these spans from n+1 detection.
+    so that the mytracelight backend can exclude these spans from n+1 detection.
     """
-    sentry_init(
+    mytracelight_init(
         integrations=[AsyncPGIntegration()],
         traces_sample_rate=1.0,
     )
 
     items = capture_items("span")
 
-    with sentry_sdk.start_span(name="test_segment"):
+    with mytracelight_sdk.start_span(name="test_segment"):
         conn: Connection = await connect(PG_CONNECTION_URI)
 
         await conn.executemany(
@@ -981,7 +981,7 @@ async def test_cursor_iteration_creates_db_cursor_iter_spans(
 
         await conn.close()
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     cursor_iter_spans = [
         item.payload
@@ -997,10 +997,10 @@ async def test_cursor_iteration_creates_db_cursor_iter_spans(
 
 @pytest.mark.asyncio
 async def test_cursor_fetch_methods_create_spans(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ) -> None:
-    sentry_init(
+    mytracelight_init(
         integrations=[AsyncPGIntegration()],
         traces_sample_rate=1.0,
         enable_db_query_source=True,
@@ -1009,7 +1009,7 @@ async def test_cursor_fetch_methods_create_spans(
 
     items = capture_items()
 
-    with sentry_sdk.start_span(name="test_segment"):
+    with mytracelight_sdk.start_span(name="test_segment"):
         conn: Connection = await connect(PG_CONNECTION_URI)
 
         await conn.executemany(
@@ -1030,7 +1030,7 @@ async def test_cursor_fetch_methods_create_spans(
 
         await conn.close()
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     spans = [item.payload for item in items]
 

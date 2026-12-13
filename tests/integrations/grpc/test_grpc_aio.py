@@ -6,9 +6,9 @@ import grpc
 import pytest
 import pytest_asyncio
 
-import sentry_sdk
-from sentry_sdk.consts import OP
-from sentry_sdk.integrations.grpc import GRPCIntegration
+import mytracelight_sdk
+from mytracelight_sdk.consts import OP
+from mytracelight_sdk.integrations.grpc import GRPCIntegration
 from tests.conftest import ApproxDict
 from tests.integrations.grpc.grpc_test_service_pb2 import gRPCTestMessage
 from tests.integrations.grpc.grpc_test_service_pb2_grpc import (
@@ -19,7 +19,7 @@ from tests.integrations.grpc.grpc_test_service_pb2_grpc import (
 
 
 @pytest_asyncio.fixture(scope="function")
-async def grpc_server_and_channel(sentry_init):
+async def grpc_server_and_channel(mytracelight_init):
     """
     Creates an async gRPC server and a channel connected to it.
     Returns both for use in tests, and cleans up afterward.
@@ -30,7 +30,7 @@ async def grpc_server_and_channel(sentry_init):
     async def inner():
         nonlocal server, channel
 
-        sentry_init(
+        mytracelight_init(
             traces_sample_rate=1.0,
             integrations=[GRPCIntegration()],
         )
@@ -64,10 +64,10 @@ async def grpc_server_and_channel(sentry_init):
 
 @pytest.mark.asyncio
 async def test_noop_for_unimplemented_method(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
         integrations=[GRPCIntegration()],
     )
@@ -87,7 +87,7 @@ async def test_noop_for_unimplemented_method(
     finally:
         await server.stop(None)
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     assert len(spans) == 0  # No client span created without an active span.
 
@@ -105,7 +105,7 @@ async def test_grpc_server_starts_transaction(
 
     await stub.TestServe(gRPCTestMessage(text="test"))
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     span = spans[0]
 
@@ -125,7 +125,7 @@ async def test_grpc_server_continues_transaction(
     stub = gRPCTestServiceStub(channel)
     items = capture_items("span")
 
-    with sentry_sdk.start_span(name="custom parent") as segment_span:
+    with mytracelight_sdk.start_span(name="custom parent") as segment_span:
         metadata = (
             (
                 "baggage",
@@ -146,7 +146,7 @@ async def test_grpc_server_continues_transaction(
 
         await stub.TestServe(gRPCTestMessage(text="test"), metadata=metadata)
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     span = spans[0]
 
@@ -211,10 +211,10 @@ async def test_grpc_client_starts_span(
     stub = gRPCTestServiceStub(channel)
     items = capture_items_forksafe("span")
 
-    with sentry_sdk.start_span(name="custom parent") as span:
+    with mytracelight_sdk.start_span(name="custom parent") as span:
         await stub.TestServe(gRPCTestMessage(text="test"))
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     items.write_file.close()
     items = items.read_event()
     spans = [item["payload"] for item in items if item["type"] == "span"]
@@ -233,7 +233,7 @@ async def test_grpc_client_starts_span(
             "sentry.op": "grpc.client",
             "sentry.origin": "auto.grpc.grpc",
             "sentry.release": mock.ANY,
-            "sentry.sdk.name": "sentry.python",
+            "sentry.sdk.name": "mytracelight.python",
             "sentry.sdk.version": mock.ANY,
             "sentry.segment.id": mock.ANY,
             "sentry.segment.name": "custom parent",
@@ -256,11 +256,11 @@ async def test_grpc_client_unary_stream_starts_span(
     stub = gRPCTestServiceStub(channel)
     items = capture_items_forksafe("span")
 
-    with sentry_sdk.start_span(name="custom parent"):
+    with mytracelight_sdk.start_span(name="custom parent"):
         response = stub.TestUnaryStream(gRPCTestMessage(text="test"))
         [_ async for _ in response]
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     items.write_file.close()
     items = items.read_event()
     spans = [item["payload"] for item in items if item["type"] == "span"]
@@ -279,7 +279,7 @@ async def test_grpc_client_unary_stream_starts_span(
             "sentry.op": "grpc.client",
             "sentry.origin": "auto.grpc.grpc",
             "sentry.release": mock.ANY,
-            "sentry.sdk.name": "sentry.python",
+            "sentry.sdk.name": "mytracelight.python",
             "sentry.sdk.version": mock.ANY,
             "sentry.segment.id": mock.ANY,
             "sentry.segment.name": "custom parent",
@@ -329,10 +329,10 @@ async def test_span_origin(
     stub = gRPCTestServiceStub(channel)
     items = capture_items_forksafe("span")
 
-    with sentry_sdk.start_span(name="custom parent"):
+    with mytracelight_sdk.start_span(name="custom parent"):
         await stub.TestServe(gRPCTestMessage(text="test"))
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     items.write_file.close()
     items = items.read_event()
 
@@ -356,7 +356,7 @@ class TestService(gRPCTestServiceServicer):
 
     @classmethod
     async def TestServe(cls, request, context):
-        with sentry_sdk.start_span(
+        with mytracelight_sdk.start_span(
             name="test",
             attributes={
                 "sentry.op": "test",

@@ -13,7 +13,7 @@ This test suite covers:
 
 The tests drive real MCP servers over the stdio, StreamableHTTP, and SSE
 transports to verify that the integration properly instruments MCP handlers
-with Sentry spans.
+with MyTraceLight spans.
 """
 
 import asyncio
@@ -23,7 +23,7 @@ from unittest import mock
 import anyio
 import pytest
 
-from sentry_sdk.utils import package_version
+from mytracelight_sdk.utils import package_version
 
 try:
     from unittest.mock import AsyncMock
@@ -63,9 +63,9 @@ from starlette.responses import Response
 from starlette.routing import Mount, Route
 from starlette.testclient import TestClient
 
-import sentry_sdk
-from sentry_sdk.consts import OP, SPANDATA
-from sentry_sdk.integrations.mcp import MCPIntegration
+import mytracelight_sdk
+from mytracelight_sdk.consts import OP, SPANDATA
+from mytracelight_sdk.integrations.mcp import MCPIntegration
 
 
 def _get_response(session_message):
@@ -133,13 +133,13 @@ class MockTextContent:
 
 
 @pytest.mark.asyncio
-async def test_tool_handler_constructor_registration(sentry_init, capture_items, stdio):
+async def test_tool_handler_constructor_registration(mytracelight_init, capture_items, stdio):
     """v2 handlers registered via the Server(...) constructor are instrumented.
 
     This is the dominant v2 registration path (used by lowlevel examples and by
     the in-tree MCPServer), distinct from add_request_handler.
     """
-    sentry_init(
+    mytracelight_init(
         integrations=[MCPIntegration()],
         traces_sample_rate=1.0,
     )
@@ -163,7 +163,7 @@ async def test_tool_handler_constructor_registration(sentry_init, capture_items,
         params={"name": "calculate", "arguments": {"x": 10}},
         request_id="req-ctor",
     )
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     span = _find_mcp_span(items, method_name="tools/call")
     assert span is not None
     data = span["attributes"]
@@ -175,13 +175,13 @@ async def test_tool_handler_constructor_registration(sentry_init, capture_items,
 
 @pytest.mark.asyncio
 async def test_mcpserver_high_level_tool_instrumented(
-    sentry_init, capture_items, stdio
+    mytracelight_init, capture_items, stdio
 ):
     """The in-tree high-level MCPServer wires its handlers through the lowlevel
     Server(...) constructor, so its tool calls are instrumented too."""
     from mcp.server import MCPServer
 
-    sentry_init(
+    mytracelight_init(
         integrations=[MCPIntegration()],
         traces_sample_rate=1.0,
     )
@@ -200,7 +200,7 @@ async def test_mcpserver_high_level_tool_instrumented(
         request_id="req-mcpserver",
     )
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     span = _find_mcp_span(items, method_name="tools/call")
     assert span is not None
     assert span["attributes"]["sentry.op"] == OP.MCP_SERVER
@@ -209,10 +209,10 @@ async def test_mcpserver_high_level_tool_instrumented(
 
 
 @pytest.mark.asyncio
-async def test_wrapping_handler_is_idempotent(sentry_init, capture_items, stdio):
+async def test_wrapping_handler_is_idempotent(mytracelight_init, capture_items, stdio):
     """Re-registering an already-wrapped handler via add_request_handler must
     not double-wrap — invoking it should produce exactly one MCP span."""
-    sentry_init(
+    mytracelight_init(
         integrations=[MCPIntegration()],
         traces_sample_rate=1.0,
     )
@@ -233,7 +233,7 @@ async def test_wrapping_handler_is_idempotent(sentry_init, capture_items, stdio)
         params={"name": "add", "arguments": {}},
         request_id="req-idempotent",
     )
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     mcp_spans = [
         item.payload
         for item in items
@@ -246,12 +246,12 @@ async def test_wrapping_handler_is_idempotent(sentry_init, capture_items, stdio)
 
 @pytest.mark.asyncio
 async def test_tool_handler_stdio(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     stdio,
 ):
     """Test that synchronous tool handlers create proper spans"""
-    sentry_init(
+    mytracelight_init(
         integrations=[MCPIntegration()],
         traces_sample_rate=1.0,
         data_collection={
@@ -287,7 +287,7 @@ async def test_tool_handler_stdio(
         },
         request_id="req-123",
     )
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     assert _get_response(result).result["structuredContent"] == {
         "result": "success",
@@ -321,12 +321,12 @@ async def test_tool_handler_stdio(
 
 @pytest.mark.asyncio
 async def test_tool_handler_stdio_no_sensitive_data(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     stdio,
 ):
     """Test that synchronous tool handlers create proper spans"""
-    sentry_init(
+    mytracelight_init(
         integrations=[MCPIntegration()],
         traces_sample_rate=1.0,
         data_collection={
@@ -362,7 +362,7 @@ async def test_tool_handler_stdio_no_sensitive_data(
         },
         request_id="req-123",
     )
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     assert _get_response(result).result["structuredContent"] == {
         "result": "success",
@@ -388,9 +388,9 @@ async def test_tool_handler_stdio_no_sensitive_data(
 
 
 @pytest.mark.asyncio
-async def test_tool_handler_streamable_http(sentry_init, capture_items, json_rpc):
+async def test_tool_handler_streamable_http(mytracelight_init, capture_items, json_rpc):
     """Test that async tool handlers create proper spans"""
-    sentry_init(
+    mytracelight_init(
         integrations=[MCPIntegration()],
         traces_sample_rate=1.0,
         data_collection={
@@ -438,7 +438,7 @@ async def test_tool_handler_streamable_http(sentry_init, capture_items, json_rpc
         },
         request_id="req-456",
     )
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     assert result.json()["result"]["content"][0]["text"] == json.dumps(
         {"status": "completed"}
@@ -464,10 +464,10 @@ async def test_tool_handler_streamable_http(sentry_init, capture_items, json_rpc
 
 @pytest.mark.asyncio
 async def test_tool_handler_streamable_http_no_sensitive_data(
-    sentry_init, capture_items, json_rpc
+    mytracelight_init, capture_items, json_rpc
 ):
     """Test that async tool handlers create proper spans"""
-    sentry_init(
+    mytracelight_init(
         integrations=[MCPIntegration()],
         traces_sample_rate=1.0,
         data_collection={
@@ -515,7 +515,7 @@ async def test_tool_handler_streamable_http_no_sensitive_data(
         },
         request_id="req-456",
     )
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     assert result.json()["result"]["content"][0]["text"] == json.dumps(
         {"status": "completed"}
@@ -540,7 +540,7 @@ async def test_tool_handler_streamable_http_no_sensitive_data(
 
 @pytest.mark.asyncio
 async def test_tool_handler_stateless_streamable_http(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
     """A stateless StreamableHTTP server is still reported as the http transport.
@@ -548,7 +548,7 @@ async def test_tool_handler_stateless_streamable_http(
     Such a server issues no session id, so the client sends no
     `mcp-session-id` header. That says nothing about the transport.
     """
-    sentry_init(
+    mytracelight_init(
         integrations=[MCPIntegration()],
         traces_sample_rate=1.0,
     )
@@ -581,7 +581,7 @@ async def test_tool_handler_stateless_streamable_http(
 
     assert "mcp-session-id" not in response.headers
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     span = _find_mcp_span(items, method_name="tools/call")
     assert span is not None
     data = span["attributes"]
@@ -593,9 +593,9 @@ async def test_tool_handler_stateless_streamable_http(
 
 
 @pytest.mark.asyncio
-async def test_tool_handler_with_error(sentry_init, capture_items, stdio):
+async def test_tool_handler_with_error(mytracelight_init, capture_items, stdio):
     """Test that tool handler errors are captured properly"""
-    sentry_init(
+    mytracelight_init(
         integrations=[MCPIntegration()],
         traces_sample_rate=1.0,
     )
@@ -617,7 +617,7 @@ async def test_tool_handler_with_error(sentry_init, capture_items, stdio):
         },
         request_id="req-error",
     )
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     resp = _get_response(result)
 
@@ -638,12 +638,12 @@ async def test_tool_handler_with_error(sentry_init, capture_items, stdio):
 
 @pytest.mark.asyncio
 async def test_prompt_handler_stdio(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     stdio,
 ):
     """Test that synchronous prompt handlers create proper spans"""
-    sentry_init(
+    mytracelight_init(
         integrations=[MCPIntegration()],
         traces_sample_rate=1.0,
         data_collection={
@@ -681,7 +681,7 @@ async def test_prompt_handler_stdio(
         },
         request_id="req-prompt",
     )
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     assert _get_response(result).result["messages"][0]["role"] == "user"
     assert (
@@ -711,12 +711,12 @@ async def test_prompt_handler_stdio(
 
 @pytest.mark.asyncio
 async def test_prompt_handler_stdio_no_sensitive_data(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     stdio,
 ):
     """Test that synchronous prompt handlers create proper spans"""
-    sentry_init(
+    mytracelight_init(
         integrations=[MCPIntegration()],
         traces_sample_rate=1.0,
         data_collection={
@@ -754,7 +754,7 @@ async def test_prompt_handler_stdio_no_sensitive_data(
         },
         request_id="req-prompt",
     )
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     assert _get_response(result).result["messages"][0]["role"] == "user"
     assert (
@@ -782,9 +782,9 @@ async def test_prompt_handler_stdio_no_sensitive_data(
 
 
 @pytest.mark.asyncio
-async def test_prompt_handler_streamable_http(sentry_init, capture_items, json_rpc):
+async def test_prompt_handler_streamable_http(mytracelight_init, capture_items, json_rpc):
     """Test that async prompt handlers create proper spans"""
-    sentry_init(
+    mytracelight_init(
         integrations=[MCPIntegration()],
         traces_sample_rate=1.0,
         data_collection={
@@ -836,7 +836,7 @@ async def test_prompt_handler_streamable_http(sentry_init, capture_items, json_r
         },
         request_id="req-async-prompt",
     )
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     assert len(result.json()["result"]["messages"]) == 2
     span = _find_mcp_span(items, method_name="prompts/get")
@@ -854,10 +854,10 @@ async def test_prompt_handler_streamable_http(sentry_init, capture_items, json_r
 
 @pytest.mark.asyncio
 async def test_prompt_handler_streamable_http_no_sensitive_data(
-    sentry_init, capture_items, json_rpc
+    mytracelight_init, capture_items, json_rpc
 ):
     """Test that async prompt handlers create proper spans"""
-    sentry_init(
+    mytracelight_init(
         integrations=[MCPIntegration()],
         traces_sample_rate=1.0,
         data_collection={
@@ -909,7 +909,7 @@ async def test_prompt_handler_streamable_http_no_sensitive_data(
         },
         request_id="req-async-prompt",
     )
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     assert len(result.json()["result"]["messages"]) == 2
     span = _find_mcp_span(items, method_name="prompts/get")
@@ -926,9 +926,9 @@ async def test_prompt_handler_streamable_http_no_sensitive_data(
 
 
 @pytest.mark.asyncio
-async def test_prompt_handler_with_error(sentry_init, capture_items, stdio):
+async def test_prompt_handler_with_error(mytracelight_init, capture_items, stdio):
     """Test that prompt handler errors are captured"""
-    sentry_init(
+    mytracelight_init(
         integrations=[MCPIntegration()],
         traces_sample_rate=1.0,
     )
@@ -950,7 +950,7 @@ async def test_prompt_handler_with_error(sentry_init, capture_items, stdio):
         },
         request_id="req-error-prompt",
     )
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     assert _get_response(response).error.message == "Prompt not found"
 
@@ -966,9 +966,9 @@ async def test_prompt_handler_with_error(sentry_init, capture_items, stdio):
 
 
 @pytest.mark.asyncio
-async def test_resource_handler_stdio(sentry_init, capture_items, stdio):
+async def test_resource_handler_stdio(mytracelight_init, capture_items, stdio):
     """Test that synchronous resource handlers create proper spans"""
-    sentry_init(
+    mytracelight_init(
         integrations=[MCPIntegration()],
         traces_sample_rate=1.0,
     )
@@ -999,7 +999,7 @@ async def test_resource_handler_stdio(sentry_init, capture_items, stdio):
         },
         request_id="req-resource",
     )
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     assert _get_response(result).result["contents"][0]["text"] == json.dumps(
         {"content": "file contents"},
@@ -1022,9 +1022,9 @@ async def test_resource_handler_stdio(sentry_init, capture_items, stdio):
 
 
 @pytest.mark.asyncio
-async def test_resource_handler_streamable_http(sentry_init, capture_items, json_rpc):
+async def test_resource_handler_streamable_http(mytracelight_init, capture_items, json_rpc):
     """Test that async resource handlers create proper spans"""
-    sentry_init(
+    mytracelight_init(
         integrations=[MCPIntegration()],
         traces_sample_rate=1.0,
     )
@@ -1066,7 +1066,7 @@ async def test_resource_handler_streamable_http(sentry_init, capture_items, json
         },
         request_id="req-async-resource",
     )
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     assert result.json()["result"]["contents"][0]["text"] == json.dumps(
         {"data": "resource data"}
@@ -1084,9 +1084,9 @@ async def test_resource_handler_streamable_http(sentry_init, capture_items, json
 
 
 @pytest.mark.asyncio
-async def test_resource_handler_with_error(sentry_init, capture_items, stdio):
+async def test_resource_handler_with_error(mytracelight_init, capture_items, stdio):
     """Test that resource handler errors are captured"""
-    sentry_init(
+    mytracelight_init(
         integrations=[MCPIntegration()],
         traces_sample_rate=1.0,
     )
@@ -1109,7 +1109,7 @@ async def test_resource_handler_with_error(sentry_init, capture_items, stdio):
         },
         request_id="req-error-resource",
     )
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     error_payload = next(item.payload for item in items if item.type == "event")
     span = _find_mcp_span(items, method_name="resources/read")
@@ -1124,12 +1124,12 @@ async def test_resource_handler_with_error(sentry_init, capture_items, stdio):
 
 @pytest.mark.asyncio
 async def test_tool_result_extraction_tuple(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     stdio,
 ):
     """Test extraction of tool results from tuple format (UnstructuredContent, StructuredContent)"""
-    sentry_init(
+    mytracelight_init(
         integrations=[MCPIntegration()],
         traces_sample_rate=1.0,
         data_collection={
@@ -1160,7 +1160,7 @@ async def test_tool_result_extraction_tuple(
         },
         request_id="req-tuple",
     )
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     span = _find_mcp_span(items, method_name="tools/call")
     assert span is not None
@@ -1176,12 +1176,12 @@ async def test_tool_result_extraction_tuple(
 
 @pytest.mark.asyncio
 async def test_tool_result_extraction_tuple_no_sensitive_data(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     stdio,
 ):
     """Test extraction of tool results from tuple format (UnstructuredContent, StructuredContent)"""
-    sentry_init(
+    mytracelight_init(
         integrations=[MCPIntegration()],
         traces_sample_rate=1.0,
         data_collection={
@@ -1212,7 +1212,7 @@ async def test_tool_result_extraction_tuple_no_sensitive_data(
         },
         request_id="req-tuple",
     )
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     span = _find_mcp_span(items, method_name="tools/call")
     assert span is not None
@@ -1223,12 +1223,12 @@ async def test_tool_result_extraction_tuple_no_sensitive_data(
 
 @pytest.mark.asyncio
 async def test_tool_result_extraction_unstructured(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     stdio,
 ):
     """Test extraction of tool results from UnstructuredContent (list of content blocks)"""
-    sentry_init(
+    mytracelight_init(
         integrations=[MCPIntegration()],
         traces_sample_rate=1.0,
         data_collection={
@@ -1263,7 +1263,7 @@ async def test_tool_result_extraction_unstructured(
         },
         request_id="req-unstructured",
     )
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     span = _find_mcp_span(items, method_name="tools/call")
     assert span is not None
@@ -1274,12 +1274,12 @@ async def test_tool_result_extraction_unstructured(
 
 @pytest.mark.asyncio
 async def test_tool_result_extraction_unstructured_no_sensitive_data(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     stdio,
 ):
     """Test extraction of tool results from UnstructuredContent (list of content blocks)"""
-    sentry_init(
+    mytracelight_init(
         integrations=[MCPIntegration()],
         traces_sample_rate=1.0,
         data_collection={
@@ -1314,7 +1314,7 @@ async def test_tool_result_extraction_unstructured_no_sensitive_data(
         },
         request_id="req-unstructured",
     )
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     span = _find_mcp_span(items, method_name="tools/call")
     assert span is not None
@@ -1324,9 +1324,9 @@ async def test_tool_result_extraction_unstructured_no_sensitive_data(
 
 
 @pytest.mark.asyncio
-async def test_multiple_handlers(sentry_init, capture_items, stdio):
+async def test_multiple_handlers(mytracelight_init, capture_items, stdio):
     """Test that multiple handler calls create multiple spans"""
-    sentry_init(
+    mytracelight_init(
         integrations=[MCPIntegration()],
         traces_sample_rate=1.0,
     )
@@ -1358,7 +1358,7 @@ async def test_multiple_handlers(sentry_init, capture_items, stdio):
     server.add_request_handler("prompts/get", GetPromptRequestParams, prompt_handler)
 
     items = capture_items("span")
-    tx_ctx = sentry_sdk.start_span(name="mcp tx")
+    tx_ctx = mytracelight_sdk.start_span(name="mcp tx")
 
     with tx_ctx:
         await stdio(
@@ -1390,7 +1390,7 @@ async def test_multiple_handlers(sentry_init, capture_items, stdio):
             },
             request_id="req-multi",
         )
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     mcp_spans = [
         item.payload
         for item in items
@@ -1407,12 +1407,12 @@ async def test_multiple_handlers(sentry_init, capture_items, stdio):
 
 @pytest.mark.asyncio
 async def test_prompt_with_dict_result(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     stdio,
 ):
     """Test prompt handler with dict result instead of GetPromptResult object"""
-    sentry_init(
+    mytracelight_init(
         integrations=[MCPIntegration()],
         traces_sample_rate=1.0,
         data_collection={
@@ -1447,7 +1447,7 @@ async def test_prompt_with_dict_result(
         },
         request_id="req-dict-prompt",
     )
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     span = _find_mcp_span(items, method_name="prompts/get")
     assert span is not None
@@ -1462,12 +1462,12 @@ async def test_prompt_with_dict_result(
 
 @pytest.mark.asyncio
 async def test_prompt_with_dict_result_no_sensitive_data(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     stdio,
 ):
     """Test prompt handler with dict result instead of GetPromptResult object"""
-    sentry_init(
+    mytracelight_init(
         integrations=[MCPIntegration()],
         traces_sample_rate=1.0,
         data_collection={
@@ -1502,7 +1502,7 @@ async def test_prompt_with_dict_result_no_sensitive_data(
         },
         request_id="req-dict-prompt",
     )
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     span = _find_mcp_span(items, method_name="prompts/get")
     assert span is not None
@@ -1516,9 +1516,9 @@ async def test_prompt_with_dict_result_no_sensitive_data(
 
 
 @pytest.mark.asyncio
-async def test_tool_with_complex_arguments(sentry_init, capture_items, stdio):
+async def test_tool_with_complex_arguments(mytracelight_init, capture_items, stdio):
     """Test tool handler with complex nested arguments"""
-    sentry_init(
+    mytracelight_init(
         integrations=[MCPIntegration()],
         traces_sample_rate=1.0,
         data_collection={
@@ -1551,7 +1551,7 @@ async def test_tool_with_complex_arguments(sentry_init, capture_items, stdio):
         },
         request_id="req-complex",
     )
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     span = _find_mcp_span(items, method_name="tools/call")
     assert span is not None
@@ -1566,18 +1566,18 @@ async def test_tool_with_complex_arguments(sentry_init, capture_items, stdio):
 
 
 @pytest.mark.asyncio
-async def test_sse_transport_detection_v2(sentry_init, capture_items, json_rpc_sse):
+async def test_sse_transport_detection_v2(mytracelight_init, capture_items, json_rpc_sse):
     """Test that SSE transport is detected on MCP v2.
 
     In v2 the request context is carried by the ServerRequestContext built per
     request (request=metadata.request_context), and the SSE session id rides the
     `?session_id=` query parameter.
 
-    Note: only transport/session detection is asserted. Sentry scope propagation
+    Note: only transport/session detection is asserted. MyTraceLight scope propagation
     is wired through StreamableHTTPServerTransport.handle_request, not SSE, so the
     SSE path does not get scope override.
     """
-    sentry_init(
+    mytracelight_init(
         integrations=[MCPIntegration()],
         traces_sample_rate=1.0,
     )
@@ -1635,7 +1635,7 @@ async def test_sse_transport_detection_v2(sentry_init, capture_items, json_rpc_s
     await app_task
 
     assert result["result"]["structuredContent"] == {"result": "success"}
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     span = _find_mcp_span(items, method_name="tools/call")
     assert span is not None
     data = span["attributes"]
@@ -1646,7 +1646,7 @@ async def test_sse_transport_detection_v2(sentry_init, capture_items, json_rpc_s
 
 
 @pytest.mark.asyncio
-async def test_streamable_http_scope_propagation(sentry_init, capture_items, json_rpc):
+async def test_streamable_http_scope_propagation(mytracelight_init, capture_items, json_rpc):
     """Errors raised inside an HTTP handler attach to the MCP transaction's trace.
 
     StreamableHTTPServerTransport.handle_request stashes the active isolation and
@@ -1654,7 +1654,7 @@ async def test_streamable_http_scope_propagation(sentry_init, capture_items, jso
     them so the span (and any captured error) belongs to the same trace as the
     HTTP request.
     """
-    sentry_init(
+    mytracelight_init(
         integrations=[MCPIntegration()],
         traces_sample_rate=1.0,
     )
@@ -1691,7 +1691,7 @@ async def test_streamable_http_scope_propagation(sentry_init, capture_items, jso
     assert error_event["exception"]["values"][0]["mechanism"]["type"] == "mcp"
     assert not error_event["exception"]["values"][0]["mechanism"]["handled"]
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     span = _find_mcp_span(items, method_name="tools/call")
     assert span is not None

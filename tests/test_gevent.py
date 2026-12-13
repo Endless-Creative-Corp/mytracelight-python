@@ -4,8 +4,8 @@ from datetime import datetime, timezone
 
 import pytest
 
-import sentry_sdk
-from sentry_sdk._compat import PY38
+import mytracelight_sdk
+from mytracelight_sdk._compat import PY38
 
 pytest.importorskip("gevent")
 
@@ -20,7 +20,7 @@ def capturing_server(request, wsgi_capturing_server):
 @pytest.fixture
 def make_client(request, wsgi_capturing_server):
     def inner(**kwargs):
-        return sentry_sdk.Client(
+        return mytracelight_sdk.Client(
             "http://foobar@{}/132".format(wsgi_capturing_server.url[len("http://") :]),
             **kwargs,
         )
@@ -68,13 +68,13 @@ def test_transport_works_gevent(
     if use_pickle:
         client = pickle.loads(pickle.dumps(client))
 
-    sentry_sdk.get_global_scope().set_client(client)
-    request.addfinalizer(lambda: sentry_sdk.get_global_scope().set_client(None))
+    mytracelight_sdk.get_global_scope().set_client(client)
+    request.addfinalizer(lambda: mytracelight_sdk.get_global_scope().set_client(None))
 
-    sentry_sdk.add_breadcrumb(
+    mytracelight_sdk.add_breadcrumb(
         level="info", message="i like bread", timestamp=datetime.now(timezone.utc)
     )
-    sentry_sdk.capture_message("löl")
+    mytracelight_sdk.capture_message("löl")
 
     getattr(client, client_flush_method)()
 

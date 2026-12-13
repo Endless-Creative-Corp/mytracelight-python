@@ -8,9 +8,9 @@ if sys.version_info >= (3, 8):
 
 import pytest
 
-import sentry_sdk
-from sentry_sdk.consts import OP
-from sentry_sdk.integrations.asyncio import (
+import mytracelight_sdk
+from mytracelight_sdk.consts import OP
+from mytracelight_sdk.integrations.asyncio import (
     AsyncioIntegration,
     enable_asyncio_integration,
     patch_asyncio,
@@ -50,9 +50,9 @@ async def boom():
     1 / 0
 
 
-def get_sentry_task_factory(mock_get_running_loop):
+def get_mytracelight_task_factory(mock_get_running_loop):
     """
-    Patches (mocked) asyncio and gets the sentry_task_factory.
+    Patches (mocked) asyncio and gets the mytracelight_task_factory.
     """
     mock_loop = mock_get_running_loop.return_value
     patch_asyncio()
@@ -64,17 +64,17 @@ def get_sentry_task_factory(mock_get_running_loop):
 @minimum_python_38
 @pytest.mark.asyncio(loop_scope="module")
 async def test_create_task(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
         integrations=[AsyncioIntegration()],
     )
 
     items = capture_items("span")
 
-    with sentry_sdk.start_span(
+    with mytracelight_sdk.start_span(
         name="not so important", attributes={"sentry.op": "root"}
     ):
         foo_task = asyncio.create_task(foo())
@@ -89,7 +89,7 @@ async def test_create_task(
 
         await asyncio.wait(tasks, return_when=asyncio.FIRST_EXCEPTION)
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     segment = items.pop().payload
 
@@ -112,22 +112,22 @@ async def test_create_task(
 @minimum_python_38
 @pytest.mark.asyncio(loop_scope="module")
 async def test_gather(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
         integrations=[AsyncioIntegration()],
     )
 
     items = capture_items("span")
 
-    with sentry_sdk.start_span(
+    with mytracelight_sdk.start_span(
         name="not so important", attributes={"sentry.op": "root"}
     ):
         await asyncio.gather(foo(), bar(), return_exceptions=True)
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     segment = items.pop().payload
     assert segment["is_segment"] is True
@@ -149,22 +149,22 @@ async def test_gather(
 @minimum_python_38
 @pytest.mark.asyncio(loop_scope="module")
 async def test_exception(
-    sentry_init,
+    mytracelight_init,
     capture_events,
 ):
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
         integrations=[AsyncioIntegration()],
     )
 
     events = capture_events()
 
-    with sentry_sdk.start_span(name="test_exception", parent_span=None):
-        with sentry_sdk.start_span(name="not so important"):
+    with mytracelight_sdk.start_span(name="test_exception", parent_span=None):
+        with mytracelight_sdk.start_span(name="not so important"):
             tasks = [asyncio.create_task(boom()), asyncio.create_task(bar())]
             await asyncio.wait(tasks, return_when=asyncio.FIRST_EXCEPTION)
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     (error_event,) = events
 
@@ -178,8 +178,8 @@ async def test_exception(
 
 @minimum_python_38
 @pytest.mark.asyncio(loop_scope="module")
-async def test_task_result(sentry_init):
-    sentry_init(
+async def test_task_result(mytracelight_init):
+    mytracelight_init(
         integrations=[AsyncioIntegration()],
     )
 
@@ -192,11 +192,11 @@ async def test_task_result(sentry_init):
 
 @minimum_python_311
 @pytest.mark.asyncio(loop_scope="module")
-async def test_task_with_context(sentry_init):
+async def test_task_with_context(mytracelight_init):
     """
     Integration test to ensure working context parameter in Python 3.11+
     """
-    sentry_init(
+    mytracelight_init(
         integrations=[AsyncioIntegration()],
     )
 
@@ -225,7 +225,7 @@ def test_patch_asyncio(mock_get_running_loop):
     Test that the patch_asyncio function will patch the task factory.
     """
     mock_loop = mock_get_running_loop.return_value
-    mock_loop.get_task_factory.return_value._is_sentry_task_factory = False
+    mock_loop.get_task_factory.return_value._is_mytracelight_task_factory = False
 
     patch_asyncio()
 
@@ -234,25 +234,25 @@ def test_patch_asyncio(mock_get_running_loop):
     set_task_factory_args, _ = mock_loop.set_task_factory.call_args
     assert len(set_task_factory_args) == 1
 
-    sentry_task_factory, *_ = set_task_factory_args
-    assert callable(sentry_task_factory)
+    mytracelight_task_factory, *_ = set_task_factory_args
+    assert callable(mytracelight_task_factory)
 
 
 @minimum_python_38
 @patch("asyncio.get_running_loop")
-@patch("sentry_sdk.integrations.asyncio.Task")
-def test_sentry_task_factory_no_factory(MockTask, mock_get_running_loop):
+@patch("mytracelight_sdk.integrations.asyncio.Task")
+def test_mytracelight_task_factory_no_factory(MockTask, mock_get_running_loop):
     mock_loop = mock_get_running_loop.return_value
     mock_coro = MagicMock()
 
     # Set the original task factory to None
     mock_loop.get_task_factory.return_value = None
 
-    # Retrieve sentry task factory (since it is an inner function within patch_asyncio)
-    sentry_task_factory = get_sentry_task_factory(mock_get_running_loop)
+    # Retrieve mytracelight task factory (since it is an inner function within patch_asyncio)
+    mytracelight_task_factory = get_mytracelight_task_factory(mock_get_running_loop)
 
     # The call we are testing
-    ret_val = sentry_task_factory(mock_loop, mock_coro)
+    ret_val = mytracelight_task_factory(mock_loop, mock_coro)
 
     assert MockTask.called
     assert ret_val == MockTask.return_value
@@ -270,19 +270,19 @@ def test_sentry_task_factory_no_factory(MockTask, mock_get_running_loop):
 
 @minimum_python_38
 @patch("asyncio.get_running_loop")
-def test_sentry_task_factory_with_factory(mock_get_running_loop):
+def test_mytracelight_task_factory_with_factory(mock_get_running_loop):
     mock_loop = mock_get_running_loop.return_value
     mock_coro = MagicMock()
 
     # The original task factory will be mocked out here, let's retrieve the value for later
     orig_task_factory = mock_loop.get_task_factory.return_value
-    orig_task_factory._is_sentry_task_factory = False
+    orig_task_factory._is_mytracelight_task_factory = False
 
-    # Retrieve sentry task factory (since it is an inner function within patch_asyncio)
-    sentry_task_factory = get_sentry_task_factory(mock_get_running_loop)
+    # Retrieve mytracelight task factory (since it is an inner function within patch_asyncio)
+    mytracelight_task_factory = get_mytracelight_task_factory(mock_get_running_loop)
 
     # The call we are testing
-    ret_val = sentry_task_factory(mock_loop, mock_coro)
+    ret_val = mytracelight_task_factory(mock_loop, mock_coro)
 
     assert orig_task_factory.called
     assert ret_val == orig_task_factory.return_value
@@ -298,8 +298,8 @@ def test_sentry_task_factory_with_factory(mock_get_running_loop):
 
 @minimum_python_311
 @patch("asyncio.get_running_loop")
-@patch("sentry_sdk.integrations.asyncio.Task")
-def test_sentry_task_factory_context_no_factory(
+@patch("mytracelight_sdk.integrations.asyncio.Task")
+def test_mytracelight_task_factory_context_no_factory(
     MockTask,
     mock_get_running_loop,
 ):
@@ -310,11 +310,11 @@ def test_sentry_task_factory_context_no_factory(
     # Set the original task factory to None
     mock_loop.get_task_factory.return_value = None
 
-    # Retrieve sentry task factory (since it is an inner function within patch_asyncio)
-    sentry_task_factory = get_sentry_task_factory(mock_get_running_loop)
+    # Retrieve mytracelight task factory (since it is an inner function within patch_asyncio)
+    mytracelight_task_factory = get_mytracelight_task_factory(mock_get_running_loop)
 
     # The call we are testing
-    ret_val = sentry_task_factory(mock_loop, mock_coro, context=mock_context)
+    ret_val = mytracelight_task_factory(mock_loop, mock_coro, context=mock_context)
 
     assert MockTask.called
     assert ret_val == MockTask.return_value
@@ -334,20 +334,20 @@ def test_sentry_task_factory_context_no_factory(
 
 @minimum_python_311
 @patch("asyncio.get_running_loop")
-def test_sentry_task_factory_context_with_factory(mock_get_running_loop):
+def test_mytracelight_task_factory_context_with_factory(mock_get_running_loop):
     mock_loop = mock_get_running_loop.return_value
     mock_coro = MagicMock()
     mock_context = MagicMock()
 
     # The original task factory will be mocked out here, let's retrieve the value for later
     orig_task_factory = mock_loop.get_task_factory.return_value
-    orig_task_factory._is_sentry_task_factory = False
+    orig_task_factory._is_mytracelight_task_factory = False
 
-    # Retrieve sentry task factory (since it is an inner function within patch_asyncio)
-    sentry_task_factory = get_sentry_task_factory(mock_get_running_loop)
+    # Retrieve mytracelight task factory (since it is an inner function within patch_asyncio)
+    mytracelight_task_factory = get_mytracelight_task_factory(mock_get_running_loop)
 
     # The call we are testing
-    ret_val = sentry_task_factory(mock_loop, mock_coro, context=mock_context)
+    ret_val = mytracelight_task_factory(mock_loop, mock_coro, context=mock_context)
 
     assert orig_task_factory.called
     assert ret_val == orig_task_factory.return_value
@@ -367,23 +367,23 @@ def test_sentry_task_factory_context_with_factory(mock_get_running_loop):
 @minimum_python_38
 @pytest.mark.asyncio(loop_scope="module")
 async def test_span_origin(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[AsyncioIntegration()],
         traces_sample_rate=1.0,
     )
 
     items = capture_items("span")
 
-    with sentry_sdk.start_span(name="something"):
+    with mytracelight_sdk.start_span(name="something"):
         tasks = [
             asyncio.create_task(foo()),
         ]
         await asyncio.wait(tasks, return_when=asyncio.FIRST_EXCEPTION)
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     segment = items.pop().payload
     assert segment["is_segment"] is True
@@ -397,24 +397,24 @@ async def test_span_origin(
 @minimum_python_38
 @pytest.mark.asyncio
 async def test_task_spans_false(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     uninstall_integration,
 ):
     uninstall_integration("asyncio")
 
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
         integrations=[AsyncioIntegration(task_spans=False)],
     )
 
     items = capture_items("span")
 
-    with sentry_sdk.start_span(name="test_no_spans"):
+    with mytracelight_sdk.start_span(name="test_no_spans"):
         tasks = [asyncio.create_task(foo()), asyncio.create_task(bar())]
         await asyncio.wait(tasks, return_when=asyncio.FIRST_EXCEPTION)
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     segment = items.pop().payload
     assert segment["is_segment"] is True
@@ -427,7 +427,7 @@ async def test_task_spans_false(
 @minimum_python_38
 @pytest.mark.asyncio
 async def test_enable_asyncio_integration_with_task_spans_false(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     uninstall_integration,
 ):
@@ -436,23 +436,23 @@ async def test_enable_asyncio_integration_with_task_spans_false(
     """
     uninstall_integration("asyncio")
 
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
     )
 
-    assert "asyncio" not in sentry_sdk.get_client().integrations
+    assert "asyncio" not in mytracelight_sdk.get_client().integrations
 
     enable_asyncio_integration(task_spans=False)
 
-    assert "asyncio" in sentry_sdk.get_client().integrations
-    assert sentry_sdk.get_client().integrations["asyncio"].task_spans is False
+    assert "asyncio" in mytracelight_sdk.get_client().integrations
+    assert mytracelight_sdk.get_client().integrations["asyncio"].task_spans is False
 
     items = capture_items("span")
 
-    with sentry_sdk.start_span(name="test"):
+    with mytracelight_sdk.start_span(name="test"):
         await asyncio.create_task(foo())
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     segment = items.pop().payload
     assert segment["is_segment"] is True
@@ -464,21 +464,21 @@ async def test_enable_asyncio_integration_with_task_spans_false(
 @minimum_python_38
 @pytest.mark.asyncio
 async def test_delayed_enable_integration(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
     )
 
-    assert "asyncio" not in sentry_sdk.get_client().integrations
+    assert "asyncio" not in mytracelight_sdk.get_client().integrations
 
     items = capture_items("span")
 
-    with sentry_sdk.start_span(name="test"):
+    with mytracelight_sdk.start_span(name="test"):
         await asyncio.create_task(foo())
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     assert len(items) == 1
     assert items[0].payload.get("is_segment") is True
@@ -487,14 +487,14 @@ async def test_delayed_enable_integration(
 
     enable_asyncio_integration()
 
-    assert "asyncio" in sentry_sdk.get_client().integrations
+    assert "asyncio" in mytracelight_sdk.get_client().integrations
 
     items = capture_items("span")
 
-    with sentry_sdk.start_span(name="test"):
+    with mytracelight_sdk.start_span(name="test"):
         await asyncio.create_task(foo())
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     segment = items.pop().payload
     assert segment["is_segment"] is True
@@ -506,51 +506,51 @@ async def test_delayed_enable_integration(
 
 @minimum_python_38
 @pytest.mark.asyncio
-async def test_delayed_enable_integration_with_options(sentry_init):
-    sentry_init(
+async def test_delayed_enable_integration_with_options(mytracelight_init):
+    mytracelight_init(
         traces_sample_rate=1.0,
     )
 
-    assert "asyncio" not in sentry_sdk.get_client().integrations
+    assert "asyncio" not in mytracelight_sdk.get_client().integrations
 
     mock_init = MagicMock(return_value=None)
     mock_setup_once = MagicMock()
     with patch(
-        "sentry_sdk.integrations.asyncio.AsyncioIntegration.__init__", mock_init
+        "mytracelight_sdk.integrations.asyncio.AsyncioIntegration.__init__", mock_init
     ):
         with patch(
-            "sentry_sdk.integrations.asyncio.AsyncioIntegration.setup_once",
+            "mytracelight_sdk.integrations.asyncio.AsyncioIntegration.setup_once",
             mock_setup_once,
         ):
             enable_asyncio_integration("arg", kwarg="kwarg")
 
-    assert "asyncio" in sentry_sdk.get_client().integrations
+    assert "asyncio" in mytracelight_sdk.get_client().integrations
     mock_init.assert_called_once_with("arg", kwarg="kwarg")
     mock_setup_once.assert_called_once()
 
 
 @minimum_python_38
 @pytest.mark.asyncio
-async def test_delayed_enable_enabled_integration(sentry_init, uninstall_integration):
+async def test_delayed_enable_enabled_integration(mytracelight_init, uninstall_integration):
     # Ensure asyncio integration is not already installed from previous tests
     uninstall_integration("asyncio")
 
     integration = AsyncioIntegration()
-    sentry_init(
+    mytracelight_init(
         integrations=[integration],
         traces_sample_rate=1.0,
     )
 
-    assert "asyncio" in sentry_sdk.get_client().integrations
+    assert "asyncio" in mytracelight_sdk.get_client().integrations
 
-    # Get the task factory after initial setup - it should be Sentry's
+    # Get the task factory after initial setup - it should be MyTraceLight's
     loop = asyncio.get_running_loop()
     task_factory_before = loop.get_task_factory()
-    assert getattr(task_factory_before, "_is_sentry_task_factory", False) is True
+    assert getattr(task_factory_before, "_is_mytracelight_task_factory", False) is True
 
     enable_asyncio_integration()
 
-    assert "asyncio" in sentry_sdk.get_client().integrations
+    assert "asyncio" in mytracelight_sdk.get_client().integrations
 
     # The task factory should be the same (loop not re-patched)
     task_factory_after = loop.get_task_factory()
@@ -560,22 +560,22 @@ async def test_delayed_enable_enabled_integration(sentry_init, uninstall_integra
 @minimum_python_38
 @pytest.mark.asyncio
 async def test_delayed_enable_integration_after_disabling(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         disabled_integrations=[AsyncioIntegration()],
         traces_sample_rate=1.0,
     )
 
-    assert "asyncio" not in sentry_sdk.get_client().integrations
+    assert "asyncio" not in mytracelight_sdk.get_client().integrations
 
     items = capture_items("span")
 
-    with sentry_sdk.start_span(name="test"):
+    with mytracelight_sdk.start_span(name="test"):
         await asyncio.create_task(foo())
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     assert len(items) == 1
     assert items[0].payload.get("is_segment") is True
@@ -584,14 +584,14 @@ async def test_delayed_enable_integration_after_disabling(
 
     enable_asyncio_integration()
 
-    assert "asyncio" in sentry_sdk.get_client().integrations
+    assert "asyncio" in mytracelight_sdk.get_client().integrations
 
     items = capture_items("span")
 
-    with sentry_sdk.start_span(name="test"):
+    with mytracelight_sdk.start_span(name="test"):
         await asyncio.create_task(foo())
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     segment = items.pop().payload
     assert segment["is_segment"] is True
@@ -604,12 +604,12 @@ async def test_delayed_enable_integration_after_disabling(
 @minimum_python_39
 @pytest.mark.asyncio(loop_scope="module")
 async def test_internal_tasks_not_wrapped(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
-    from sentry_sdk.utils import mark_sentry_task_internal
+    from mytracelight_sdk.utils import mark_mytracelight_task_internal
 
-    sentry_init(
+    mytracelight_init(
         integrations=[AsyncioIntegration()],
         traces_sample_rate=1.0,
     )
@@ -624,10 +624,10 @@ async def test_internal_tasks_not_wrapped(
 
     items = capture_items("span")
 
-    with sentry_sdk.start_span(name="test_streamed_span"):
+    with mytracelight_sdk.start_span(name="test_streamed_span"):
         user_task_obj = asyncio.create_task(user_task())
 
-        with mark_sentry_task_internal():
+        with mark_mytracelight_task_internal():
             internal_task_obj = asyncio.create_task(internal_task())
 
         user_result = await user_task_obj
@@ -636,7 +636,7 @@ async def test_internal_tasks_not_wrapped(
     assert user_result == "user_result"
     assert internal_result == "internal_result"
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     assert len(items) == 2
 
@@ -650,8 +650,8 @@ async def test_internal_tasks_not_wrapped(
 
 
 @minimum_python_38
-def test_loop_close_patching(sentry_init):
-    sentry_init(
+def test_loop_close_patching(mytracelight_init):
+    mytracelight_init(
         integrations=[AsyncioIntegration()],
     )
 
@@ -660,10 +660,10 @@ def test_loop_close_patching(sentry_init):
 
     try:
         with patch("asyncio.get_running_loop", return_value=loop):
-            assert not hasattr(loop, "_sentry_flush_patched")
+            assert not hasattr(loop, "_mytracelight_flush_patched")
             AsyncioIntegration.setup_once()
-            assert hasattr(loop, "_sentry_flush_patched")
-            assert loop._sentry_flush_patched is True
+            assert hasattr(loop, "_mytracelight_flush_patched")
+            assert loop._mytracelight_flush_patched is True
 
     finally:
         if not loop.is_closed():
@@ -671,13 +671,13 @@ def test_loop_close_patching(sentry_init):
 
 
 @minimum_python_38
-def test_loop_close_flushes_async_transport(sentry_init):
-    from sentry_sdk.transport import ASYNC_TRANSPORT_AVAILABLE, AsyncHttpTransport
+def test_loop_close_flushes_async_transport(mytracelight_init):
+    from mytracelight_sdk.transport import ASYNC_TRANSPORT_AVAILABLE, AsyncHttpTransport
 
     if not ASYNC_TRANSPORT_AVAILABLE:
         pytest.skip("httpcore[asyncio] not installed")
 
-    sentry_init(
+    mytracelight_init(
         integrations=[AsyncioIntegration()],
     )
 
@@ -699,7 +699,7 @@ def test_loop_close_flushes_async_transport(sentry_init):
         mock_client.transport = mock_transport
         mock_client.close_async = AsyncMock(return_value=None)
 
-        with patch("sentry_sdk.get_client", return_value=mock_client):
+        with patch("mytracelight_sdk.get_client", return_value=mock_client):
             loop.close()
 
         mock_client.close_async.assert_called_once()

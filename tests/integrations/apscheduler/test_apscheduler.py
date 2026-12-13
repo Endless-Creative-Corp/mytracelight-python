@@ -19,8 +19,8 @@ from apscheduler.triggers.cron import CronTrigger
 from apscheduler.triggers.date import DateTrigger
 from apscheduler.triggers.interval import IntervalTrigger
 
-import sentry_sdk
-from sentry_sdk.integrations.apscheduler import APSchedulerIntegration
+import mytracelight_sdk
+from mytracelight_sdk.integrations.apscheduler import APSchedulerIntegration
 
 DONE = EVENT_JOB_EXECUTED | EVENT_JOB_ERROR | EVENT_JOB_MISSED
 
@@ -68,8 +68,8 @@ def _run_once(trigger, func=ok_job, executor="threadpool", **job_kwargs):
 @pytest.mark.parametrize(
     "func,status", [(ok_job, "ok"), (failing_job, "error")], ids=["ok", "error"]
 )
-def test_check_ins(sentry_init, capture_items, executor, func, status):
-    sentry_init(integrations=[APSchedulerIntegration()])
+def test_check_ins(mytracelight_init, capture_items, executor, func, status):
+    mytracelight_init(integrations=[APSchedulerIntegration()])
     items = capture_items("check_in")
 
     _run_once(
@@ -96,8 +96,8 @@ def test_check_ins(sentry_init, capture_items, executor, func, status):
     assert closing["duration"] >= 0
 
 
-def test_executor_error(sentry_init, capture_items):
-    sentry_init(integrations=[APSchedulerIntegration()])
+def test_executor_error(mytracelight_init, capture_items):
+    mytracelight_init(integrations=[APSchedulerIntegration()])
     items = capture_items("check_in")
 
     submitted = threading.Event()
@@ -123,8 +123,8 @@ def test_executor_error(sentry_init, capture_items):
     assert check_ins[0]["check_in_id"] == check_ins[1]["check_in_id"]
 
 
-def test_async_check_ins(sentry_init, capture_items):
-    sentry_init(integrations=[APSchedulerIntegration()])
+def test_async_check_ins(mytracelight_init, capture_items):
+    mytracelight_init(integrations=[APSchedulerIntegration()])
     items = capture_items("check_in")
 
     async def async_job():
@@ -186,7 +186,7 @@ def test_async_check_ins(sentry_init, capture_items):
             {"type": "interval", "value": 2, "unit": "hour"},
         ),
         (
-            # Runs still land within Sentry's default check-in margin.
+            # Runs still land within MyTraceLight's default check-in margin.
             IntervalTrigger(hours=2, jitter=60, timezone="UTC"),
             {"type": "interval", "value": 2, "unit": "hour"},
         ),
@@ -196,8 +196,8 @@ def test_async_check_ins(sentry_init, capture_items):
         ),
     ],
 )
-def test_monitor_config(sentry_init, capture_items, trigger, schedule):
-    sentry_init(integrations=[APSchedulerIntegration()])
+def test_monitor_config(mytracelight_init, capture_items, trigger, schedule):
+    mytracelight_init(integrations=[APSchedulerIntegration()])
     items = capture_items("check_in")
 
     _run_once(trigger)
@@ -206,8 +206,8 @@ def test_monitor_config(sentry_init, capture_items, trigger, schedule):
     assert check_ins[0]["monitor_config"]["schedule"] == schedule
 
 
-def test_monitor_config_timezone(sentry_init, capture_items):
-    sentry_init(integrations=[APSchedulerIntegration()])
+def test_monitor_config_timezone(mytracelight_init, capture_items):
+    mytracelight_init(integrations=[APSchedulerIntegration()])
     items = capture_items("check_in")
 
     _run_once(CronTrigger(minute=0, hour=3, timezone="Europe/Vienna"))
@@ -228,16 +228,16 @@ def test_monitor_config_timezone(sentry_init, capture_items):
         IntervalTrigger(seconds=30, timezone="UTC"),
         IntervalTrigger(seconds=90, timezone="UTC"),
         DateTrigger(),
-        # Sentry schedules have no end.
+        # MyTraceLight schedules have no end.
         CronTrigger(minute="*/5", end_date="2999-01-01", timezone="UTC"),
         IntervalTrigger(minutes=5, end_date="2999-01-01", timezone="UTC"),
-        # Runs would land after Sentry's default check-in margin.
+        # Runs would land after MyTraceLight's default check-in margin.
         CronTrigger(minute="*/5", jitter=61, timezone="UTC"),
         IntervalTrigger(minutes=5, jitter=61, timezone="UTC"),
     ],
 )
-def test_unsupported_trigger(sentry_init, capture_items, trigger):
-    sentry_init(integrations=[APSchedulerIntegration()])
+def test_unsupported_trigger(mytracelight_init, capture_items, trigger):
+    mytracelight_init(integrations=[APSchedulerIntegration()])
     items = capture_items("check_in")
 
     _run_once(trigger)
@@ -245,8 +245,8 @@ def test_unsupported_trigger(sentry_init, capture_items, trigger):
     assert items == []
 
 
-def test_missed_run(sentry_init, capture_items):
-    sentry_init(integrations=[APSchedulerIntegration()])
+def test_missed_run(mytracelight_init, capture_items):
+    mytracelight_init(integrations=[APSchedulerIntegration()])
     items = capture_items("check_in")
 
     _run_once(
@@ -259,8 +259,8 @@ def test_missed_run(sentry_init, capture_items):
     assert items == []
 
 
-def test_missed_while_waiting_for_worker(sentry_init, capture_items):
-    sentry_init(integrations=[APSchedulerIntegration()])
+def test_missed_while_waiting_for_worker(mytracelight_init, capture_items):
+    mytracelight_init(integrations=[APSchedulerIntegration()])
     items = capture_items("check_in")
 
     started = threading.Event()
@@ -313,8 +313,8 @@ def test_missed_while_waiting_for_worker(sentry_init, capture_items):
     # one runs
     [None, 60],
 )
-def test_backlog(sentry_init, capture_items, misfire_grace_time):
-    sentry_init(integrations=[APSchedulerIntegration()])
+def test_backlog(mytracelight_init, capture_items, misfire_grace_time):
+    mytracelight_init(integrations=[APSchedulerIntegration()])
     items = capture_items("check_in")
 
     # Three run times are due, and without coalescing they're submitted together.
@@ -331,8 +331,8 @@ def test_backlog(sentry_init, capture_items, misfire_grace_time):
     assert check_ins[0]["check_in_id"] == check_ins[1]["check_in_id"]
 
 
-def test_max_instances(sentry_init, capture_items):
-    sentry_init(integrations=[APSchedulerIntegration()])
+def test_max_instances(mytracelight_init, capture_items):
+    mytracelight_init(integrations=[APSchedulerIntegration()])
     items = capture_items("check_in")
 
     started = threading.Event()
@@ -375,8 +375,8 @@ def test_max_instances(sentry_init, capture_items):
     assert check_ins[0]["check_in_id"] == check_ins[1]["check_in_id"]
 
 
-def test_exclude_cron_jobs(sentry_init, capture_items):
-    sentry_init(integrations=[APSchedulerIntegration(exclude_cron_jobs=["my-.*"])])
+def test_exclude_cron_jobs(mytracelight_init, capture_items):
+    mytracelight_init(integrations=[APSchedulerIntegration(exclude_cron_jobs=["my-.*"])])
     items = capture_items("check_in")
 
     _run_once(CronTrigger(**MONTHLY))
@@ -384,11 +384,11 @@ def test_exclude_cron_jobs(sentry_init, capture_items):
     assert items == []
 
 
-def test_monitor_decorated_job(sentry_init, capture_items):
-    sentry_init(integrations=[APSchedulerIntegration()])
+def test_monitor_decorated_job(mytracelight_init, capture_items):
+    mytracelight_init(integrations=[APSchedulerIntegration()])
     items = capture_items("check_in")
 
-    @sentry_sdk.monitor(monitor_slug="decorated")
+    @mytracelight_sdk.monitor(monitor_slug="decorated")
     def decorated_job():
         pass
 
@@ -398,8 +398,8 @@ def test_monitor_decorated_job(sentry_init, capture_items):
     assert {c["monitor_slug"] for c in check_ins} == {"decorated"}
 
 
-def test_generated_job_id_uses_job_name(sentry_init, capture_items):
-    sentry_init(integrations=[APSchedulerIntegration()])
+def test_generated_job_id_uses_job_name(mytracelight_init, capture_items):
+    mytracelight_init(integrations=[APSchedulerIntegration()])
     items = capture_items("check_in")
 
     _run_once(CronTrigger(**MONTHLY), id=None)
@@ -408,8 +408,8 @@ def test_generated_job_id_uses_job_name(sentry_init, capture_items):
     assert [c["monitor_slug"] for c in check_ins] == ["ok_job", "ok_job"]
 
 
-def test_generated_job_id_excluded_by_name(sentry_init, capture_items):
-    sentry_init(integrations=[APSchedulerIntegration(exclude_cron_jobs=["ok_.*"])])
+def test_generated_job_id_excluded_by_name(mytracelight_init, capture_items):
+    mytracelight_init(integrations=[APSchedulerIntegration(exclude_cron_jobs=["ok_.*"])])
     items = capture_items("check_in")
 
     _run_once(CronTrigger(**MONTHLY), id=None)

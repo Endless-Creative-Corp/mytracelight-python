@@ -6,10 +6,10 @@ from typing import Any, Mapping
 
 import pytest
 
-import sentry_sdk
-from sentry_sdk import capture_message
-from sentry_sdk.consts import SPANDATA
-from sentry_sdk.integrations.stdlib import StdlibIntegration
+import mytracelight_sdk
+from mytracelight_sdk import capture_message
+from mytracelight_sdk.consts import SPANDATA
+from mytracelight_sdk.integrations.stdlib import StdlibIntegration
 from tests.conftest import ApproxDict
 
 
@@ -45,7 +45,7 @@ class ImmutableDict(Mapping[Any, Any]):
 @pytest.mark.parametrize("env_mapping", [None, os.environ, ImmutableDict(os.environ)])
 @pytest.mark.parametrize("with_cwd", [True, False])
 def test_subprocess_basic(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     monkeypatch,
     positional_args,
@@ -57,20 +57,20 @@ def test_subprocess_basic(
 
     old_environ = dict(os.environ)
 
-    sentry_init(
+    mytracelight_init(
         integrations=[StdlibIntegration()],
         traces_sample_rate=1.0,
     )
     items = capture_items("event", "span")
 
-    with sentry_sdk.start_span(name="custom parent") as span:
+    with mytracelight_sdk.start_span(name="custom parent") as span:
         args = [
             sys.executable,
             "-c",
             "import os; "
-            "import sentry_sdk; "
-            "from sentry_sdk.integrations.stdlib import get_subprocess_traceparent_headers; "
-            "sentry_sdk.init(); "
+            "import mytracelight_sdk; "
+            "from mytracelight_sdk.integrations.stdlib import get_subprocess_traceparent_headers; "
+            "mytracelight_sdk.init(); "
             "assert os.environ['FOO'] == 'bar'; "
             "print(dict(get_subprocess_traceparent_headers()))",
         ]
@@ -123,7 +123,7 @@ def test_subprocess_basic(
 
     data = ApproxDict({})
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     (
         subprocess_init_span,
         subprocess_wait_span,
@@ -164,15 +164,15 @@ def test_subprocess_basic(
 
 
 def test_subprocess_empty_env(
-    sentry_init,
+    mytracelight_init,
     monkeypatch,
 ):
     monkeypatch.setenv("TEST_MARKER", "should_not_be_seen")
-    sentry_init(
+    mytracelight_init(
         integrations=[StdlibIntegration()],
         traces_sample_rate=1.0,
     )
-    with sentry_sdk.start_span(name="custom parent"):
+    with mytracelight_sdk.start_span(name="custom parent"):
         args = [
             sys.executable,
             "-c",
@@ -184,9 +184,9 @@ def test_subprocess_empty_env(
 
 
 def test_subprocess_invalid_args(
-    sentry_init,
+    mytracelight_init,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[StdlibIntegration()],
     )
 
@@ -197,16 +197,16 @@ def test_subprocess_invalid_args(
 
 
 def test_subprocess_span_origin(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[StdlibIntegration()],
         traces_sample_rate=1.0,
     )
     items = capture_items("span")
 
-    with sentry_sdk.start_span(name="custom parent"):
+    with mytracelight_sdk.start_span(name="custom parent"):
         args = [
             sys.executable,
             "-c",
@@ -218,7 +218,7 @@ def test_subprocess_span_origin(
         popen.communicate()
         popen.poll()
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
 
     assert spans[3]["attributes"]["sentry.origin"] == "manual"

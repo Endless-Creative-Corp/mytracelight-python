@@ -1,8 +1,8 @@
 import json
 import os
 
-import sentry_sdk
-from sentry_sdk.integrations.aws_lambda import AwsLambdaIntegration
+import mytracelight_sdk
+from mytracelight_sdk.integrations.aws_lambda import AwsLambdaIntegration
 
 # Global variables to store sampling context for verification
 sampling_context_data = {
@@ -28,8 +28,8 @@ def trace_sampler(sampling_context):
     return 1.0  # Always sample
 
 
-sentry_sdk.init(
-    dsn=os.environ.get("SENTRY_DSN"),
+mytracelight_sdk.init(
+    dsn=os.environ.get("MYTRACELIGHT_DSN"),
     traces_sample_rate=1.0,
     traces_sampler=trace_sampler,
     integrations=[AwsLambdaIntegration()],
@@ -42,7 +42,7 @@ def handler(event, context):
         "statusCode": 200,
         "body": json.dumps(
             {
-                "message": "Hello from Lambda with embedded Sentry SDK!",
+                "message": "Hello from Lambda with embedded MyTraceLight SDK!",
                 "event": event,
                 "sampling_context_data": sampling_context_data,
             }

@@ -25,18 +25,18 @@ skip_under_gevent = pytest.mark.skipif(
     running_under_gevent, reason="Async tests not compatible with gevent"
 )
 
-import sentry_sdk
-from sentry_sdk import (
+import mytracelight_sdk
+from mytracelight_sdk import (
     Client,
     add_breadcrumb,
     capture_message,
     isolation_scope,
 )
-from sentry_sdk._compat import PY38
-from sentry_sdk.envelope import Envelope, Item, PayloadRef, parse_json
-from sentry_sdk.integrations.asyncio import AsyncioIntegration
-from sentry_sdk.integrations.logging import LoggingIntegration, ignore_logger_for_events
-from sentry_sdk.transport import (
+from mytracelight_sdk._compat import PY38
+from mytracelight_sdk.envelope import Envelope, Item, PayloadRef, parse_json
+from mytracelight_sdk.integrations.asyncio import AsyncioIntegration
+from mytracelight_sdk.integrations.logging import LoggingIntegration, ignore_logger_for_events
+from mytracelight_sdk.transport import (
     KEEP_ALIVE_SOCKET_OPTIONS,
     AsyncHttpTransport,
     _parse_rate_limits,
@@ -47,7 +47,7 @@ server = None
 
 def _make_async_transport_options(**overrides):
     defaults = {
-        "dsn": "https://foo@sentry.io/123",
+        "dsn": "https://foo@mytracelight.my.id/123",
         "transport": None,
         "_experiments": {"transport_async": True},
         "integrations": [AsyncioIntegration()],
@@ -178,8 +178,8 @@ def test_transport_works(
     if use_pickle:
         client = pickle.loads(pickle.dumps(client))
 
-    sentry_sdk.get_global_scope().set_client(client)
-    request.addfinalizer(lambda: sentry_sdk.get_global_scope().set_client(None))
+    mytracelight_sdk.get_global_scope().set_client(client)
+    request.addfinalizer(lambda: mytracelight_sdk.get_global_scope().set_client(None))
 
     add_breadcrumb(
         level="info", message="i like bread", timestamp=datetime.now(timezone.utc)
@@ -290,10 +290,10 @@ def test_default_timeout_http2(make_client):
     client = make_client(_experiments={"transport_http2": True})
 
     with mock.patch(
-        "sentry_sdk.transport.httpcore.ConnectionPool.request",
+        "mytracelight_sdk.transport.httpcore.ConnectionPool.request",
         return_value=httpcore.Response(200),
     ) as request_mock:
-        sentry_sdk.get_global_scope().set_client(client)
+        mytracelight_sdk.get_global_scope().set_client(client)
         capture_message("hi")
         client.flush()
 
@@ -385,7 +385,7 @@ def test_transport_infinite_loop(capturing_server, make_client):
     # to an infinite loop
     ignore_logger_for_events("werkzeug")
 
-    sentry_sdk.get_global_scope().set_client(client)
+    mytracelight_sdk.get_global_scope().set_client(client)
     with isolation_scope():
         capture_message("hi")
         client.flush()
@@ -401,7 +401,7 @@ def test_transport_no_thread_on_shutdown_no_errors(capturing_server, make_client
         "threading.Thread.start",
         side_effect=RuntimeError("can't create new thread at interpreter shutdown"),
     ):
-        sentry_sdk.get_global_scope().set_client(client)
+        mytracelight_sdk.get_global_scope().set_client(client)
         with isolation_scope():
             capture_message("hi")
 
@@ -444,8 +444,8 @@ def test_parse_rate_limits(input, expected):
     assert dict(_parse_rate_limits(input, now=NOW)) == expected
 
 
-def test_envelope_too_large_response(sentry_init, capturing_server, make_client):
-    sentry_init()
+def test_envelope_too_large_response(mytracelight_init, capturing_server, make_client):
+    mytracelight_init()
     client = make_client()
 
     capturing_server.respond_with(code=413)
@@ -465,8 +465,8 @@ def test_envelope_too_large_response(sentry_init, capturing_server, make_client)
     capturing_server.clear_captured()
 
 
-def test_simple_rate_limits(sentry_init, capturing_server, make_client):
-    sentry_init()
+def test_simple_rate_limits(mytracelight_init, capturing_server, make_client):
+    mytracelight_init()
     client = make_client()
     capturing_server.respond_with(code=429, headers={"Retry-After": "4"})
 
@@ -494,9 +494,9 @@ def test_simple_rate_limits(sentry_init, capturing_server, make_client):
     ],
 )
 def test_shorter_rate_limit_does_not_override_longer_one(
-    sentry_init, capturing_server, make_client, rate_limits_header, disabled_categories
+    mytracelight_init, capturing_server, make_client, rate_limits_header, disabled_categories
 ):
-    sentry_init()
+    mytracelight_init()
     client = make_client(send_client_reports=False)
     capturing_server.respond_with(
         code=429, headers={"X-Sentry-Rate-Limits": rate_limits_header}
@@ -520,9 +520,9 @@ def test_shorter_rate_limit_does_not_override_longer_one(
 
 @pytest.mark.parametrize("response_code", [200, 429])
 def test_data_category_limits(
-    sentry_init, capturing_server, response_code, make_client, monkeypatch
+    mytracelight_init, capturing_server, response_code, make_client, monkeypatch
 ):
-    sentry_init()
+    mytracelight_init()
     client = make_client(send_client_reports=False)
 
     captured_outcomes = []
@@ -580,9 +580,9 @@ def test_data_category_limits(
 
 @pytest.mark.parametrize("response_code", [200, 429])
 def test_data_category_limits_reporting(
-    sentry_init, capturing_server, response_code, make_client, monkeypatch
+    mytracelight_init, capturing_server, response_code, make_client, monkeypatch
 ):
-    sentry_init()
+    mytracelight_init()
     client = make_client(send_client_reports=True)
 
     capturing_server.respond_with(
@@ -695,9 +695,9 @@ def test_data_category_limits_reporting(
 
 @pytest.mark.parametrize("response_code", [200, 429])
 def test_complex_limits_without_data_category(
-    sentry_init, capturing_server, response_code, make_client
+    mytracelight_init, capturing_server, response_code, make_client
 ):
-    sentry_init()
+    mytracelight_init()
     client = make_client()
     capturing_server.respond_with(
         code=response_code,
@@ -752,7 +752,7 @@ def test_complex_limits_without_data_category(
                                     "type": "string",
                                 },
                                 "sentry.sdk.name": {
-                                    "value": "sentry.python",
+                                    "value": "mytracelight.python",
                                     "type": "string",
                                 },
                                 "sentry.sdk.version": {
@@ -790,7 +790,7 @@ def test_complex_limits_without_data_category(
                                     "type": "string",
                                 },
                                 "sentry.sdk.name": {
-                                    "value": "sentry.python",
+                                    "value": "mytracelight.python",
                                     "type": "string",
                                 },
                                 "sentry.sdk.version": {
@@ -860,7 +860,7 @@ def test_log_item_limits(capturing_server, response_code, item, make_client):
         "quantity": item.headers.get("item_count", 1),
     } in report["discarded_events"]
 
-    expected_lost_bytes = 1243
+    expected_lost_bytes = 1255
     if item.payload.bytes == b"{}":
         expected_lost_bytes = 2
 
@@ -1069,8 +1069,8 @@ async def test_transport_works_async(
         "Expected AsyncHttpTransport"
     )
 
-    sentry_sdk.get_global_scope().set_client(client)
-    request.addfinalizer(lambda: sentry_sdk.get_global_scope().set_client(None))
+    mytracelight_sdk.get_global_scope().set_client(client)
+    request.addfinalizer(lambda: mytracelight_sdk.get_global_scope().set_client(None))
 
     add_breadcrumb(
         level="info", message="i like bread", timestamp=datetime.now(timezone.utc)
@@ -1114,7 +1114,7 @@ async def test_async_two_way_ssl_authentication():
     key_file = f"{current_dir}/test.key"
 
     client = Client(
-        "https://foo@sentry.io/123",
+        "https://foo@mytracelight.my.id/123",
         cert_file=cert_file,
         key_file=key_file,
         _experiments={"transport_async": True},
@@ -1140,7 +1140,7 @@ async def test_async_transport_concurrent_requests(
         _experiments={"transport_async": True}, integrations=[AsyncioIntegration()]
     )
     assert isinstance(client.transport, AsyncHttpTransport)
-    sentry_sdk.get_global_scope().set_client(client)
+    mytracelight_sdk.get_global_scope().set_client(client)
 
     num_messages = 15
 
@@ -1165,8 +1165,8 @@ async def test_async_transport_rate_limiting_with_concurrency(
     )
 
     assert isinstance(client.transport, AsyncHttpTransport)
-    sentry_sdk.get_global_scope().set_client(client)
-    request.addfinalizer(lambda: sentry_sdk.get_global_scope().set_client(None))
+    mytracelight_sdk.get_global_scope().set_client(client)
+    request.addfinalizer(lambda: mytracelight_sdk.get_global_scope().set_client(None))
     capturing_server.respond_with(
         code=429, headers={"X-Sentry-Rate-Limits": "60:error:organization"}
     )

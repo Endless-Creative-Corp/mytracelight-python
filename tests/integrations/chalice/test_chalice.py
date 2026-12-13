@@ -5,10 +5,10 @@ from chalice import BadRequestError, Chalice
 from chalice.local import LambdaContext, LocalGateway
 from pytest_chalice.handlers import RequestHandler
 
-import sentry_sdk
-from sentry_sdk import capture_message
-from sentry_sdk.integrations.chalice import CHALICE_VERSION, ChaliceIntegration
-from sentry_sdk.utils import parse_version
+import mytracelight_sdk
+from mytracelight_sdk import capture_message
+from mytracelight_sdk.integrations.chalice import CHALICE_VERSION, ChaliceIntegration
+from mytracelight_sdk.utils import parse_version
 
 CHALICE_VERSION_TUPLE = parse_version(CHALICE_VERSION)
 assert CHALICE_VERSION_TUPLE is not None
@@ -42,12 +42,12 @@ def _generate_lambda_context(self):
 
 
 @pytest.fixture
-def app(sentry_init):
-    sentry_init(
+def app(mytracelight_init):
+    mytracelight_init(
         integrations=[ChaliceIntegration()],
         traces_sample_rate=1.0,
     )
-    app = Chalice(app_name="sentry_chalice")
+    app = Chalice(app_name="mytracelight_chalice")
 
     @app.route("/boom")
     def boom():
@@ -179,13 +179,13 @@ def test_transaction(
     assert event["transaction_info"] == {"source": expected_source}
 
 
-def test_existing_span(sentry_init, capture_items, app):
+def test_existing_span(mytracelight_init, capture_items, app):
     """When a segment already exists (e.g. created by the AWS Lambda
     integration), Chalice decorates it instead of creating a duplicate."""
     client = RequestHandler(app)
     items = capture_items("span")
 
-    with sentry_sdk.start_span(
+    with mytracelight_sdk.start_span(
         name="lambda_segment",
         parent_span=None,
         attributes={
@@ -197,7 +197,7 @@ def test_existing_span(sentry_init, capture_items, app):
         response = client.get("/message")
         assert response.status_code == 200
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     segment_spans = [s.payload for s in items if s.payload.get("is_segment")]
     assert len(segment_spans) == 1
@@ -211,14 +211,14 @@ def test_existing_span(sentry_init, capture_items, app):
 
 
 def test_existing_span_error(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     app,
 ):
     client = RequestHandler(app)
     items = capture_items("event", "span")
 
-    with sentry_sdk.start_span(
+    with mytracelight_sdk.start_span(
         name="lambda_segment",
         parent_span=None,
         attributes={"sentry.origin": "auto.function.aws_lambda"},
@@ -226,7 +226,7 @@ def test_existing_span_error(
         response = client.get("/boom")
         assert response.status_code == 500
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     error_items = [i for i in items if i.type == "event"]
     assert len(error_items) == 1

@@ -10,17 +10,17 @@ pytest.importorskip(
 import fakeredis
 from fakeredis.aioredis import FakeRedis as FakeRedisAsync
 
-import sentry_sdk
-from sentry_sdk.consts import OP, SPANDATA
-from sentry_sdk.integrations.redis import RedisIntegration
-from sentry_sdk.utils import parse_version
+import mytracelight_sdk
+from mytracelight_sdk.consts import OP, SPANDATA
+from mytracelight_sdk.integrations.redis import RedisIntegration
+from mytracelight_sdk.utils import parse_version
 
 FAKEREDIS_VERSION = parse_version(fakeredis.__version__)
 
 
 @pytest.mark.asyncio
-async def test_no_cache_basic(sentry_init, capture_items):
-    sentry_init(
+async def test_no_cache_basic(mytracelight_init, capture_items):
+    mytracelight_init(
         integrations=[
             RedisIntegration(),
         ],
@@ -30,9 +30,9 @@ async def test_no_cache_basic(sentry_init, capture_items):
     connection = FakeRedisAsync()
 
     items = capture_items("span")
-    with sentry_sdk.start_span(name="custom parent"):
+    with mytracelight_sdk.start_span(name="custom parent"):
         await connection.get("myasynccachekey")
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     assert len(items) == 2
     db_span, parent_span = items[0].payload, items[1].payload
@@ -41,8 +41,8 @@ async def test_no_cache_basic(sentry_init, capture_items):
 
 
 @pytest.mark.asyncio
-async def test_cache_basic(sentry_init, capture_items):
-    sentry_init(
+async def test_cache_basic(mytracelight_init, capture_items):
+    mytracelight_init(
         integrations=[
             RedisIntegration(
                 cache_prefixes=["myasynccache"],
@@ -54,9 +54,9 @@ async def test_cache_basic(sentry_init, capture_items):
     connection = FakeRedisAsync()
 
     items = capture_items("span")
-    with sentry_sdk.start_span(name="custom parent"):
+    with mytracelight_sdk.start_span(name="custom parent"):
         await connection.get("myasynccachekey")
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     assert len(items) == 3
     db_span, cache_span, parent_span = [item.payload for item in items]
@@ -67,8 +67,8 @@ async def test_cache_basic(sentry_init, capture_items):
 
 
 @pytest.mark.asyncio
-async def test_cache_keys(sentry_init, capture_items):
-    sentry_init(
+async def test_cache_keys(mytracelight_init, capture_items):
+    mytracelight_init(
         integrations=[
             RedisIntegration(
                 cache_prefixes=["abla", "ablub"],
@@ -80,12 +80,12 @@ async def test_cache_keys(sentry_init, capture_items):
     connection = FakeRedisAsync()
 
     items = capture_items("span")
-    with sentry_sdk.start_span(name="custom parent"):
+    with mytracelight_sdk.start_span(name="custom parent"):
         await connection.get("asomethingelse")
         await connection.get("ablub")
         await connection.get("ablubkeything")
         await connection.get("abl")
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     assert len(items) == 7
     payloads = [item.payload for item in items]
@@ -116,8 +116,8 @@ async def test_cache_keys(sentry_init, capture_items):
 
 
 @pytest.mark.asyncio
-async def test_cache_data(sentry_init, capture_items):
-    sentry_init(
+async def test_cache_data(mytracelight_init, capture_items):
+    mytracelight_init(
         integrations=[
             RedisIntegration(
                 cache_prefixes=["myasynccache"],
@@ -132,11 +132,11 @@ async def test_cache_data(sentry_init, capture_items):
     connection = FakeRedisAsync(host=host, port=6378)
 
     items = capture_items("span")
-    with sentry_sdk.start_span(name="custom parent"):
+    with mytracelight_sdk.start_span(name="custom parent"):
         await connection.get("myasynccachekey")
         await connection.set("myasynccachekey", "事实胜于雄辩")
         await connection.get("myasynccachekey")
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     assert len(items) == 7
     payloads = [item.payload for item in items]

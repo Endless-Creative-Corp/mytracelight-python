@@ -4,10 +4,10 @@ from typing import TYPE_CHECKING
 import pytest
 from huggingface_hub import InferenceClient
 
-import sentry_sdk
-from sentry_sdk.consts import SPANDATA
-from sentry_sdk.integrations.huggingface_hub import HuggingfaceHubIntegration
-from sentry_sdk.utils import package_version, safe_serialize
+import mytracelight_sdk
+from mytracelight_sdk.consts import SPANDATA
+from mytracelight_sdk.integrations.huggingface_hub import HuggingfaceHubIntegration
+from mytracelight_sdk.utils import package_version, safe_serialize
 from tests.conftest import ApproxDict
 
 try:
@@ -410,11 +410,11 @@ def mock_hf_chat_completion_api_streaming_tools(httpx2_mock):
 @pytest.mark.httpx_mock(assert_all_requests_were_expected=False)
 @pytest.mark.httpx2_mock(assert_all_requests_were_expected=False)
 def test_text_generation(
-    sentry_init: "Any",
+    mytracelight_init: "Any",
     capture_items: "Any",
     mock_hf_text_generation_api: "Any",
 ) -> None:
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
         data_collection={
             "gen_ai": {
@@ -434,7 +434,7 @@ def test_text_generation(
         details=True,
     )
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     span = None
     for sp in spans:
@@ -475,11 +475,11 @@ def test_text_generation(
 
 @pytest.mark.httpx_mock(assert_all_requests_were_expected=False)
 def test_text_generation_no_sensitive_data(
-    sentry_init: "Any",
+    mytracelight_init: "Any",
     capture_items: "Any",
     mock_hf_text_generation_api: "Any",
 ) -> None:
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
         data_collection={
             "gen_ai": {
@@ -499,7 +499,7 @@ def test_text_generation_no_sensitive_data(
         details=True,
     )
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     span = None
     for sp in spans:
@@ -541,11 +541,11 @@ def test_text_generation_no_sensitive_data(
 @pytest.mark.httpx_mock(assert_all_requests_were_expected=False)
 @pytest.mark.httpx2_mock(assert_all_requests_were_expected=False)
 def test_text_generation_streaming(
-    sentry_init: "Any",
+    mytracelight_init: "Any",
     capture_items: "Any",
     mock_hf_text_generation_api_streaming: "Any",
 ) -> None:
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
         data_collection={
             "gen_ai": {
@@ -566,7 +566,7 @@ def test_text_generation_streaming(
     ):
         pass
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     span = None
     for sp in spans:
@@ -608,11 +608,11 @@ def test_text_generation_streaming(
 
 @pytest.mark.httpx_mock(assert_all_requests_were_expected=False)
 def test_text_generation_streaming_no_sensitive_data(
-    sentry_init: "Any",
+    mytracelight_init: "Any",
     capture_items: "Any",
     mock_hf_text_generation_api_streaming: "Any",
 ) -> None:
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
         data_collection={
             "gen_ai": {
@@ -633,7 +633,7 @@ def test_text_generation_streaming_no_sensitive_data(
     ):
         pass
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     span = None
     for sp in spans:
@@ -676,11 +676,11 @@ def test_text_generation_streaming_no_sensitive_data(
 @pytest.mark.httpx_mock(assert_all_requests_were_expected=False)
 @pytest.mark.httpx2_mock(assert_all_requests_were_expected=False)
 def test_chat_completion(
-    sentry_init: "Any",
+    mytracelight_init: "Any",
     capture_items: "Any",
     mock_hf_chat_completion_api: "Any",
 ) -> None:
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
         data_collection={
             "gen_ai": {
@@ -705,7 +705,7 @@ def test_chat_completion(
         stream=False,
     )
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     span = None
     for sp in spans:
@@ -755,11 +755,11 @@ def test_chat_completion(
 
 @pytest.mark.httpx_mock(assert_all_requests_were_expected=False)
 def test_chat_completion_no_sensitive_data(
-    sentry_init: "Any",
+    mytracelight_init: "Any",
     capture_items: "Any",
     mock_hf_chat_completion_api: "Any",
 ) -> None:
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
         data_collection={
             "gen_ai": {
@@ -784,7 +784,7 @@ def test_chat_completion_no_sensitive_data(
         stream=False,
     )
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     span = None
     for sp in spans:
@@ -827,11 +827,11 @@ def test_chat_completion_no_sensitive_data(
 @pytest.mark.httpx_mock(assert_all_requests_were_expected=False)
 @pytest.mark.httpx2_mock(assert_all_requests_were_expected=False)
 def test_chat_completion_streaming(
-    sentry_init: "Any",
+    mytracelight_init: "Any",
     capture_items: "Any",
     mock_hf_chat_completion_api_streaming: "Any",
 ) -> None:
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
         data_collection={
             "gen_ai": {
@@ -858,7 +858,7 @@ def test_chat_completion_streaming(
         )
     )
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     span = None
     for sp in spans:
@@ -910,11 +910,11 @@ def test_chat_completion_streaming(
 
 @pytest.mark.httpx_mock(assert_all_requests_were_expected=False)
 def test_chat_completion_streaming_no_sensitive_data(
-    sentry_init: "Any",
+    mytracelight_init: "Any",
     capture_items: "Any",
     mock_hf_chat_completion_api_streaming: "Any",
 ) -> None:
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
         data_collection={
             "gen_ai": {
@@ -941,7 +941,7 @@ def test_chat_completion_streaming_no_sensitive_data(
         )
     )
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     span = None
     for sp in spans:
@@ -986,11 +986,11 @@ def test_chat_completion_streaming_no_sensitive_data(
 @pytest.mark.httpx_mock(assert_all_requests_were_expected=False)
 @pytest.mark.httpx2_mock(assert_all_requests_were_expected=False)
 def test_chat_completion_api_error(
-    sentry_init: "Any",
+    mytracelight_init: "Any",
     capture_items: "Any",
     mock_hf_api_with_errors: "Any",
 ) -> None:
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
     )
 
@@ -1009,7 +1009,7 @@ def test_chat_completion_api_error(
     assert error["exception"]["values"][-1]["mechanism"]["type"] == "huggingface_hub"
     assert not error["exception"]["values"][-1]["mechanism"]["handled"]
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items if item.type == "span"]
     span = None
     for sp in spans:
@@ -1044,13 +1044,13 @@ def test_chat_completion_api_error(
 @pytest.mark.httpx_mock(assert_all_requests_were_expected=False)
 @pytest.mark.httpx2_mock(assert_all_requests_were_expected=False)
 def test_span_status_error(
-    sentry_init: "Any",
+    mytracelight_init: "Any",
     capture_items: "Any",
     mock_hf_api_with_errors: "Any",
 ) -> None:
     client = InferenceClient(model="test-model", provider="hf-inference")
 
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
     )
     items = capture_items("event", "span")
@@ -1063,7 +1063,7 @@ def test_span_status_error(
     (error,) = [item.payload for item in items if item.type == "event"]
     assert error["level"] == "error"
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items if item.type == "span"]
     span = None
     for sp in spans:
@@ -1084,11 +1084,11 @@ def test_span_status_error(
 @pytest.mark.httpx_mock(assert_all_requests_were_expected=False)
 @pytest.mark.httpx2_mock(assert_all_requests_were_expected=False)
 def test_chat_completion_with_tools(
-    sentry_init: "Any",
+    mytracelight_init: "Any",
     capture_items: "Any",
     mock_hf_chat_completion_api_tools: "Any",
 ):
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
         data_collection={
             "gen_ai": {
@@ -1123,7 +1123,7 @@ def test_chat_completion_with_tools(
         tool_choice="auto",
     )
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     span = None
     for sp in spans:
@@ -1169,11 +1169,11 @@ def test_chat_completion_with_tools(
 
 @pytest.mark.httpx_mock(assert_all_requests_were_expected=False)
 def test_chat_completion_with_tools_no_sensitive_data(
-    sentry_init: "Any",
+    mytracelight_init: "Any",
     capture_items: "Any",
     mock_hf_chat_completion_api_tools: "Any",
 ):
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
         data_collection={
             "gen_ai": {
@@ -1208,7 +1208,7 @@ def test_chat_completion_with_tools_no_sensitive_data(
         tool_choice="auto",
     )
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     span = None
     for sp in spans:
@@ -1252,11 +1252,11 @@ def test_chat_completion_with_tools_no_sensitive_data(
 @pytest.mark.httpx_mock(assert_all_requests_were_expected=False)
 @pytest.mark.httpx2_mock(assert_all_requests_were_expected=False)
 def test_chat_completion_streaming_with_tools(
-    sentry_init: "Any",
+    mytracelight_init: "Any",
     capture_items: "Any",
     mock_hf_chat_completion_api_streaming_tools: "Any",
 ) -> None:
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
         data_collection={
             "gen_ai": {
@@ -1294,7 +1294,7 @@ def test_chat_completion_streaming_with_tools(
         )
     )
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     span = None
     for sp in spans:
@@ -1344,11 +1344,11 @@ def test_chat_completion_streaming_with_tools(
 
 @pytest.mark.httpx_mock(assert_all_requests_were_expected=False)
 def test_chat_completion_streaming_with_tools_no_sensitive_data(
-    sentry_init: "Any",
+    mytracelight_init: "Any",
     capture_items: "Any",
     mock_hf_chat_completion_api_streaming_tools: "Any",
 ) -> None:
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
         data_collection={
             "gen_ai": {
@@ -1386,7 +1386,7 @@ def test_chat_completion_streaming_with_tools_no_sensitive_data(
         )
     )
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     span = None
     for sp in spans:
@@ -1474,28 +1474,28 @@ DATA_COLLECTION_TOOLS = [
     ],
 )
 def test_text_generation_data_collection(
-    sentry_init: "Any",
+    mytracelight_init: "Any",
     capture_items: "Any",
     mock_hf_text_generation_api: "Any",
     data_collection: "Any",
     expected_present: "Any",
     expected_absent: "Any",
 ) -> None:
-    sentry_init_kwargs = dict(
+    mytracelight_init_kwargs = dict(
         traces_sample_rate=1.0,
         integrations=[HuggingfaceHubIntegration()],
     )
     if data_collection is not None:
-        sentry_init_kwargs["data_collection"] = data_collection
+        mytracelight_init_kwargs["data_collection"] = data_collection
 
-    sentry_init(**sentry_init_kwargs)
+    mytracelight_init(**mytracelight_init_kwargs)
 
     client = InferenceClient(model="test-model")
 
     captured = capture_items("span")
 
     client.text_generation("Hello", stream=False, details=True)
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in captured]
     (span,) = [sp for sp in spans if sp["attributes"]["sentry.op"].startswith("gen_ai")]
     span_data = span["attributes"]
@@ -1546,21 +1546,21 @@ def test_text_generation_data_collection(
     ],
 )
 def test_text_generation_streaming_data_collection(
-    sentry_init: "Any",
+    mytracelight_init: "Any",
     capture_items: "Any",
     mock_hf_text_generation_api_streaming: "Any",
     data_collection: "Any",
     expected_present: "Any",
     expected_absent: "Any",
 ) -> None:
-    sentry_init_kwargs = dict(
+    mytracelight_init_kwargs = dict(
         traces_sample_rate=1.0,
         integrations=[HuggingfaceHubIntegration()],
     )
     if data_collection is not None:
-        sentry_init_kwargs["data_collection"] = data_collection
+        mytracelight_init_kwargs["data_collection"] = data_collection
 
-    sentry_init(**sentry_init_kwargs)
+    mytracelight_init(**mytracelight_init_kwargs)
 
     client = InferenceClient(model="test-model")
 
@@ -1568,7 +1568,7 @@ def test_text_generation_streaming_data_collection(
 
     for _ in client.text_generation(prompt="Hello", stream=True, details=True):
         pass
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in captured]
     (span,) = [sp for sp in spans if sp["attributes"]["sentry.op"].startswith("gen_ai")]
     span_data = span["attributes"]
@@ -1622,21 +1622,21 @@ def test_text_generation_streaming_data_collection(
     ],
 )
 def test_chat_completion_data_collection_tools(
-    sentry_init: "Any",
+    mytracelight_init: "Any",
     capture_items: "Any",
     mock_hf_chat_completion_api_tools: "Any",
     data_collection: "Any",
     expected_present: "Any",
     expected_absent: "Any",
 ) -> None:
-    sentry_init_kwargs = dict(
+    mytracelight_init_kwargs = dict(
         traces_sample_rate=1.0,
         integrations=[HuggingfaceHubIntegration()],
     )
     if data_collection is not None:
-        sentry_init_kwargs["data_collection"] = data_collection
+        mytracelight_init_kwargs["data_collection"] = data_collection
 
-    sentry_init(**sentry_init_kwargs)
+    mytracelight_init(**mytracelight_init_kwargs)
 
     client = InferenceClient(model="test-model", provider="hf-inference")
 
@@ -1647,7 +1647,7 @@ def test_chat_completion_data_collection_tools(
         tools=DATA_COLLECTION_TOOLS,
         tool_choice="auto",
     )
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in captured]
     (span,) = [sp for sp in spans if sp["attributes"]["sentry.op"].startswith("gen_ai")]
     span_data = span["attributes"]
@@ -1709,21 +1709,21 @@ def test_chat_completion_data_collection_tools(
     ],
 )
 def test_chat_completion_streaming_data_collection_tools(
-    sentry_init: "Any",
+    mytracelight_init: "Any",
     capture_items: "Any",
     mock_hf_chat_completion_api_streaming_tools: "Any",
     data_collection: "Any",
     expected_present: "Any",
     expected_absent: "Any",
 ) -> None:
-    sentry_init_kwargs = dict(
+    mytracelight_init_kwargs = dict(
         traces_sample_rate=1.0,
         integrations=[HuggingfaceHubIntegration()],
     )
     if data_collection is not None:
-        sentry_init_kwargs["data_collection"] = data_collection
+        mytracelight_init_kwargs["data_collection"] = data_collection
 
-    sentry_init(**sentry_init_kwargs)
+    mytracelight_init(**mytracelight_init_kwargs)
 
     client = InferenceClient(model="test-model", provider="hf-inference")
 
@@ -1736,7 +1736,7 @@ def test_chat_completion_streaming_data_collection_tools(
         stream=True,
     ):
         pass
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in captured]
     (span,) = [sp for sp in spans if sp["attributes"]["sentry.op"].startswith("gen_ai")]
     span_data = span["attributes"]

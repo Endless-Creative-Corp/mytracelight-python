@@ -16,9 +16,9 @@ from botocore.parsers import EventStreamJSONParser
 from botocore.stub import Stubber
 from packaging.version import Version
 
-import sentry_sdk
-from sentry_sdk.consts import OP, SPANDATA
-from sentry_sdk.integrations.boto3 import Boto3Integration
+import mytracelight_sdk
+from mytracelight_sdk.consts import OP, SPANDATA
+from mytracelight_sdk.integrations.boto3 import Boto3Integration
 
 BOTOCORE_VERSION = Version(botocore.__version__)
 
@@ -422,11 +422,11 @@ def content_block_messages():
 
 
 def test_converse(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     converse_response,
 ):
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
         integrations=[Boto3Integration()],
     )
@@ -451,7 +451,7 @@ def test_converse(
             },
         )
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     (span,) = (
         span for span in spans if span["attributes"].get("sentry.op") == OP.GEN_AI_CHAT
@@ -481,10 +481,10 @@ def test_converse(
 
 
 def test_converse_error(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
         integrations=[Boto3Integration()],
     )
@@ -525,7 +525,7 @@ def test_converse_error(
             },
         )
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     (span,) = (
         span for span in spans if span["attributes"].get("sentry.op") == OP.GEN_AI_CHAT
@@ -550,11 +550,11 @@ def test_converse_error(
 
 
 def test_converse_tool_definitions(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     converse_response,
 ):
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
         integrations=[Boto3Integration()],
         data_collection={"gen_ai": {"inputs": True}},
@@ -608,7 +608,7 @@ def test_converse_tool_definitions(
             toolConfig={"tools": tools},
         )
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     (span,) = (
         span for span in spans if span["attributes"].get("sentry.op") == OP.GEN_AI_CHAT
@@ -621,12 +621,12 @@ def test_converse_tool_definitions(
 
 
 def test_converse_input_attributes(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     converse_response,
     content_block_messages,
 ):
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
         integrations=[Boto3Integration()],
         data_collection={"gen_ai": {"inputs": True}},
@@ -653,7 +653,7 @@ def test_converse_input_attributes(
             ],
         )
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     (span,) = (
         span for span in spans if span["attributes"].get("sentry.op") == OP.GEN_AI_CHAT
@@ -670,12 +670,12 @@ def test_converse_input_attributes(
 
 
 def test_converse_output_attributes(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     converse_response,
     content_block_messages,
 ):
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
         integrations=[Boto3Integration()],
         data_collection={"gen_ai": {"outputs": True}},
@@ -710,7 +710,7 @@ def test_converse_output_attributes(
             messages=[{"role": "user", "content": [{"text": "Hi"}]}],
         )
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     (span,) = (
         span for span in spans if span["attributes"].get("sentry.op") == OP.GEN_AI_CHAT
@@ -723,11 +723,11 @@ def test_converse_output_attributes(
 
 
 def test_converse_stream(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     converse_stream_response,
 ):
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
         integrations=[Boto3Integration()],
     )
@@ -756,7 +756,7 @@ def test_converse_stream(
     for _ in response["stream"]:
         pass
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     (span,) = (
         span for span in spans if span["attributes"].get("sentry.op") == OP.GEN_AI_CHAT
@@ -787,12 +787,12 @@ def test_converse_stream(
 
 
 def test_converse_stream_error_during_iteration(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     capture_events,
     converse_stream_error_response,
 ):
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
         integrations=[Boto3Integration()],
     )
@@ -817,7 +817,7 @@ def test_converse_stream_error_during_iteration(
         for _ in response["stream"]:
             pass
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     (span,) = (
         span for span in spans if span["attributes"].get("sentry.op") == OP.GEN_AI_CHAT
@@ -827,11 +827,11 @@ def test_converse_stream_error_during_iteration(
 
 
 def test_converse_stream_tool_definitions(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     converse_stream_response,
 ):
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
         integrations=[Boto3Integration()],
         data_collection={"gen_ai": {"inputs": True}},
@@ -889,7 +889,7 @@ def test_converse_stream_tool_definitions(
     for _ in response["stream"]:
         pass
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     (span,) = (
         span for span in spans if span["attributes"].get("sentry.op") == OP.GEN_AI_CHAT
@@ -902,12 +902,12 @@ def test_converse_stream_tool_definitions(
 
 
 def test_converse_stream_input_attributes(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     converse_stream_response,
     content_block_messages,
 ):
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
         integrations=[Boto3Integration()],
         data_collection={"gen_ai": {"inputs": True}},
@@ -938,7 +938,7 @@ def test_converse_stream_input_attributes(
     for _ in response["stream"]:
         pass
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     (span,) = (
         span for span in spans if span["attributes"].get("sentry.op") == OP.GEN_AI_CHAT
@@ -955,11 +955,11 @@ def test_converse_stream_input_attributes(
 
 
 def test_converse_stream_output_attributes(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     converse_stream_response,
 ):
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
         integrations=[Boto3Integration()],
         data_collection={"gen_ai": {"outputs": True}},
@@ -1150,7 +1150,7 @@ def test_converse_stream_output_attributes(
     for _ in response["stream"]:
         pass
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     (span,) = (
         span for span in spans if span["attributes"].get("sentry.op") == OP.GEN_AI_CHAT

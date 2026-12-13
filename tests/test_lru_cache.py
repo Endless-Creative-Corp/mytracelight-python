@@ -1,6 +1,6 @@
 import pytest
 
-from sentry_sdk._lru_cache import LRUCache
+from mytracelight_sdk._lru_cache import LRUCache
 
 
 @pytest.mark.parametrize("max_size", [-1, 0])

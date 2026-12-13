@@ -1,11 +1,11 @@
 import sys
 
-from sentry_sdk import capture_message
-from sentry_sdk.integrations.argv import ArgvIntegration
+from mytracelight_sdk import capture_message
+from mytracelight_sdk.integrations.argv import ArgvIntegration
 
 
-def test_basic(sentry_init, capture_events, monkeypatch):
-    sentry_init(integrations=[ArgvIntegration()])
+def test_basic(mytracelight_init, capture_events, monkeypatch):
+    mytracelight_init(integrations=[ArgvIntegration()])
 
     argv = ["foo", "bar", "baz"]
     monkeypatch.setattr(sys, "argv", argv)

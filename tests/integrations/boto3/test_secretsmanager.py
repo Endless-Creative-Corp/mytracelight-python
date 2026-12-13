@@ -2,7 +2,7 @@ import pytest
 from botocore.exceptions import ClientError
 from botocore.stub import Stubber
 
-from sentry_sdk.consts import OP, SPANDATA
+from mytracelight_sdk.consts import OP, SPANDATA
 from tests.integrations.boto3.helpers import capture_spans_by_op
 from tests.integrations.boto3.helpers import client_factory as client_factory
 

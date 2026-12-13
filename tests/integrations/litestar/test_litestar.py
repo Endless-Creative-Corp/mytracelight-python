@@ -13,11 +13,11 @@ from litestar.middleware.rate_limit import RateLimitConfig
 from litestar.middleware.session.server_side import ServerSideSessionConfig
 from litestar.testing import TestClient
 
-import sentry_sdk
-from sentry_sdk import capture_message
-from sentry_sdk.consts import OP
-from sentry_sdk.integrations.litestar import LitestarIntegration
-from sentry_sdk.utils import SENSITIVE_DATA_SUBSTITUTE
+import mytracelight_sdk
+from mytracelight_sdk import capture_message
+from mytracelight_sdk.consts import OP
+from mytracelight_sdk.integrations.litestar import LitestarIntegration
+from mytracelight_sdk.utils import SENSITIVE_DATA_SUBSTITUTE
 from tests.conftest import ApproxDict
 from tests.integrations.conftest import parametrize_test_configurable_status_codes
 from tests.integrations.utils import DATA_COLLECTION_USER_INFO_CASES
@@ -99,7 +99,7 @@ def litestar_app_factory(middleware=None, debug=True, exception_handlers=None):
     ],
 )
 def test_catch_exceptions(
-    sentry_init,
+    mytracelight_init,
     capture_exceptions,
     capture_items,
     test_url,
@@ -107,7 +107,7 @@ def test_catch_exceptions(
     expected_message,
     expected_tx_name,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[LitestarIntegration()],
     )
     litestar_app = litestar_app_factory()
@@ -147,12 +147,12 @@ def test_catch_exceptions(
     ],
 )
 def test_segment_name_and_source(
-    sentry_init,
+    mytracelight_init,
     test_url,
     expected_tx_name,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
         integrations=[LitestarIntegration()],
     )
@@ -165,7 +165,7 @@ def test_segment_name_and_source(
     except Exception:
         pass
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
 
     spans = [span for span in spans if expected_tx_name in span["name"]]
@@ -174,10 +174,10 @@ def test_segment_name_and_source(
 
 
 def test_middleware_spans(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
         integrations=[LitestarIntegration()],
     )
@@ -200,7 +200,7 @@ def test_middleware_spans(
 
     client.get("/message")
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
 
     expected = {"SessionMiddleware", "LoggingMiddleware", "RateLimitMiddleware"}
@@ -219,7 +219,7 @@ def test_middleware_spans(
 
 
 def test_middleware_callback_spans(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
     class SampleMiddleware(AbstractMiddleware):
@@ -232,7 +232,7 @@ def test_middleware_callback_spans(
 
             await self.app(scope, receive, do_stuff)
 
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
         integrations=[LitestarIntegration()],
     )
@@ -256,7 +256,7 @@ def test_middleware_callback_spans(
             ),
         },
         {
-            "name": "SentryAsgiMiddleware._run_app.<locals>._sentry_wrapped_send",
+            "name": "MyTraceLightAsgiMiddleware._run_app.<locals>._mytracelight_wrapped_send",
             "attributes": ApproxDict(
                 {
                     "middleware.name": "SampleMiddleware",
@@ -265,7 +265,7 @@ def test_middleware_callback_spans(
             ),
         },
         {
-            "name": "SentryAsgiMiddleware._run_app.<locals>._sentry_wrapped_send",
+            "name": "MyTraceLightAsgiMiddleware._run_app.<locals>._mytracelight_wrapped_send",
             "attributes": ApproxDict(
                 {
                     "middleware.name": "SampleMiddleware",
@@ -281,7 +281,7 @@ def test_middleware_callback_spans(
             and expected_span["attributes"] == actual_span["attributes"]
         )
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     actual_litestar_spans = list(
         span for span in spans if OP.MIDDLEWARE in span["attributes"].get("sentry.op")
@@ -297,7 +297,7 @@ def test_middleware_callback_spans(
 
 
 def test_middleware_receive_send(
-    sentry_init,
+    mytracelight_init,
 ):
     class SampleReceiveSendMiddleware(AbstractMiddleware):
         async def __call__(self, scope, receive, send):
@@ -310,7 +310,7 @@ def test_middleware_receive_send(
 
             await self.app(scope, receive, send)
 
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
         integrations=[LitestarIntegration()],
     )
@@ -322,7 +322,7 @@ def test_middleware_receive_send(
 
 
 def test_middleware_partial_receive_send(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
     class SamplePartialReceiveSendMiddleware(AbstractMiddleware):
@@ -345,7 +345,7 @@ def test_middleware_partial_receive_send(
 
             await self.app(scope, partial_receive, partial_send)
 
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
         integrations=[LitestarIntegration()],
     )
@@ -357,7 +357,7 @@ def test_middleware_partial_receive_send(
     # See SamplePartialReceiveSendMiddleware.__call__ above for assertions of correct behavior
     client.get("/message")
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
 
     expected_litestar_spans = [
@@ -380,7 +380,7 @@ def test_middleware_partial_receive_send(
             ),
         },
         {
-            "name": "SentryAsgiMiddleware._run_app.<locals>._sentry_wrapped_send",
+            "name": "MyTraceLightAsgiMiddleware._run_app.<locals>._mytracelight_wrapped_send",
             "attributes": ApproxDict(
                 {
                     "middleware.name": "SamplePartialReceiveSendMiddleware",
@@ -409,10 +409,10 @@ def test_middleware_partial_receive_send(
 
 
 def test_span_origin(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[LitestarIntegration()],
         traces_sample_rate=1.0,
     )
@@ -435,7 +435,7 @@ def test_span_origin(
 
     client.get("/message")
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
 
     for span in spans:
@@ -448,7 +448,7 @@ def test_span_origin(
     "data_collection, expect_user", DATA_COLLECTION_USER_INFO_CASES
 )
 def test_litestar_scope_user_on_exception_event(
-    sentry_init,
+    mytracelight_init,
     capture_exceptions,
     capture_items,
     data_collection,
@@ -463,7 +463,7 @@ def test_litestar_scope_user_on_exception_event(
             }
             await self.app(scope, receive, send)
 
-    sentry_init(
+    mytracelight_init(
         integrations=[LitestarIntegration()],
         data_collection=data_collection,
     )
@@ -511,9 +511,9 @@ COOKIE_HEADER = "jwt=tokenval; theme=dark; lang=en; identity=alice"
     ],
 )
 def test_request_body_data_collection(
-    sentry_init, capture_events, data_collection, expect_body
+    mytracelight_init, capture_events, data_collection, expect_body
 ):
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
         integrations=[LitestarIntegration()],
         data_collection=data_collection,
@@ -596,9 +596,9 @@ def test_request_body_data_collection(
     ],
 )
 def test_cookie_data_collection(
-    sentry_init, capture_events, data_collection, expected_cookies
+    mytracelight_init, capture_events, data_collection, expected_cookies
 ):
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
         integrations=[LitestarIntegration()],
         data_collection=data_collection,
@@ -620,7 +620,7 @@ def test_cookie_data_collection(
 
 @parametrize_test_configurable_status_codes
 def test_configurable_status_codes_handler(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     failed_request_status_codes,
     status_code,
@@ -631,7 +631,7 @@ def test_configurable_status_codes_handler(
         if failed_request_status_codes is not None
         else {}
     )
-    sentry_init(
+    mytracelight_init(
         integrations=[LitestarIntegration(**integration_kwargs)],
     )
 
@@ -652,7 +652,7 @@ def test_configurable_status_codes_handler(
 
 @parametrize_test_configurable_status_codes
 def test_configurable_status_codes_middleware(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     failed_request_status_codes,
     status_code,
@@ -664,7 +664,7 @@ def test_configurable_status_codes_middleware(
         else {}
     )
 
-    sentry_init(
+    mytracelight_init(
         integrations=[LitestarIntegration(**integration_kwargs)],
     )
 
@@ -689,10 +689,10 @@ def test_configurable_status_codes_middleware(
 
 
 def test_catch_non_http_exceptions_in_middleware(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[LitestarIntegration()],
     )
 

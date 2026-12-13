@@ -1,0 +1,66 @@
+from typing import TYPE_CHECKING
+
+import mytracelight_sdk
+from mytracelight_sdk.integrations import DidNotEnable, Integration
+from mytracelight_sdk.scope import add_global_event_processor
+from mytracelight_sdk.utils import iter_stacks, walk_exception_chain
+
+if TYPE_CHECKING:
+    from typing import Optional
+
+    from mytracelight_sdk._types import Event, Hint
+
+try:
+    from executing import Source
+except ImportError:
+    raise DidNotEnable("executing is not installed or incompatible")
+
+
+class ExecutingIntegration(Integration):
+    identifier = "executing"
+
+    @staticmethod
+    def setup_once() -> None:
+        @add_global_event_processor
+        def add_executing_info(
+            event: "Event", hint: "Optional[Hint]"
+        ) -> "Optional[Event]":
+            if mytracelight_sdk.get_client().get_integration(ExecutingIntegration) is None:
+                return event
+
+            if hint is None:
+                return event
+
+            exc_info = hint.get("exc_info", None)
+
+            if exc_info is None:
+                return event
+
+            exception = event.get("exception", None)
+
+            if exception is None:
+                return event
+
+            values = exception.get("values", None)
+
+            if values is None:
+                return event
+
+            for exception, (_exc_type, _exc_value, exc_tb) in zip(
+                reversed(values), walk_exception_chain(exc_info)
+            ):
+                mytracelight_frames = [
+                    frame
+                    for frame in exception.get("stacktrace", {}).get("frames", [])
+                    if frame.get("function")
+                ]
+                tbs = list(iter_stacks(exc_tb))
+                if len(mytracelight_frames) != len(tbs):
+                    continue
+
+                for mytracelight_frame, tb in zip(mytracelight_frames, tbs):
+                    frame = tb.tb_frame
+                    source = Source.for_frame(frame)
+                    mytracelight_frame["function"] = source.code_qualname(frame.f_code)
+
+            return event

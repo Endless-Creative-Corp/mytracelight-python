@@ -19,7 +19,7 @@
       postgres:
         image: ghcr.io/getsentry/image-mirror-library-postgres:18-alpine
         env:
-          POSTGRES_PASSWORD: sentry
+          POSTGRES_PASSWORD: mytracelight
         # Set health checks to wait until postgres has started
         options: >-
           --health-cmd pg_isready
@@ -45,7 +45,7 @@
       mysql:
         image: mysql
         env:
-          MYSQL_ROOT_PASSWORD: sentry
+          MYSQL_ROOT_PASSWORD: mytracelight
         options: >-
           --health-cmd "mysqladmin ping -h localhost"
           --health-interval 10s
@@ -59,16 +59,16 @@
       # 3.7 runs in the python:X.Y container; tell uv to use that system Python.
       TOX_UV_PYTHON_PREFERENCE: {% raw %}${{ (matrix.python-version == '3.7') && 'only-system' || 'managed' }}{% endraw %}
       {% if needs_postgres %}
-      SENTRY_PYTHON_TEST_POSTGRES_HOST: {% raw %}${{ (matrix.python-version == '3.7') && 'postgres' || 'localhost' }}{% endraw %}
-      SENTRY_PYTHON_TEST_POSTGRES_USER: postgres
-      SENTRY_PYTHON_TEST_POSTGRES_PASSWORD: sentry
+      MYTRACELIGHT_PYTHON_TEST_POSTGRES_HOST: {% raw %}${{ (matrix.python-version == '3.7') && 'postgres' || 'localhost' }}{% endraw %}
+      MYTRACELIGHT_PYTHON_TEST_POSTGRES_USER: postgres
+      MYTRACELIGHT_PYTHON_TEST_POSTGRES_PASSWORD: mytracelight
       {% endif %}
       {% if needs_redis %}
-      SENTRY_PYTHON_TEST_REDIS_HOST: {% raw %}${{ (matrix.python-version == '3.7') && 'redis' || 'localhost' }}{% endraw %}
+      MYTRACELIGHT_PYTHON_TEST_REDIS_HOST: {% raw %}${{ (matrix.python-version == '3.7') && 'redis' || 'localhost' }}{% endraw %}
       {% endif %}
       {% if needs_mysql %}
-      SENTRY_PYTHON_TEST_MYSQL_USER: root
-      SENTRY_PYTHON_TEST_MYSQL_PASSWORD: sentry
+      MYTRACELIGHT_PYTHON_TEST_MYSQL_USER: root
+      MYTRACELIGHT_PYTHON_TEST_MYSQL_PASSWORD: mytracelight
       {% endif %}
     container: {% raw %}${{ (matrix.python-version == '3.7') && format('python:{0}', matrix.python-version) || null }}{% endraw %}
     steps:
@@ -93,7 +93,7 @@
 
       - name: Mark workspace safe for git (3.7 container)
         # needed to make git rev-parse work in the containers
-        # subprocesses (e.g. sentry_sdk.utils.get_git_revision) can run git.
+        # subprocesses (e.g. mytracelight_sdk.utils.get_git_revision) can run git.
         if: {% raw %}${{ matrix.python-version == '3.7' }}{% endraw %}
         run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
 
@@ -117,7 +117,7 @@
           # .coverage-* / .junitxml-* are dotfiles, excluded by default
           include-hidden-files: true
           path: |
-            .coverage-sentry-*
+            .coverage-mytracelight-*
             .junitxml-*
           if-no-files-found: 'ignore'
           retention-days: 1

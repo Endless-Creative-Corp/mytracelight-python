@@ -4,10 +4,10 @@ import pytest
 import rq
 from fakeredis import FakeRedis
 
-import sentry_sdk
-from sentry_sdk.consts import OP, SPANDATA
-from sentry_sdk.integrations.rq import RqIntegration
-from sentry_sdk.utils import parse_version
+import mytracelight_sdk
+from mytracelight_sdk.consts import OP, SPANDATA
+from mytracelight_sdk.integrations.rq import RqIntegration
+from mytracelight_sdk.utils import parse_version
 from tests.integrations.utils import DATA_COLLECTION_QUEUES_CASES
 
 RQ_VERSION = parse_version(rq.__version__)
@@ -51,10 +51,10 @@ def do_trick(dog, trick):
 
 
 def test_basic(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[RqIntegration()],
     )
 
@@ -90,13 +90,13 @@ def test_basic(
     DATA_COLLECTION_QUEUES_CASES,
 )
 def test_job_args_kwargs_data_collection(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     data_collection,
     expected_args,
     expected_kwargs,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[RqIntegration()],
         data_collection=data_collection,
     )
@@ -121,10 +121,10 @@ def test_job_args_kwargs_data_collection(
 
 
 def test_transport_shutdown(
-    sentry_init,
+    mytracelight_init,
     capture_items_forksafe,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[RqIntegration()],
     )
 
@@ -144,10 +144,10 @@ def test_transport_shutdown(
 
 
 def test_worker_span_with_error(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[RqIntegration()],
         traces_sample_rate=1.0,
     )
@@ -169,7 +169,7 @@ def test_worker_span_with_error(
         == "Charlie!! Why did you eat Katie's flip-flops??"
     )
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items if item.type == "span"]
     (span,) = (
         span
@@ -191,10 +191,10 @@ def test_worker_span_with_error(
 
 
 def test_error_has_trace_context_if_tracing_disabled(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[RqIntegration()],
     )
 
@@ -211,10 +211,10 @@ def test_error_has_trace_context_if_tracing_disabled(
 
 
 def test_tracing_enabled(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[RqIntegration()],
         traces_sample_rate=1.0,
     )
@@ -223,7 +223,7 @@ def test_tracing_enabled(
     worker = rq.SimpleWorker([queue], connection=queue.connection)
     items = capture_items("event", "span")
 
-    with sentry_sdk.start_span(
+    with mytracelight_sdk.start_span(
         name="custom parent",
         attributes={
             "sentry.op": "rq transaction",
@@ -236,7 +236,7 @@ def test_tracing_enabled(
 
     assert error_event["contexts"]["trace"]["trace_id"] == span.trace_id
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items if item.type == "span"]
     (span,) = (
         span
@@ -254,10 +254,10 @@ def test_tracing_enabled(
 
 
 def test_tracing_disabled(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[RqIntegration()],
     )
 
@@ -274,10 +274,10 @@ def test_tracing_disabled(
 
 
 def test_worker_span_no_error(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[RqIntegration()],
         traces_sample_rate=1.0,
     )
@@ -289,7 +289,7 @@ def test_worker_span_no_error(
     queue.enqueue(do_trick, "Maisey", trick="kangaroo")
     worker.work(burst=True)
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     (span,) = (
         span
@@ -303,12 +303,12 @@ def test_worker_span_no_error(
 
 
 def test_traces_sampler_gets_correct_values_in_sampling_context(
-    sentry_init,
+    mytracelight_init,
     DictionaryContaining,
     ObjectDescribedBy,
 ):
     traces_sampler = mock.Mock(return_value=True)
-    sentry_init(
+    mytracelight_init(
         integrations=[RqIntegration()],
         traces_sampler=traces_sampler,
     )
@@ -339,10 +339,10 @@ def test_traces_sampler_gets_correct_values_in_sampling_context(
 
 @pytest.mark.skipif(RQ_VERSION < (1, 5), reason="At least rq-1.5 required")
 def test_job_with_retries(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[RqIntegration()],
     )
 
@@ -358,10 +358,10 @@ def test_job_with_retries(
 
 
 def test_span_origin(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[RqIntegration()],
         traces_sample_rate=1.0,
     )
@@ -373,7 +373,7 @@ def test_span_origin(
     queue.enqueue(do_trick, "Maisey", trick="kangaroo")
     worker.work(burst=True)
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     (span,) = (
         span

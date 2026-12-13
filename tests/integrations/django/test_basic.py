@@ -22,19 +22,19 @@ try:
 except ImportError:
     from django.core.urlresolvers import reverse
 
-import sentry_sdk
-from sentry_sdk import capture_exception, capture_message
-from sentry_sdk._compat import PY310
-from sentry_sdk.consts import OP, SPANDATA
-from sentry_sdk.integrations.django import (
+import mytracelight_sdk
+from mytracelight_sdk import capture_exception, capture_message
+from mytracelight_sdk._compat import PY310
+from mytracelight_sdk.consts import OP, SPANDATA
+from mytracelight_sdk.integrations.django import (
     DjangoIntegration,
     DjangoRequestExtractor,
     _set_db_data,
 )
-from sentry_sdk.integrations.django.signals_handlers import _get_receiver_name
-from sentry_sdk.integrations.executing import ExecutingIntegration
-from sentry_sdk.profiler.utils import get_frame_name
-from sentry_sdk.traces import Span
+from mytracelight_sdk.integrations.django.signals_handlers import _get_receiver_name
+from mytracelight_sdk.integrations.executing import ExecutingIntegration
+from mytracelight_sdk.profiler.utils import get_frame_name
+from mytracelight_sdk.traces import Span
 from tests.conftest import unpack_werkzeug_response
 from tests.integrations.django.myapp.signals import myapp_custom_signal_silenced
 from tests.integrations.django.myapp.wsgi import application
@@ -49,12 +49,12 @@ def client():
 
 
 def test_view_exceptions(
-    sentry_init,
+    mytracelight_init,
     client,
     capture_exceptions,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[DjangoIntegration()],
     )
     exceptions = capture_exceptions()
@@ -70,7 +70,7 @@ def test_view_exceptions(
 
 
 def test_ensures_x_forwarded_header_is_honored_in_sdk_when_enabled_in_django(
-    sentry_init,
+    mytracelight_init,
     client,
     capture_exceptions,
     capture_items,
@@ -82,7 +82,7 @@ def test_ensures_x_forwarded_header_is_honored_in_sdk_when_enabled_in_django(
     """
     settings.USE_X_FORWARDED_HOST = True
 
-    sentry_init(
+    mytracelight_init(
         integrations=[DjangoIntegration()],
     )
     exceptions = capture_exceptions()
@@ -98,7 +98,7 @@ def test_ensures_x_forwarded_header_is_honored_in_sdk_when_enabled_in_django(
 
 
 def test_ensures_x_forwarded_header_is_not_honored_when_unenabled_in_django(
-    sentry_init,
+    mytracelight_init,
     client,
     capture_exceptions,
     capture_items,
@@ -107,7 +107,7 @@ def test_ensures_x_forwarded_header_is_not_honored_when_unenabled_in_django(
     Test that ensures if django settings.USE_X_FORWARDED_HOST is set to False
     then the SDK sets the request url to the `HTTP_POST`
     """
-    sentry_init(
+    mytracelight_init(
         integrations=[DjangoIntegration()],
     )
     exceptions = capture_exceptions()
@@ -121,8 +121,8 @@ def test_ensures_x_forwarded_header_is_not_honored_when_unenabled_in_django(
     assert event["request"]["url"] == "http://localhost/view-exc"
 
 
-def test_middleware_exceptions(sentry_init, client, capture_exceptions):
-    sentry_init(
+def test_middleware_exceptions(mytracelight_init, client, capture_exceptions):
+    mytracelight_init(
         integrations=[DjangoIntegration()],
     )
     exceptions = capture_exceptions()
@@ -133,11 +133,11 @@ def test_middleware_exceptions(sentry_init, client, capture_exceptions):
 
 
 def test_request_captured(
-    sentry_init,
+    mytracelight_init,
     client,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[DjangoIntegration()],
     )
     items = capture_items("event")
@@ -157,11 +157,11 @@ def test_request_captured(
 
 
 def test_has_trace_if_performance_enabled(
-    sentry_init,
+    mytracelight_init,
     client,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[
             DjangoIntegration(
                 http_methods_to_capture=("HEAD",),
@@ -177,7 +177,7 @@ def test_has_trace_if_performance_enabled(
         error_event,
     ) = (item.payload for item in items if item.type == "event")
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items if item.type == "span"]
     assert spans[3]["is_segment"] is True
     assert "trace_id" in spans[3]
@@ -196,11 +196,11 @@ def test_has_trace_if_performance_enabled(
 
 
 def test_has_trace_if_performance_disabled(
-    sentry_init,
+    mytracelight_init,
     client,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[DjangoIntegration()],
     )
     items = capture_items("event")
@@ -224,11 +224,11 @@ def test_has_trace_if_performance_disabled(
 
 
 def test_trace_from_headers_if_performance_enabled(
-    sentry_init,
+    mytracelight_init,
     client,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[
             DjangoIntegration(
                 http_methods_to_capture=("HEAD",),
@@ -238,11 +238,11 @@ def test_trace_from_headers_if_performance_enabled(
     )
 
     trace_id = "582b43a4192642f0b136d5159a501701"
-    sentry_trace_header = "{}-{}-{}".format(trace_id, "6e8f22c393e68f19", 1)
+    mytracelight_trace_header = "{}-{}-{}".format(trace_id, "6e8f22c393e68f19", 1)
 
     items = capture_items("event", "span")
     client.head(
-        reverse("view_exc_with_msg"), headers={"sentry-trace": sentry_trace_header}
+        reverse("view_exc_with_msg"), headers={"sentry-trace": mytracelight_trace_header}
     )
 
     (
@@ -256,7 +256,7 @@ def test_trace_from_headers_if_performance_enabled(
     assert error_event["contexts"]["trace"]
     assert "trace_id" in error_event["contexts"]["trace"]
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items if item.type == "span"]
     assert spans[3]["is_segment"] is True
     assert "trace_id" in spans[3]
@@ -267,11 +267,11 @@ def test_trace_from_headers_if_performance_enabled(
 
 
 def test_trace_from_headers_if_performance_disabled(
-    sentry_init,
+    mytracelight_init,
     client,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[
             DjangoIntegration(
                 http_methods_to_capture=("HEAD",),
@@ -280,11 +280,11 @@ def test_trace_from_headers_if_performance_disabled(
     )
 
     trace_id = "582b43a4192642f0b136d5159a501701"
-    sentry_trace_header = "{}-{}-{}".format(trace_id, "6e8f22c393e68f19", 1)
+    mytracelight_trace_header = "{}-{}-{}".format(trace_id, "6e8f22c393e68f19", 1)
 
     items = capture_items("event")
     client.head(
-        reverse("view_exc_with_msg"), headers={"sentry-trace": sentry_trace_header}
+        reverse("view_exc_with_msg"), headers={"sentry-trace": mytracelight_trace_header}
     )
 
     (
@@ -305,18 +305,18 @@ def test_trace_from_headers_if_performance_disabled(
 @pytest.mark.forked
 @pytest_mark_django_db_decorator()
 def test_user_captured(
-    sentry_init,
+    mytracelight_init,
     client,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[DjangoIntegration()],
     )
     items = capture_items("event")
     content, status, headers = unpack_werkzeug_response(client.get(reverse("mylogin")))
     assert content == b"ok"
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     assert not items
 
     content, status, headers = unpack_werkzeug_response(client.get(reverse("message")))
@@ -334,11 +334,11 @@ def test_user_captured(
 @pytest.mark.forked
 @pytest_mark_django_db_decorator()
 def test_materialized_user_captured(
-    sentry_init,
+    mytracelight_init,
     client,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[DjangoIntegration()],
         traces_sample_rate=1.0,
     )
@@ -352,7 +352,7 @@ def test_materialized_user_captured(
         client.get(reverse("template_test"))
     )
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     (span,) = (span for span in spans if span["name"] == "/template-test")
 
@@ -364,10 +364,10 @@ def test_materialized_user_captured(
 @pytest.mark.forked
 @pytest_mark_django_db_decorator()
 def test_queryset_repr(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[DjangoIntegration()],
     )
 
@@ -393,10 +393,10 @@ def test_queryset_repr(
 @pytest.mark.forked
 @pytest_mark_django_db_decorator()
 def test_context_nested_queryset_repr(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[DjangoIntegration()],
     )
     User.objects.create_user("john", "lennon@thebeatles.com", "johnpassword")
@@ -417,11 +417,11 @@ def test_context_nested_queryset_repr(
 
 
 def test_custom_error_handler_request_context(
-    sentry_init,
+    mytracelight_init,
     client,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[DjangoIntegration()],
     )
     items = capture_items("event")
@@ -440,8 +440,8 @@ def test_custom_error_handler_request_context(
     }
 
 
-def test_500(sentry_init, client):
-    sentry_init(
+def test_500(mytracelight_init, client):
+    mytracelight_init(
         integrations=[DjangoIntegration()],
     )
 
@@ -449,7 +449,7 @@ def test_500(sentry_init, client):
     assert status.lower() == "500 internal server error"
     content = content.decode("utf-8")
 
-    assert content == "Sentry error."
+    assert content == "MyTraceLight error."
 
 
 @pytest.mark.forked
@@ -465,11 +465,11 @@ def test_management_command_raises():
 @pytest_mark_django_db_decorator()
 @pytest.mark.parametrize("with_integration", [True, False])
 def test_sql_queries(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     with_integration,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[DjangoIntegration()] if with_integration else [],
         data_collection={"database_query_data": True},
     )
@@ -480,7 +480,7 @@ def test_sql_queries(
 
     sql = connection.cursor()
 
-    sentry_sdk.get_isolation_scope().clear_breadcrumbs()
+    mytracelight_sdk.get_isolation_scope().clear_breadcrumbs()
 
     with pytest.raises(OperationalError):
         # table doesn't even exist
@@ -500,10 +500,10 @@ def test_sql_queries(
 @pytest.mark.forked
 @pytest_mark_django_db_decorator()
 def test_sql_dict_query_params(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[DjangoIntegration()],
         data_collection={"database_query_data": True},
     )
@@ -516,7 +516,7 @@ def test_sql_dict_query_params(
     sql = connections["postgres"].cursor()
 
     items = capture_items("event")
-    sentry_sdk.get_isolation_scope().clear_breadcrumbs()
+    mytracelight_sdk.get_isolation_scope().clear_breadcrumbs()
 
     with pytest.raises(ProgrammingError):
         sql.execute(
@@ -537,14 +537,14 @@ def test_sql_dict_query_params(
 
 @pytest.mark.forked
 def test_response_trace(
-    sentry_init,
+    mytracelight_init,
     client,
     capture_items,
     render_span_tree,
 ):
     pytest.importorskip("rest_framework")
 
-    sentry_init(
+    mytracelight_init(
         integrations=[DjangoIntegration()],
         traces_sample_rate=1.0,
     )
@@ -554,7 +554,7 @@ def test_response_trace(
     )
     assert status == "200 OK"
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
 
     assert '- sentry.op="view.render": name="serialize response"' in render_span_tree(
@@ -574,11 +574,11 @@ def test_response_trace(
 @pytest.mark.forked
 @pytest_mark_django_db_decorator()
 def test_sql_psycopg2_string_composition(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     query,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[DjangoIntegration()],
         data_collection={"database_query_data": True},
     )
@@ -591,7 +591,7 @@ def test_sql_psycopg2_string_composition(
 
     sql = connections["postgres"].cursor()
 
-    sentry_sdk.get_isolation_scope().clear_breadcrumbs()
+    mytracelight_sdk.get_isolation_scope().clear_breadcrumbs()
 
     items = capture_items("event")
 
@@ -610,10 +610,10 @@ def test_sql_psycopg2_string_composition(
 @pytest.mark.forked
 @pytest_mark_django_db_decorator()
 def test_sql_psycopg2_placeholders(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[DjangoIntegration()],
         data_collection={"database_query_data": True},
     )
@@ -627,7 +627,7 @@ def test_sql_psycopg2_placeholders(
     sql = connections["postgres"].cursor()
 
     items = capture_items("event")
-    sentry_sdk.get_isolation_scope().clear_breadcrumbs()
+    mytracelight_sdk.get_isolation_scope().clear_breadcrumbs()
 
     with pytest.raises(DataError):
         names = ["foo", "bar"]
@@ -673,7 +673,7 @@ def test_sql_psycopg2_placeholders(
 @pytest.mark.forked
 @pytest_mark_django_db_decorator(transaction=True)
 def test_django_connect_trace(
-    sentry_init,
+    mytracelight_init,
     client,
     capture_items,
     render_span_tree,
@@ -681,7 +681,7 @@ def test_django_connect_trace(
     """
     Verify we record a span when opening a new database.
     """
-    sentry_init(
+    mytracelight_init(
         integrations=[DjangoIntegration()],
         traces_sample_rate=1.0,
     )
@@ -701,7 +701,7 @@ def test_django_connect_trace(
     )
     assert status == "200 OK"
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
 
     for span in spans:
@@ -715,13 +715,13 @@ def test_django_connect_trace(
 @pytest.mark.forked
 @pytest_mark_django_db_decorator(transaction=True)
 def test_django_connect_breadcrumbs(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
     """
     Verify we record a breadcrumb when opening a new database.
     """
-    sentry_init(
+    mytracelight_init(
         integrations=[DjangoIntegration()],
         data_collection={"database_query_data": True},
     )
@@ -760,11 +760,11 @@ def test_django_connect_breadcrumbs(
 @pytest.mark.forked
 @pytest_mark_django_db_decorator(transaction=True)
 def test_db_connection_span_data(
-    sentry_init,
+    mytracelight_init,
     client,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[DjangoIntegration()],
         data_collection={"database_query_data": True},
         traces_sample_rate=1.0,
@@ -785,7 +785,7 @@ def test_db_connection_span_data(
     )
     assert status == "200 OK"
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     spans = [item.payload for item in items]
 
@@ -799,10 +799,10 @@ def test_db_connection_span_data(
                 "database"
             ) or conn_params.get("dbname")
             assert attributes.get(SPANDATA.SERVER_ADDRESS) == os.environ.get(
-                "SENTRY_PYTHON_TEST_POSTGRES_HOST", "localhost"
+                "MYTRACELIGHT_PYTHON_TEST_POSTGRES_HOST", "localhost"
             )
             assert attributes.get(SPANDATA.SERVER_PORT) == os.environ.get(
-                "SENTRY_PYTHON_TEST_POSTGRES_PORT", "5432"
+                "MYTRACELIGHT_PYTHON_TEST_POSTGRES_PORT", "5432"
             )
 
 
@@ -819,7 +819,7 @@ def test_set_db_data_custom_backend():
             return {}
 
     try:
-        _set_db_data(Span(name="name", scope=sentry_sdk.Scope()), DummyBackend())
+        _set_db_data(Span(name="name", scope=mytracelight_sdk.Scope()), DummyBackend())
     except TypeError:
         pytest.fail("A TypeError was raised")
 
@@ -832,7 +832,7 @@ def test_set_db_data_custom_backend():
     ],
 )
 def test_segment_name(
-    sentry_init,
+    mytracelight_init,
     client,
     capture_items,
     client_url,
@@ -840,7 +840,7 @@ def test_segment_name(
     expected_source,
     expected_response,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[DjangoIntegration()],
         traces_sample_rate=1.0,
     )
@@ -849,7 +849,7 @@ def test_segment_name(
     content, status, headers = unpack_werkzeug_response(client.get(client_url))
     assert content == expected_response
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items if item.type == "span"]
 
     assert spans[2]["is_segment"] is True
@@ -868,7 +868,7 @@ def test_segment_name(
     ],
 )
 def test_segment_name_tracing_disabled(
-    sentry_init,
+    mytracelight_init,
     client,
     capture_items,
     client_url,
@@ -876,7 +876,7 @@ def test_segment_name_tracing_disabled(
     expected_source,
     expected_response,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[DjangoIntegration()],
     )
     items = capture_items("event")
@@ -890,11 +890,11 @@ def test_segment_name_tracing_disabled(
 
 
 def test_http_route(
-    sentry_init,
+    mytracelight_init,
     client,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[DjangoIntegration()],
         traces_sample_rate=1.0,
     )
@@ -903,17 +903,17 @@ def test_http_route(
 
     unpack_werkzeug_response(client.get("/message"))
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     (segment,) = (item.payload for item in items if item.payload.get("is_segment"))
     assert segment["attributes"][SPANDATA.HTTP_ROUTE] == "/message"
 
 
 def test_request_body(
-    sentry_init,
+    mytracelight_init,
     client,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[DjangoIntegration()],
     )
     items = capture_items("event")
@@ -970,9 +970,9 @@ def test_request_body(
     ],
 )
 def test_request_body_data_collection(
-    sentry_init, client, capture_items, data_collection, expect_body
+    mytracelight_init, client, capture_items, data_collection, expect_body
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[DjangoIntegration()],
         data_collection=data_collection,
     )
@@ -997,9 +997,9 @@ def test_request_body_data_collection(
 
 
 def test_request_body_dropped_with_form_and_files_data_collection(
-    sentry_init, client, capture_items
+    mytracelight_init, client, capture_items
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[DjangoIntegration()],
         max_request_body_size="always",
         data_collection={"http_bodies": []},
@@ -1021,13 +1021,13 @@ def test_request_body_dropped_with_form_and_files_data_collection(
 
 
 def test_oversized_request_body_not_annotated_data_collection(
-    sentry_init, client, capture_items
+    mytracelight_init, client, capture_items
 ):
     """
     The gating happens before the size check, so an oversized body is dropped
     outright instead of being reported as removed because of the size limit.
     """
-    sentry_init(
+    mytracelight_init(
         integrations=[DjangoIntegration()],
         max_request_body_size="small",
         data_collection={"http_bodies": []},
@@ -1050,11 +1050,11 @@ def test_oversized_request_body_not_annotated_data_collection(
 
 
 def test_read_request(
-    sentry_init,
+    mytracelight_init,
     client,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[DjangoIntegration()],
     )
     items = capture_items("event")
@@ -1075,11 +1075,11 @@ def test_read_request(
 
 
 def test_request_body_already_read(
-    sentry_init,
+    mytracelight_init,
     client,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[DjangoIntegration()],
     )
 
@@ -1089,7 +1089,7 @@ def test_request_body_already_read(
 
     items = capture_items("event")
 
-    with patch("sentry_sdk.integrations.django.DjangoRequestExtractor", MockExtractor):
+    with patch("mytracelight_sdk.integrations.django.DjangoRequestExtractor", MockExtractor):
         client.post(
             reverse("post_echo"),
             data=b'{"hey": 42}',
@@ -1120,12 +1120,12 @@ def test_request_body_already_read(
     ],
 )
 def test_sensitive_post_parameters(
-    sentry_init, client, capture_events, route, expected_data
+    mytracelight_init, client, capture_events, route, expected_data
 ):
     if route == "rest_framework_sensitive_post_parameters":
         pytest.importorskip("rest_framework")
 
-    sentry_init(integrations=[DjangoIntegration()])
+    mytracelight_init(integrations=[DjangoIntegration()])
     events = capture_events()
 
     client.post(
@@ -1138,11 +1138,11 @@ def test_sensitive_post_parameters(
 
 
 def test_template_tracing_meta(
-    sentry_init,
+    mytracelight_init,
     client,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[DjangoIntegration()],
     )
 
@@ -1170,12 +1170,12 @@ def test_template_tracing_meta(
 
 @pytest.mark.parametrize("with_executing_integration", [[], [ExecutingIntegration()]])
 def test_template_exception(
-    sentry_init,
+    mytracelight_init,
     client,
     capture_items,
     with_executing_integration,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[DjangoIntegration()] + with_executing_integration,
     )
     items = capture_items("event")
@@ -1235,7 +1235,7 @@ def test_template_exception(
     ],
 )
 def test_rest_framework_basic(
-    sentry_init,
+    mytracelight_init,
     client,
     capture_items,
     capture_exceptions,
@@ -1244,7 +1244,7 @@ def test_rest_framework_basic(
     route,
 ):
     pytest.importorskip("rest_framework")
-    sentry_init(
+    mytracelight_init(
         integrations=[DjangoIntegration()],
     )
     exceptions = capture_exceptions()
@@ -1271,13 +1271,13 @@ def test_rest_framework_basic(
 
 
 def test_rest_framework_authentication_span(
-    sentry_init,
+    mytracelight_init,
     client,
     capture_items,
     render_span_tree,
 ):
     pytest.importorskip("rest_framework")
-    sentry_init(
+    mytracelight_init(
         integrations=[
             DjangoIntegration(middleware_spans=False, signals_spans=False),
         ],
@@ -1287,7 +1287,7 @@ def test_rest_framework_authentication_span(
 
     client.get(reverse("rest_authenticated_hello"))
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items if item.type == "span"]
 
     assert (
@@ -1300,12 +1300,12 @@ def test_rest_framework_authentication_span(
 
 
 def test_rest_framework_authentication_span_without_authenticators(
-    sentry_init,
+    mytracelight_init,
     client,
     capture_items,
 ):
     pytest.importorskip("rest_framework")
-    sentry_init(
+    mytracelight_init(
         integrations=[
             DjangoIntegration(middleware_spans=False, signals_spans=False),
         ],
@@ -1315,7 +1315,7 @@ def test_rest_framework_authentication_span_without_authenticators(
 
     client.get(reverse("rest_unauthenticated_hello"))
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items if item.type == "span"]
 
     # only the root span
@@ -1326,7 +1326,7 @@ def test_rest_framework_authentication_span_without_authenticators(
     "endpoint", ["rest_permission_denied_exc", "permission_denied_exc"]
 )
 def test_does_not_capture_403(
-    sentry_init,
+    mytracelight_init,
     client,
     capture_items,
     endpoint,
@@ -1334,7 +1334,7 @@ def test_does_not_capture_403(
     if endpoint == "rest_permission_denied_exc":
         pytest.importorskip("rest_framework")
 
-    sentry_init(
+    mytracelight_init(
         integrations=[DjangoIntegration()],
     )
 
@@ -1381,7 +1381,7 @@ def test_does_not_capture_403(
     ),
 )
 def test_failed_request_status_codes(
-    sentry_init,
+    mytracelight_init,
     client,
     capture_events,
     integration_kwargs,
@@ -1389,7 +1389,7 @@ def test_failed_request_status_codes(
     status,
     expected_type,
 ):
-    sentry_init(integrations=[DjangoIntegration(**integration_kwargs)])
+    mytracelight_init(integrations=[DjangoIntegration(**integration_kwargs)])
     events = capture_events()
 
     _, response_status, _ = unpack_werkzeug_response(client.get(reverse(endpoint)))
@@ -1417,13 +1417,13 @@ def test_failed_request_status_codes(
     ),
 )
 def test_failed_request_status_codes_unhandled_exception(
-    sentry_init, client, capture_events, integration_kwargs
+    mytracelight_init, client, capture_events, integration_kwargs
 ):
     """
     Exceptions Django gives up on are always reported, exactly once, no matter how
     failed_request_status_codes is set.
     """
-    sentry_init(integrations=[DjangoIntegration(**integration_kwargs)])
+    mytracelight_init(integrations=[DjangoIntegration(**integration_kwargs)])
     events = capture_events()
 
     _, status, _ = unpack_werkzeug_response(client.get(reverse("view_exc")))
@@ -1437,12 +1437,12 @@ def test_failed_request_status_codes_unhandled_exception(
 
 
 def test_render_spans(
-    sentry_init,
+    mytracelight_init,
     client,
     capture_items,
     render_span_tree,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[DjangoIntegration()],
         traces_sample_rate=1.0,
     )
@@ -1463,18 +1463,18 @@ def test_render_spans(
     for url, expected_line in views_tests:
         items = capture_items("span")
         client.get(url)
-        sentry_sdk.flush()
+        mytracelight_sdk.flush()
         spans = [item.payload for item in items]
         assert expected_line in render_span_tree(spans)
 
 
 @pytest.mark.forked
 @pytest.mark.xfail(
-    reason="This test needs to be adapted to span streaming once we re-add template context on spans: https://github.com/getsentry/sentry-python/issues/7273"
+    reason="This test needs to be adapted to span streaming once we re-add template context on spans: https://github.com/enrichoalkalas01/mytracelight-python/issues/7273"
 )
 @pytest_mark_django_db_decorator()
-def test_render_spans_queryset_in_data(sentry_init, client, capture_events):
-    sentry_init(
+def test_render_spans_queryset_in_data(mytracelight_init, client, capture_events):
+    mytracelight_init(
         integrations=[
             DjangoIntegration(
                 cache_spans=False,
@@ -1509,12 +1509,12 @@ def test_render_spans_queryset_in_data(sentry_init, client, capture_events):
 
 
 def test_middleware_spans(
-    sentry_init,
+    mytracelight_init,
     client,
     capture_items,
     render_span_tree,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[
             DjangoIntegration(middleware_spans=True, signals_spans=False),
         ],
@@ -1527,7 +1527,7 @@ def test_middleware_spans(
     (message,) = (item.payload for item in items if item.type == "event")
     assert message["message"] == "hi"
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items if item.type == "span"]
 
     if DJANGO_VERSION >= (1, 10):
@@ -1557,11 +1557,11 @@ def test_middleware_spans(
 
 
 def test_middleware_spans_disabled(
-    sentry_init,
+    mytracelight_init,
     client,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[
             DjangoIntegration(signals_spans=False),
         ],
@@ -1575,18 +1575,18 @@ def test_middleware_spans_disabled(
 
     assert message["message"] == "hi"
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items if item.type == "span"]
     assert len(spans) == 1
 
 
 def test_signals_spans(
-    sentry_init,
+    mytracelight_init,
     client,
     capture_items,
     render_span_tree,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[
             DjangoIntegration(middleware_spans=False),
         ],
@@ -1600,7 +1600,7 @@ def test_signals_spans(
 
     assert message["message"] == "hi"
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items if item.type == "span"]
     assert (
         render_span_tree(spans)
@@ -1619,11 +1619,11 @@ def test_signals_spans(
 
 
 def test_signals_spans_disabled(
-    sentry_init,
+    mytracelight_init,
     client,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[
             DjangoIntegration(middleware_spans=False, signals_spans=False),
         ],
@@ -1633,23 +1633,23 @@ def test_signals_spans_disabled(
 
     client.get(reverse("message"))
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     (message,) = (item.payload for item in items if item.type == "event")
 
     assert message["message"] == "hi"
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items if item.type == "span"]
     assert len(spans) == 1
 
 
 def test_signals_spans_filtering(
-    sentry_init,
+    mytracelight_init,
     client,
     capture_items,
     render_span_tree,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[
             DjangoIntegration(
                 middleware_spans=False,
@@ -1664,7 +1664,7 @@ def test_signals_spans_filtering(
 
     client.get(reverse("send_myapp_custom_signal"))
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     assert (
         render_span_tree(spans)
@@ -1686,13 +1686,13 @@ def test_signals_spans_filtering(
     assert spans[2]["name"] == "tests.integrations.django.myapp.signals.signal_handler"
 
 
-def test_csrf(sentry_init, client):
+def test_csrf(mytracelight_init, client):
     """
     Assert that CSRF view decorator works even with the view wrapped in our own
     callable.
     """
 
-    sentry_init(integrations=[DjangoIntegration()])
+    mytracelight_init(integrations=[DjangoIntegration()])
 
     content, status, _headers = unpack_werkzeug_response(
         client.post(reverse("csrf_hello_not_exempt"))
@@ -1700,12 +1700,12 @@ def test_csrf(sentry_init, client):
     assert status.lower() == "403 forbidden"
 
     content, status, _headers = unpack_werkzeug_response(
-        client.post(reverse("sentryclass_csrf"))
+        client.post(reverse("mytracelightclass_csrf"))
     )
     assert status.lower() == "403 forbidden"
 
     content, status, _headers = unpack_werkzeug_response(
-        client.post(reverse("sentryclass"))
+        client.post(reverse("mytracelightclass"))
     )
     assert status.lower() == "200 ok"
     assert content == b"ok"
@@ -1726,7 +1726,7 @@ def test_csrf(sentry_init, client):
 @pytest.mark.parametrize("middleware_spans", [False, True])
 def test_custom_urlconf_middleware(
     settings,
-    sentry_init,
+    mytracelight_init,
     client,
     capture_items,
     render_span_tree,
@@ -1741,7 +1741,7 @@ def test_custom_urlconf_middleware(
     settings.MIDDLEWARE.insert(0, urlconf)
     client.application.load_middleware()
 
-    sentry_init(
+    mytracelight_init(
         integrations=[DjangoIntegration(middleware_spans=middleware_spans)],
         traces_sample_rate=1.0,
     )
@@ -1753,7 +1753,7 @@ def test_custom_urlconf_middleware(
         assert status.lower() == "200 ok"
         assert content == b"custom ok"
 
-        sentry_sdk.flush()
+        mytracelight_sdk.flush()
         spans = [item.payload for item in items if item.type == "span"]
 
         if middleware_spans:
@@ -1769,7 +1769,7 @@ def test_custom_urlconf_middleware(
         assert error_event["transaction"] == "/custom/exc"
         assert error_event["exception"]["values"][-1]["mechanism"]["type"] == "django"
 
-        sentry_sdk.flush()
+        mytracelight_sdk.flush()
         spans = [item.payload for item in items if item.type == "span"]
 
         if middleware_spans:
@@ -1802,11 +1802,11 @@ def test_get_receiver_name():
 
 
 def test_span_origin(
-    sentry_init,
+    mytracelight_init,
     client,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[
             DjangoIntegration(
                 middleware_spans=True,
@@ -1821,7 +1821,7 @@ def test_span_origin(
 
     client.get(reverse("view_with_signal"))
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
 
     assert spans[-1]["attributes"]["sentry.origin"] == "auto.http.django"
@@ -1835,14 +1835,14 @@ def test_span_origin(
 
 
 def test_transaction_http_method_default(
-    sentry_init,
+    mytracelight_init,
     client,
     capture_items,
 ):
     """
     By default OPTIONS and HEAD requests do not create a transaction.
     """
-    sentry_init(
+    mytracelight_init(
         integrations=[DjangoIntegration()],
         traces_sample_rate=1.0,
     )
@@ -1852,18 +1852,18 @@ def test_transaction_http_method_default(
     client.options("/nomessage")
     client.head("/nomessage")
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
 
     assert spans[2]["attributes"][SPANDATA.HTTP_REQUEST_METHOD] == "GET"
 
 
 def test_transaction_http_method_custom(
-    sentry_init,
+    mytracelight_init,
     client,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[
             DjangoIntegration(
                 http_methods_to_capture=(
@@ -1879,14 +1879,14 @@ def test_transaction_http_method_custom(
     client.get("/nomessage")
     client.options("/nomessage")
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
 
     assert spans[2]["attributes"][SPANDATA.HTTP_REQUEST_METHOD] == "OPTIONS"
 
     client.head("/nomessage")
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
 
     assert spans[5]["attributes"][SPANDATA.HTTP_REQUEST_METHOD] == "HEAD"

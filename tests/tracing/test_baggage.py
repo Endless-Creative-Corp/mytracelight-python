@@ -1,4 +1,4 @@
-from sentry_sdk.tracing_utils import Baggage
+from mytracelight_sdk.tracing_utils import Baggage
 
 
 def test_third_party_baggage():
@@ -6,7 +6,7 @@ def test_third_party_baggage():
     baggage = Baggage.from_incoming_header(header)
 
     assert baggage.mutable
-    assert baggage.sentry_items == {}
+    assert baggage.mytracelight_items == {}
     assert (
         baggage.third_party_items
         == "other-vendor-value-1=foo;bar;baz,other-vendor-value-2=foo;bar;"
@@ -31,7 +31,7 @@ def test_mixed_baggage():
 
     assert not baggage.mutable
 
-    assert baggage.sentry_items == {
+    assert baggage.mytracelight_items == {
         "public_key": "49d0f7386ad645858ae85020e393bef3",
         "trace_id": "771a43a4192642f0b136d5159a501700",
         "user_id": "Amélie",
@@ -67,7 +67,7 @@ def test_mixed_baggage():
     )
 
 
-def test_sentry_only_baggage():
+def test_mytracelight_only_baggage():
     header = (
         "sentry-trace_id=771a43a4192642f0b136d5159a501700,"
         "sentry-public_key=49d0f7386ad645858ae85020e393bef3,"
@@ -93,7 +93,7 @@ def test_malformed_baggage():
 
     baggage = Baggage.from_incoming_header(header)
 
-    assert baggage.sentry_items == {}
+    assert baggage.mytracelight_items == {}
     assert baggage.third_party_items == ""
     assert baggage.mutable
 
@@ -107,7 +107,7 @@ def test_baggage_with_optional_whitespace_around_equals():
 
     baggage = Baggage.from_incoming_header(header)
 
-    assert baggage.sentry_items == {
+    assert baggage.mytracelight_items == {
         "trace_id": "771a43a4192642f0b136d5159a501700",
         "sample_rand": "0.5",
     }

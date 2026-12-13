@@ -15,23 +15,23 @@ from flask import (
 from flask.views import View
 from flask_login import LoginManager, login_user
 
-from sentry_sdk.traces import SpanStatus
+from mytracelight_sdk.traces import SpanStatus
 
 try:
     from werkzeug.wrappers.request import UnsupportedMediaType
 except ImportError:
     from werkzeug.exceptions import BadRequest as UnsupportedMediaType  # type: ignore[assignment]
 
-import sentry_sdk
-import sentry_sdk.integrations.flask as flask_sentry
-from sentry_sdk import (
+import mytracelight_sdk
+import mytracelight_sdk.integrations.flask as flask_mytracelight
+from mytracelight_sdk import (
     capture_exception,
     capture_message,
     set_tag,
 )
-from sentry_sdk.consts import SPANDATA
-from sentry_sdk.integrations.logging import LoggingIntegration
-from sentry_sdk.serializer import MAX_DATABAG_BREADTH
+from mytracelight_sdk.consts import SPANDATA
+from mytracelight_sdk.integrations.logging import LoggingIntegration
+from mytracelight_sdk.serializer import MAX_DATABAG_BREADTH
 from tests.integrations.utils import DATA_COLLECTION_USER_INFO_CASES
 
 # Query string used across the query-param filtering tests below. ``auth`` is a
@@ -76,14 +76,14 @@ def integration_enabled_params(request):
     if request.param == "auto":
         return {"auto_enabling_integrations": True}
     elif request.param == "manual":
-        return {"integrations": [flask_sentry.FlaskIntegration()]}
+        return {"integrations": [flask_mytracelight.FlaskIntegration()]}
     else:
         raise ValueError(request.param)
 
 
-def test_has_context(sentry_init, app, capture_events):
-    sentry_init(
-        integrations=[flask_sentry.FlaskIntegration()],
+def test_has_context(mytracelight_init, app, capture_events):
+    mytracelight_init(
+        integrations=[flask_mytracelight.FlaskIntegration()],
     )
     events = capture_events()
 
@@ -105,15 +105,15 @@ def test_has_context(sentry_init, app, capture_events):
     ],
 )
 def test_segment_name_and_source(
-    sentry_init,
+    mytracelight_init,
     app,
     capture_items,
     url,
     expected_transaction,
     expected_source,
 ):
-    sentry_init(
-        integrations=[flask_sentry.FlaskIntegration()],
+    mytracelight_init(
+        integrations=[flask_mytracelight.FlaskIntegration()],
         traces_sample_rate=1.0,
     )
 
@@ -123,7 +123,7 @@ def test_segment_name_and_source(
     response = client.get(url)
     assert response.status_code == 200
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     spans = [i.payload for i in items]
     assert len(spans) == 1
@@ -133,12 +133,12 @@ def test_segment_name_and_source(
 
 
 def test_http_route(
-    sentry_init,
+    mytracelight_init,
     app,
     capture_items,
 ):
-    sentry_init(
-        integrations=[flask_sentry.FlaskIntegration()],
+    mytracelight_init(
+        integrations=[flask_mytracelight.FlaskIntegration()],
         traces_sample_rate=1.0,
     )
     items = capture_items("span")
@@ -146,7 +146,7 @@ def test_http_route(
     client = app.test_client()
     client.get("/message/123456")
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     (segment,) = (item.payload for item in items if item.payload.get("is_segment"))
     assert segment["attributes"][SPANDATA.HTTP_ROUTE] == "/message/<int:message_id>"
@@ -155,7 +155,7 @@ def test_http_route(
 @pytest.mark.parametrize("debug", (True, False))
 @pytest.mark.parametrize("testing", (True, False))
 def test_errors(
-    sentry_init,
+    mytracelight_init,
     capture_exceptions,
     capture_events,
     app,
@@ -163,7 +163,7 @@ def test_errors(
     testing,
     integration_enabled_params,
 ):
-    sentry_init(**integration_enabled_params)
+    mytracelight_init(**integration_enabled_params)
 
     app.debug = debug
     app.testing = testing
@@ -189,11 +189,11 @@ def test_errors(
 
 
 def test_flask_login_not_installed(
-    sentry_init, app, capture_events, monkeypatch, integration_enabled_params
+    mytracelight_init, app, capture_events, monkeypatch, integration_enabled_params
 ):
-    sentry_init(**integration_enabled_params)
+    mytracelight_init(**integration_enabled_params)
 
-    monkeypatch.setattr(flask_sentry, "flask_login", None)
+    monkeypatch.setattr(flask_mytracelight, "flask_login", None)
 
     events = capture_events()
 
@@ -205,11 +205,11 @@ def test_flask_login_not_installed(
 
 
 def test_flask_login_not_configured(
-    sentry_init, app, capture_events, integration_enabled_params
+    mytracelight_init, app, capture_events, integration_enabled_params
 ):
-    sentry_init(data_collection={"user_info": False}, **integration_enabled_params)
+    mytracelight_init(data_collection={"user_info": False}, **integration_enabled_params)
 
-    assert flask_sentry.flask_login
+    assert flask_mytracelight.flask_login
 
     login_manager = LoginManager()
     login_manager.init_app(app)
@@ -223,9 +223,9 @@ def test_flask_login_not_configured(
 
 
 def test_flask_login_partially_configured(
-    sentry_init, app, capture_events, integration_enabled_params
+    mytracelight_init, app, capture_events, integration_enabled_params
 ):
-    sentry_init(data_collection={"user_info": False}, **integration_enabled_params)
+    mytracelight_init(data_collection={"user_info": False}, **integration_enabled_params)
 
     events = capture_events()
 
@@ -250,14 +250,14 @@ def test_flask_login_partially_configured(
 def test_flask_login_configured(
     data_collection,
     expect_user,
-    sentry_init,
+    mytracelight_init,
     app,
     user_id,
     capture_items,
     integration_enabled_params,
 ):
-    sentry_init(
-        integrations=[flask_sentry.FlaskIntegration()],
+    mytracelight_init(
+        integrations=[flask_mytracelight.FlaskIntegration()],
         data_collection=data_collection,
         traces_sample_rate=1.0,
     )
@@ -288,7 +288,7 @@ def test_flask_login_configured(
     assert client.get("/login").status_code == 200
     assert client.get("/message").status_code == 200
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     spans = [i.payload for i in items if i.type == "span"]
     segment = next(s for s in spans if s["name"] == "/message")
@@ -302,9 +302,9 @@ def test_flask_login_configured(
 
 
 @pytest.mark.parametrize("max_value_length", [1024, None])
-def test_flask_large_json_request(sentry_init, capture_events, app, max_value_length):
-    sentry_init(
-        integrations=[flask_sentry.FlaskIntegration()],
+def test_flask_large_json_request(mytracelight_init, capture_events, app, max_value_length):
+    mytracelight_init(
+        integrations=[flask_mytracelight.FlaskIntegration()],
         max_request_body_size="always",
         max_value_length=max_value_length,
     )
@@ -338,10 +338,10 @@ def test_flask_large_json_request(sentry_init, capture_events, app, max_value_le
         assert len(event["request"]["data"]["foo"]["bar"]) == 1034
 
 
-def test_flask_session_tracking(sentry_init, capture_envelopes, app):
-    sentry_init(
+def test_flask_session_tracking(mytracelight_init, capture_envelopes, app):
+    mytracelight_init(
         integrations=[
-            flask_sentry.FlaskIntegration(),
+            flask_mytracelight.FlaskIntegration(),
             LoggingIntegration(level=None, event_level=logging.ERROR),
         ],
         release="demo-release",
@@ -349,7 +349,7 @@ def test_flask_session_tracking(sentry_init, capture_envelopes, app):
 
     @app.route("/")
     def index():
-        sentry_sdk.get_isolation_scope().set_user({"ip_address": "1.2.3.4", "id": "42"})
+        mytracelight_sdk.get_isolation_scope().set_user({"ip_address": "1.2.3.4", "id": "42"})
         try:
             raise ValueError("stuff")
         except Exception:
@@ -364,7 +364,7 @@ def test_flask_session_tracking(sentry_init, capture_envelopes, app):
         except ZeroDivisionError:
             pass
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     (first_event, error_event, session) = envelopes
     first_event = first_event.get_event()
@@ -382,8 +382,8 @@ def test_flask_session_tracking(sentry_init, capture_envelopes, app):
 
 
 @pytest.mark.parametrize("data", [{}, []], ids=["empty-dict", "empty-list"])
-def test_flask_empty_json_request(sentry_init, capture_events, app, data):
-    sentry_init(integrations=[flask_sentry.FlaskIntegration()])
+def test_flask_empty_json_request(mytracelight_init, capture_events, app, data):
+    mytracelight_init(integrations=[flask_mytracelight.FlaskIntegration()])
 
     @app.route("/", methods=["POST"])
     def index():
@@ -405,10 +405,10 @@ def test_flask_empty_json_request(sentry_init, capture_events, app, data):
 
 @pytest.mark.parametrize("max_value_length", [1024, None])
 def test_flask_medium_formdata_request(
-    sentry_init, capture_events, app, max_value_length
+    mytracelight_init, capture_events, app, max_value_length
 ):
-    sentry_init(
-        integrations=[flask_sentry.FlaskIntegration()],
+    mytracelight_init(
+        integrations=[flask_mytracelight.FlaskIntegration()],
         max_request_body_size="always",
         max_value_length=max_value_length,
     )
@@ -447,9 +447,9 @@ def test_flask_medium_formdata_request(
 
 
 @pytest.mark.parametrize("input_char", ["a", b"a"])
-def test_flask_too_large_raw_request(sentry_init, input_char, capture_events, app):
-    sentry_init(
-        integrations=[flask_sentry.FlaskIntegration()],
+def test_flask_too_large_raw_request(mytracelight_init, input_char, capture_events, app):
+    mytracelight_init(
+        integrations=[flask_mytracelight.FlaskIntegration()],
         max_request_body_size="small",
     )
 
@@ -482,9 +482,9 @@ def test_flask_too_large_raw_request(sentry_init, input_char, capture_events, ap
 
 
 @pytest.mark.parametrize("max_value_length", [1024, None])
-def test_flask_files_and_form(sentry_init, capture_events, app, max_value_length):
-    sentry_init(
-        integrations=[flask_sentry.FlaskIntegration()],
+def test_flask_files_and_form(mytracelight_init, capture_events, app, max_value_length):
+    mytracelight_init(
+        integrations=[flask_mytracelight.FlaskIntegration()],
         max_request_body_size="always",
         max_value_length=max_value_length,
     )
@@ -529,10 +529,10 @@ def test_flask_files_and_form(sentry_init, capture_events, app, max_value_length
 
 
 def test_json_not_truncated_if_max_request_body_size_is_always(
-    sentry_init, capture_events, app
+    mytracelight_init, capture_events, app
 ):
-    sentry_init(
-        integrations=[flask_sentry.FlaskIntegration()],
+    mytracelight_init(
+        integrations=[flask_mytracelight.FlaskIntegration()],
         max_request_body_size="always",
     )
 
@@ -560,15 +560,15 @@ def test_json_not_truncated_if_max_request_body_size_is_always(
 @pytest.mark.parametrize(
     "integrations",
     [
-        [flask_sentry.FlaskIntegration()],
+        [flask_mytracelight.FlaskIntegration()],
         [
-            flask_sentry.FlaskIntegration(),
+            flask_mytracelight.FlaskIntegration(),
             LoggingIntegration(event_level=logging.ERROR),
         ],
     ],
 )
-def test_errors_not_reported_twice(sentry_init, integrations, capture_events, app):
-    sentry_init(integrations=integrations)
+def test_errors_not_reported_twice(mytracelight_init, integrations, capture_events, app):
+    mytracelight_init(integrations=integrations)
 
     @app.route("/")
     def index():
@@ -587,11 +587,11 @@ def test_errors_not_reported_twice(sentry_init, integrations, capture_events, ap
     assert len(events) == 1
 
 
-def test_logging(sentry_init, capture_events, app):
+def test_logging(mytracelight_init, capture_events, app):
     # ensure that Flask's logger magic doesn't break ours
-    sentry_init(
+    mytracelight_init(
         integrations=[
-            flask_sentry.FlaskIntegration(),
+            flask_mytracelight.FlaskIntegration(),
             LoggingIntegration(event_level=logging.ERROR),
         ],
     )
@@ -610,8 +610,8 @@ def test_logging(sentry_init, capture_events, app):
     assert event["level"] == "error"
 
 
-def test_no_errors_without_request(app, sentry_init):
-    sentry_init(integrations=[flask_sentry.FlaskIntegration()])
+def test_no_errors_without_request(app, mytracelight_init):
+    mytracelight_init(integrations=[flask_mytracelight.FlaskIntegration()])
     with app.app_context():
         capture_exception(ValueError())
 
@@ -636,9 +636,9 @@ def test_cli_commands_raise(app):
 
 
 def test_wsgi_level_error_is_caught(
-    app, capture_exceptions, capture_events, sentry_init
+    app, capture_exceptions, capture_events, mytracelight_init
 ):
-    sentry_init(integrations=[flask_sentry.FlaskIntegration()])
+    mytracelight_init(integrations=[flask_mytracelight.FlaskIntegration()])
 
     def wsgi_app(environ, start_response):
         1 / 0
@@ -661,8 +661,8 @@ def test_wsgi_level_error_is_caught(
     assert event["exception"]["values"][0]["mechanism"]["type"] == "wsgi"
 
 
-def test_500(sentry_init, app):
-    sentry_init(integrations=[flask_sentry.FlaskIntegration()])
+def test_500(mytracelight_init, app):
+    mytracelight_init(integrations=[flask_mytracelight.FlaskIntegration()])
 
     app.debug = False
     app.testing = False
@@ -673,16 +673,16 @@ def test_500(sentry_init, app):
 
     @app.errorhandler(500)
     def error_handler(err):
-        return "Sentry error."
+        return "MyTraceLight error."
 
     client = app.test_client()
     response = client.get("/")
 
-    assert response.data.decode("utf-8") == "Sentry error."
+    assert response.data.decode("utf-8") == "MyTraceLight error."
 
 
-def test_error_in_errorhandler(sentry_init, capture_events, app):
-    sentry_init(integrations=[flask_sentry.FlaskIntegration()])
+def test_error_in_errorhandler(mytracelight_init, capture_events, app):
+    mytracelight_init(integrations=[flask_mytracelight.FlaskIntegration()])
 
     app.debug = False
     app.testing = False
@@ -711,8 +711,8 @@ def test_error_in_errorhandler(sentry_init, capture_events, app):
     assert exception["type"] == "ZeroDivisionError"
 
 
-def test_bad_request_not_captured(sentry_init, capture_events, app):
-    sentry_init(integrations=[flask_sentry.FlaskIntegration()])
+def test_bad_request_not_captured(mytracelight_init, capture_events, app):
+    mytracelight_init(integrations=[flask_mytracelight.FlaskIntegration()])
     events = capture_events()
 
     @app.route("/")
@@ -726,19 +726,19 @@ def test_bad_request_not_captured(sentry_init, capture_events, app):
     assert not events
 
 
-def test_does_not_leak_scope(sentry_init, capture_events, app):
-    sentry_init(integrations=[flask_sentry.FlaskIntegration()])
+def test_does_not_leak_scope(mytracelight_init, capture_events, app):
+    mytracelight_init(integrations=[flask_mytracelight.FlaskIntegration()])
     events = capture_events()
 
-    sentry_sdk.get_isolation_scope().set_tag("request_data", False)
+    mytracelight_sdk.get_isolation_scope().set_tag("request_data", False)
 
     @app.route("/")
     def index():
-        sentry_sdk.get_isolation_scope().set_tag("request_data", True)
+        mytracelight_sdk.get_isolation_scope().set_tag("request_data", True)
 
         def generate():
             for row in range(1000):
-                assert sentry_sdk.get_isolation_scope()._tags["request_data"]
+                assert mytracelight_sdk.get_isolation_scope()._tags["request_data"]
 
                 yield str(row) + "\n"
 
@@ -749,11 +749,11 @@ def test_does_not_leak_scope(sentry_init, capture_events, app):
     assert response.data.decode() == "".join(str(row) + "\n" for row in range(1000))
     assert not events
 
-    assert not sentry_sdk.get_isolation_scope()._tags["request_data"]
+    assert not mytracelight_sdk.get_isolation_scope()._tags["request_data"]
 
 
-def test_scoped_test_client(sentry_init, app):
-    sentry_init(integrations=[flask_sentry.FlaskIntegration()])
+def test_scoped_test_client(mytracelight_init, app):
+    mytracelight_init(integrations=[flask_mytracelight.FlaskIntegration()])
 
     @app.route("/")
     def index():
@@ -766,12 +766,12 @@ def test_scoped_test_client(sentry_init, app):
 
 @pytest.mark.parametrize("exc_cls", [ZeroDivisionError, Exception])
 def test_errorhandler_for_exception_swallows_exception(
-    sentry_init, app, capture_events, exc_cls
+    mytracelight_init, app, capture_events, exc_cls
 ):
     # In contrast to error handlers for a status code, error
     # handlers for exceptions can swallow the exception (this is
     # just how the Flask signal works)
-    sentry_init(integrations=[flask_sentry.FlaskIntegration()])
+    mytracelight_init(integrations=[flask_mytracelight.FlaskIntegration()])
     events = capture_events()
 
     @app.route("/")
@@ -790,13 +790,13 @@ def test_errorhandler_for_exception_swallows_exception(
 
 
 def test_tracing_success(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     app,
 ):
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
-        integrations=[flask_sentry.FlaskIntegration()],
+        integrations=[flask_mytracelight.FlaskIntegration()],
     )
 
     @app.before_request
@@ -815,7 +815,7 @@ def test_tracing_success(
         response = client.get("/message_tx")
         assert response.status_code == 200
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [i.payload for i in items if i.type == "span"]
     message_events = [i.payload for i in items if i.type == "event"]
 
@@ -835,10 +835,10 @@ def test_tracing_success(
     assert message_event["tags"]["before_request"] == "yes"
 
 
-def test_tracing_error(sentry_init, capture_items, app):
-    sentry_init(
+def test_tracing_error(mytracelight_init, capture_items, app):
+    mytracelight_init(
         traces_sample_rate=1.0,
-        integrations=[flask_sentry.FlaskIntegration()],
+        integrations=[flask_mytracelight.FlaskIntegration()],
     )
 
     items = capture_items("event", "span")
@@ -852,7 +852,7 @@ def test_tracing_error(sentry_init, capture_items, app):
             response = client.get("/error")
             assert response.status_code == 500
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     spans = [i.payload for i in items if i.type == "span"]
     error_events = [i.payload for i in items if i.type == "event"]
@@ -871,8 +871,8 @@ def test_tracing_error(sentry_init, capture_items, app):
     assert exception["type"] == "ZeroDivisionError"
 
 
-def test_error_has_trace_context_if_tracing_disabled(sentry_init, capture_events, app):
-    sentry_init(integrations=[flask_sentry.FlaskIntegration()])
+def test_error_has_trace_context_if_tracing_disabled(mytracelight_init, capture_events, app):
+    mytracelight_init(integrations=[flask_mytracelight.FlaskIntegration()])
 
     events = capture_events()
 
@@ -890,8 +890,8 @@ def test_error_has_trace_context_if_tracing_disabled(sentry_init, capture_events
     assert error_event["contexts"]["trace"]
 
 
-def test_class_based_views(sentry_init, app, capture_events):
-    sentry_init(integrations=[flask_sentry.FlaskIntegration()])
+def test_class_based_views(mytracelight_init, app, capture_events):
+    mytracelight_init(integrations=[flask_mytracelight.FlaskIntegration()])
     events = capture_events()
 
     @app.route("/")
@@ -913,15 +913,15 @@ def test_class_based_views(sentry_init, app, capture_events):
 
 
 @pytest.mark.parametrize(
-    "template_string", ["{{ sentry_trace }}", "{{ sentry_trace_meta }}"]
+    "template_string", ["{{ mytracelight_trace }}", "{{ mytracelight_trace_meta }}"]
 )
-def test_template_tracing_meta(sentry_init, app, capture_events, template_string):
-    sentry_init(integrations=[flask_sentry.FlaskIntegration()])
+def test_template_tracing_meta(mytracelight_init, app, capture_events, template_string):
+    mytracelight_init(integrations=[flask_mytracelight.FlaskIntegration()])
     events = capture_events()
 
     @app.route("/")
     def index():
-        capture_message(sentry_sdk.get_traceparent() + "\n" + sentry_sdk.get_baggage())
+        capture_message(mytracelight_sdk.get_traceparent() + "\n" + mytracelight_sdk.get_baggage())
         return render_template_string(template_string)
 
     with app.test_client() as client:
@@ -944,12 +944,12 @@ def test_template_tracing_meta(sentry_init, app, capture_events, template_string
     assert rendered_baggage == baggage
 
 
-def test_dont_override_sentry_trace_context(sentry_init, app):
-    sentry_init(integrations=[flask_sentry.FlaskIntegration()])
+def test_dont_override_mytracelight_trace_context(mytracelight_init, app):
+    mytracelight_init(integrations=[flask_mytracelight.FlaskIntegration()])
 
     @app.route("/")
     def index():
-        return render_template_string("{{ sentry_trace }}", sentry_trace="hi")
+        return render_template_string("{{ mytracelight_trace }}", mytracelight_trace="hi")
 
     with app.test_client() as client:
         response = client.get("/")
@@ -958,15 +958,15 @@ def test_dont_override_sentry_trace_context(sentry_init, app):
 
 
 def test_request_not_modified_by_reference(
-    sentry_init, capture_events, app, monkeypatch
+    mytracelight_init, capture_events, app, monkeypatch
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[
-            flask_sentry.FlaskIntegration(),
+            flask_mytracelight.FlaskIntegration(),
             LoggingIntegration(event_level=logging.ERROR),
         ],
     )
-    monkeypatch.setattr(flask_sentry, "flask_login", None)
+    monkeypatch.setattr(flask_mytracelight, "flask_login", None)
 
     @app.route("/", methods=["POST"])
     def index():
@@ -997,9 +997,9 @@ def test_request_not_modified_by_reference(
     assert event["request"]["headers"]["Proxy-Authorization"] == "[Filtered]"
 
 
-def test_span_origin(sentry_init, app, capture_items):
-    sentry_init(
-        integrations=[flask_sentry.FlaskIntegration()],
+def test_span_origin(mytracelight_init, app, capture_items):
+    mytracelight_init(
+        integrations=[flask_mytracelight.FlaskIntegration()],
         traces_sample_rate=1.0,
     )
 
@@ -1008,7 +1008,7 @@ def test_span_origin(sentry_init, app, capture_items):
     client = app.test_client()
     client.get("/message")
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     spans = [i.payload for i in items]
     assert len(spans) == 1
@@ -1017,16 +1017,16 @@ def test_span_origin(sentry_init, app, capture_items):
 
 
 def test_segment_http_method_default(
-    sentry_init,
+    mytracelight_init,
     app,
     capture_items,
 ):
     """
     By default OPTIONS and HEAD requests do not create a transaction or segment.
     """
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
-        integrations=[flask_sentry.FlaskIntegration()],
+        integrations=[flask_mytracelight.FlaskIntegration()],
     )
 
     items = capture_items("span")
@@ -1041,7 +1041,7 @@ def test_segment_http_method_default(
     response = client.head("/nomessage")
     assert response.status_code == 200
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     spans = [i.payload for i in items]
     assert len(spans) == 1
@@ -1050,17 +1050,17 @@ def test_segment_http_method_default(
 
 
 def test_segment_http_method_custom(
-    sentry_init,
+    mytracelight_init,
     app,
     capture_items,
 ):
     """
     Configure FlaskIntegration to ONLY capture OPTIONS and HEAD requests.
     """
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
         integrations=[
-            flask_sentry.FlaskIntegration(
+            flask_mytracelight.FlaskIntegration(
                 http_methods_to_capture=(
                     "OPTIONS",
                     "head",
@@ -1078,7 +1078,7 @@ def test_segment_http_method_custom(
     response = client.options("/nomessage")
     assert response.status_code == 200
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     spans = [i.payload for i in items]
     (options_segment,) = spans
@@ -1087,7 +1087,7 @@ def test_segment_http_method_custom(
     response = client.head("/nomessage")
     assert response.status_code == 200
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [i.payload for i in items]
     assert len(spans) == 2
     (_, head_segment) = spans
@@ -1116,18 +1116,18 @@ def test_segment_http_method_custom(
     ],
 )
 def test_query_string_data_collection(
-    sentry_init,
+    mytracelight_init,
     app,
     capture_events,
     monkeypatch,
     data_collection,
     expected_query_string,
 ):
-    sentry_init(
-        integrations=[flask_sentry.FlaskIntegration()], data_collection=data_collection
+    mytracelight_init(
+        integrations=[flask_mytracelight.FlaskIntegration()], data_collection=data_collection
     )
     # Disable Flask-Login to isolate query-string filtering from user collection.
-    monkeypatch.setattr(flask_sentry, "flask_login", None)
+    monkeypatch.setattr(flask_mytracelight, "flask_login", None)
     events = capture_events()
 
     client = app.test_client()
@@ -1162,26 +1162,26 @@ def test_query_string_data_collection(
     ],
 )
 def test_span_http_query_data_collection(
-    sentry_init,
+    mytracelight_init,
     app,
     capture_items,
     monkeypatch,
     data_collection,
     expected_query,
 ):
-    sentry_init(
-        integrations=[flask_sentry.FlaskIntegration()],
+    mytracelight_init(
+        integrations=[flask_mytracelight.FlaskIntegration()],
         traces_sample_rate=1.0,
         data_collection=data_collection,
     )
-    monkeypatch.setattr(flask_sentry, "flask_login", None)
+    monkeypatch.setattr(flask_mytracelight, "flask_login", None)
 
     items = capture_items("span")
 
     client = app.test_client()
     client.get("/message?" + QUERY_STRING)
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     spans = [item.payload for item in items]
     (segment,) = spans
@@ -1193,10 +1193,10 @@ def test_span_http_query_data_collection(
 
 
 def test_empty_query_string_is_dropped_with_data_collection(
-    sentry_init, app, capture_events
+    mytracelight_init, app, capture_events
 ):
-    sentry_init(
-        integrations=[flask_sentry.FlaskIntegration()],
+    mytracelight_init(
+        integrations=[flask_mytracelight.FlaskIntegration()],
     )
     events = capture_events()
 
@@ -1209,23 +1209,23 @@ def test_empty_query_string_is_dropped_with_data_collection(
 
 @pytest.mark.parametrize("data_collection, expect_ip", DATA_COLLECTION_USER_INFO_CASES)
 def test_user_info_span_attributes_data_collection(
-    sentry_init, app, capture_items, monkeypatch, data_collection, expect_ip
+    mytracelight_init, app, capture_items, monkeypatch, data_collection, expect_ip
 ):
-    sentry_init(
-        integrations=[flask_sentry.FlaskIntegration()],
+    mytracelight_init(
+        integrations=[flask_mytracelight.FlaskIntegration()],
         traces_sample_rate=1.0,
         data_collection=data_collection,
     )
     # This test is about user IP collection, not flask_login. Disable
     # flask_login so the module-level login manager does not interfere.
-    monkeypatch.setattr(flask_sentry, "flask_login", None)
+    monkeypatch.setattr(flask_mytracelight, "flask_login", None)
 
     items = capture_items("span")
 
     client = app.test_client()
     client.get("/message", environ_overrides={"REMOTE_ADDR": "127.0.0.1"})
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     spans = [item.payload for item in items]
     (segment,) = spans
@@ -1240,12 +1240,12 @@ def test_user_info_span_attributes_data_collection(
 
 @pytest.mark.parametrize("data_collection, expect_ip", DATA_COLLECTION_USER_INFO_CASES)
 def test_user_info_error_event_data_collection(
-    sentry_init, app, capture_events, monkeypatch, data_collection, expect_ip
+    mytracelight_init, app, capture_events, monkeypatch, data_collection, expect_ip
 ):
-    sentry_init(
-        integrations=[flask_sentry.FlaskIntegration()], data_collection=data_collection
+    mytracelight_init(
+        integrations=[flask_mytracelight.FlaskIntegration()], data_collection=data_collection
     )
-    monkeypatch.setattr(flask_sentry, "flask_login", None)
+    monkeypatch.setattr(flask_mytracelight, "flask_login", None)
 
     @app.route("/crash")
     def crash():
@@ -1268,13 +1268,13 @@ def test_user_info_error_event_data_collection(
 
 
 def test_error_event_no_user_ip_address_without_remote_addr(
-    sentry_init, app, capture_events, monkeypatch
+    mytracelight_init, app, capture_events, monkeypatch
 ):
-    sentry_init(
-        integrations=[flask_sentry.FlaskIntegration()],
+    mytracelight_init(
+        integrations=[flask_mytracelight.FlaskIntegration()],
         data_collection={"user_info": True},
     )
-    monkeypatch.setattr(flask_sentry, "flask_login", None)
+    monkeypatch.setattr(flask_mytracelight, "flask_login", None)
 
     @app.route("/crash")
     def crash():
@@ -1295,10 +1295,10 @@ def test_error_event_no_user_ip_address_without_remote_addr(
     "data_collection, expect_user", DATA_COLLECTION_USER_INFO_CASES
 )
 def test_flask_login_user_identity_error_event_data_collection(
-    sentry_init, app, capture_events, data_collection, expect_user
+    mytracelight_init, app, capture_events, data_collection, expect_user
 ):
-    sentry_init(
-        integrations=[flask_sentry.FlaskIntegration()], data_collection=data_collection
+    mytracelight_init(
+        integrations=[flask_mytracelight.FlaskIntegration()], data_collection=data_collection
     )
 
     class User:
@@ -1347,10 +1347,10 @@ def test_flask_login_user_identity_error_event_data_collection(
     "data_collection, expect_user", DATA_COLLECTION_USER_INFO_CASES
 )
 def test_flask_login_user_identity_span_attributes_data_collection(
-    sentry_init, app, capture_items, data_collection, expect_user
+    mytracelight_init, app, capture_items, data_collection, expect_user
 ):
-    sentry_init(
-        integrations=[flask_sentry.FlaskIntegration()],
+    mytracelight_init(
+        integrations=[flask_mytracelight.FlaskIntegration()],
         traces_sample_rate=1.0,
         data_collection=data_collection,
     )
@@ -1379,7 +1379,7 @@ def test_flask_login_user_identity_span_attributes_data_collection(
     assert client.get("/login").status_code == 200
     assert client.get("/message").status_code == 200
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     spans = [item.payload for item in items]
     segment = next(s for s in spans if s["name"] == "/message")
@@ -1414,14 +1414,14 @@ def test_flask_login_user_identity_span_attributes_data_collection(
     ],
 )
 def test_flask_request_body_data_collection(
-    sentry_init, capture_events, app, monkeypatch, data_collection, expect_body
+    mytracelight_init, capture_events, app, monkeypatch, data_collection, expect_body
 ):
-    sentry_init(
-        integrations=[flask_sentry.FlaskIntegration()],
+    mytracelight_init(
+        integrations=[flask_mytracelight.FlaskIntegration()],
         data_collection=data_collection,
     )
     # This test is about request body gating, not user data.
-    monkeypatch.setattr(flask_sentry, "flask_login", None)
+    monkeypatch.setattr(flask_mytracelight, "flask_login", None)
 
     data = {"foo": "bar"}
 
@@ -1444,14 +1444,14 @@ def test_flask_request_body_data_collection(
 
 
 def test_flask_request_body_dropped_with_form_and_files_data_collection(
-    sentry_init, capture_events, app, monkeypatch
+    mytracelight_init, capture_events, app, monkeypatch
 ):
-    sentry_init(
-        integrations=[flask_sentry.FlaskIntegration()],
+    mytracelight_init(
+        integrations=[flask_mytracelight.FlaskIntegration()],
         max_request_body_size="always",
         data_collection={"http_bodies": []},
     )
-    monkeypatch.setattr(flask_sentry, "flask_login", None)
+    monkeypatch.setattr(flask_mytracelight, "flask_login", None)
 
     data = {
         "foo": "bar",
@@ -1477,18 +1477,18 @@ def test_flask_request_body_dropped_with_form_and_files_data_collection(
 
 
 def test_flask_oversized_request_body_not_annotated_data_collection(
-    sentry_init, capture_events, app, monkeypatch
+    mytracelight_init, capture_events, app, monkeypatch
 ):
     """
     The gating happens before the size check, so an oversized body is dropped
     outright instead of being reported as removed because of the size limit.
     """
-    sentry_init(
-        integrations=[flask_sentry.FlaskIntegration()],
+    mytracelight_init(
+        integrations=[flask_mytracelight.FlaskIntegration()],
         max_request_body_size="small",
         data_collection={"http_bodies": []},
     )
-    monkeypatch.setattr(flask_sentry, "flask_login", None)
+    monkeypatch.setattr(flask_mytracelight, "flask_login", None)
 
     data = "a" * 2000
 

@@ -5,7 +5,7 @@ from huey import crontab
 from huey.api import MemoryHuey
 from huey.exceptions import CancelExecution, RetryTask, TaskLockedException
 
-from sentry_sdk.integrations.huey import HueyIntegration, _get_monitor_config
+from mytracelight_sdk.integrations.huey import HueyIntegration, _get_monitor_config
 
 
 def _check_ins(envelopes):
@@ -28,8 +28,8 @@ def _run_periodic_tasks(huey, timestamp=datetime(2026, 1, 1)):
         huey.execute(task)
 
 
-def test_periodic_task_ok(sentry_init, capture_envelopes):
-    sentry_init(integrations=[HueyIntegration(monitor_periodic_tasks=True)])
+def test_periodic_task_ok(mytracelight_init, capture_envelopes):
+    mytracelight_init(integrations=[HueyIntegration(monitor_periodic_tasks=True)])
     envelopes = capture_envelopes()
     huey = MemoryHuey()
 
@@ -52,8 +52,8 @@ def test_periodic_task_ok(sentry_init, capture_envelopes):
     assert ok["duration"] >= 0
 
 
-def test_periodic_task_error(sentry_init, capture_envelopes):
-    sentry_init(integrations=[HueyIntegration(monitor_periodic_tasks=True)])
+def test_periodic_task_error(mytracelight_init, capture_envelopes):
+    mytracelight_init(integrations=[HueyIntegration(monitor_periodic_tasks=True)])
     envelopes = capture_envelopes()
     huey = MemoryHuey()
 
@@ -73,8 +73,8 @@ def test_periodic_task_error(sentry_init, capture_envelopes):
 
 
 @pytest.mark.parametrize("exception", [CancelExecution, RetryTask, TaskLockedException])
-def test_periodic_task_control_flow(sentry_init, capture_envelopes, exception):
-    sentry_init(integrations=[HueyIntegration(monitor_periodic_tasks=True)])
+def test_periodic_task_control_flow(mytracelight_init, capture_envelopes, exception):
+    mytracelight_init(integrations=[HueyIntegration(monitor_periodic_tasks=True)])
     envelopes = capture_envelopes()
     huey = MemoryHuey()
 
@@ -92,8 +92,8 @@ def test_periodic_task_control_flow(sentry_init, capture_envelopes, exception):
     assert statuses[:2] == ["in_progress", "error"]
 
 
-def test_regular_tasks_not_monitored(sentry_init, capture_envelopes):
-    sentry_init(integrations=[HueyIntegration(monitor_periodic_tasks=True)])
+def test_regular_tasks_not_monitored(mytracelight_init, capture_envelopes):
+    mytracelight_init(integrations=[HueyIntegration(monitor_periodic_tasks=True)])
     envelopes = capture_envelopes()
     huey = MemoryHuey()
 
@@ -107,8 +107,8 @@ def test_regular_tasks_not_monitored(sentry_init, capture_envelopes):
     assert _check_ins(envelopes) == []
 
 
-def test_periodic_tasks_not_monitored_by_default(sentry_init, capture_envelopes):
-    sentry_init(integrations=[HueyIntegration()])
+def test_periodic_tasks_not_monitored_by_default(mytracelight_init, capture_envelopes):
+    mytracelight_init(integrations=[HueyIntegration()])
     envelopes = capture_envelopes()
     huey = MemoryHuey()
 
@@ -121,8 +121,8 @@ def test_periodic_tasks_not_monitored_by_default(sentry_init, capture_envelopes)
     assert _check_ins(envelopes) == []
 
 
-def test_exclude_periodic_tasks(sentry_init, capture_envelopes):
-    sentry_init(
+def test_exclude_periodic_tasks(mytracelight_init, capture_envelopes):
+    mytracelight_init(
         integrations=[
             HueyIntegration(
                 monitor_periodic_tasks=True, exclude_periodic_tasks=["clean.*"]
@@ -158,9 +158,9 @@ def _every_minute(timestamp):
     ],
 )
 def test_unsupported_schedule_not_monitored(
-    sentry_init, capture_envelopes, utc, validate_datetime
+    mytracelight_init, capture_envelopes, utc, validate_datetime
 ):
-    sentry_init(integrations=[HueyIntegration(monitor_periodic_tasks=True)])
+    mytracelight_init(integrations=[HueyIntegration(monitor_periodic_tasks=True)])
     envelopes = capture_envelopes()
     huey = MemoryHuey(utc=utc)
     calls = []

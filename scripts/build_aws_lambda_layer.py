@@ -4,7 +4,7 @@ import subprocess
 import tempfile
 from typing import TYPE_CHECKING
 
-from sentry_sdk.consts import VERSION as SDK_VERSION
+from mytracelight_sdk.consts import VERSION as SDK_VERSION
 
 if TYPE_CHECKING:
     from typing import Optional
@@ -23,7 +23,7 @@ class LayerBuilder:
         self.base_dir = base_dir
         self.python_site_packages = os.path.join(self.base_dir, PYTHON_SITE_PACKAGES)
         self.out_zip_filename = (
-            f"sentry-python-serverless-{SDK_VERSION}.zip"
+            f"mytracelight-python-serverless-{SDK_VERSION}.zip"
             if out_zip_filename is None
             else out_zip_filename
         )
@@ -46,9 +46,9 @@ class LayerBuilder:
             ],
         )
 
-        sentry_python_sdk = os.path.join(
+        mytracelight_python_sdk = os.path.join(
             DIST_PATH,
-            f"sentry_sdk-{SDK_VERSION}-py3-none-any.whl",
+            f"mytracelight_sdk-{SDK_VERSION}-py3-none-any.whl",
         )
         subprocess.run(
             [
@@ -58,7 +58,7 @@ class LayerBuilder:
                 "--no-cache-dir",  # always access PyPI
                 "--no-deps",  # the right dependencies have been installed in the call above
                 "--quiet",
-                sentry_python_sdk,
+                mytracelight_python_sdk,
                 "--target",
                 self.python_site_packages,
             ],
@@ -68,10 +68,10 @@ class LayerBuilder:
     def create_init_serverless_sdk_package(self) -> None:
         """
         Method that creates the init_serverless_sdk pkg in the
-        sentry-python-serverless zip
+        mytracelight-python-serverless zip
         """
         serverless_sdk_path = (
-            f"{self.python_site_packages}/sentry_sdk/integrations/init_serverless_sdk"
+            f"{self.python_site_packages}/mytracelight_sdk/integrations/init_serverless_sdk"
         )
         if not os.path.exists(serverless_sdk_path):
             os.makedirs(serverless_sdk_path)

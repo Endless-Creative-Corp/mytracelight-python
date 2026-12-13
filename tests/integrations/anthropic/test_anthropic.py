@@ -3,7 +3,7 @@ from unittest import mock
 
 import pytest
 
-import sentry_sdk
+import mytracelight_sdk
 
 try:
     from unittest.mock import AsyncMock
@@ -64,17 +64,17 @@ try:
 except ImportError:
     from anthropic.types.content_block import ContentBlock as TextBlock
 
-from sentry_sdk.ai.utils import transform_content_part
-from sentry_sdk.consts import OP, SPANDATA
-from sentry_sdk.integrations.anthropic import (
+from mytracelight_sdk.ai.utils import transform_content_part
+from mytracelight_sdk.consts import OP, SPANDATA
+from mytracelight_sdk.integrations.anthropic import (
     AnthropicIntegration,
     _collect_ai_data,
     _RecordedUsage,
     _set_output_data,
     _transform_anthropic_content_block,
 )
-from sentry_sdk.integrations.stdlib import StdlibIntegration
-from sentry_sdk.utils import package_version
+from mytracelight_sdk.integrations.stdlib import StdlibIntegration
+from mytracelight_sdk.utils import package_version
 
 ANTHROPIC_VERSION = package_version("anthropic")
 assert ANTHROPIC_VERSION is not None
@@ -300,10 +300,10 @@ def streaming_anthropic_error_response():
 
 
 def test_nonstreaming_create_message(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[AnthropicIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -338,7 +338,7 @@ def test_nonstreaming_create_message(
     assert usage.input_tokens == 10
     assert usage.output_tokens == 20
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     assert len(spans) == 1
 
@@ -387,10 +387,10 @@ def test_nonstreaming_create_message(
 
 
 def test_nonstreaming_create_message_no_sensitive_data(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[AnthropicIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -425,7 +425,7 @@ def test_nonstreaming_create_message_no_sensitive_data(
     assert usage.input_tokens == 10
     assert usage.output_tokens == 20
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     assert len(spans) == 1
 
@@ -453,10 +453,10 @@ def test_nonstreaming_create_message_no_sensitive_data(
 
 @pytest.mark.asyncio
 async def test_nonstreaming_create_message_async(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[AnthropicIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -493,7 +493,7 @@ async def test_nonstreaming_create_message_async(
     assert usage.input_tokens == 10
     assert usage.output_tokens == 20
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     assert len(spans) == 1
 
@@ -542,10 +542,10 @@ async def test_nonstreaming_create_message_async(
 
 @pytest.mark.asyncio
 async def test_nonstreaming_create_message_async_no_sensitive_data(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[AnthropicIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -582,7 +582,7 @@ async def test_nonstreaming_create_message_async_no_sensitive_data(
     assert usage.input_tokens == 10
     assert usage.output_tokens == 20
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     assert len(spans) == 1
 
@@ -608,7 +608,7 @@ async def test_nonstreaming_create_message_async_no_sensitive_data(
 
 
 def test_streaming_create_message(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     get_model_response,
     server_side_event_chunks,
@@ -629,7 +629,7 @@ def test_streaming_create_message(
         )
     )
 
-    sentry_init(
+    mytracelight_init(
         integrations=[AnthropicIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -665,7 +665,7 @@ def test_streaming_create_message(
         for _ in message:
             pass
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     span = next(
         span for span in spans if span["attributes"]["sentry.op"] == OP.GEN_AI_CHAT
@@ -714,7 +714,7 @@ def test_streaming_create_message(
 
 
 def test_streaming_create_message_no_sensitive_data(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     get_model_response,
     server_side_event_chunks,
@@ -735,7 +735,7 @@ def test_streaming_create_message_no_sensitive_data(
         )
     )
 
-    sentry_init(
+    mytracelight_init(
         integrations=[AnthropicIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -771,7 +771,7 @@ def test_streaming_create_message_no_sensitive_data(
         for _ in message:
             pass
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     span = next(
         span for span in spans if span["attributes"]["sentry.op"] == OP.GEN_AI_CHAT
@@ -798,7 +798,7 @@ def test_streaming_create_message_no_sensitive_data(
 
 
 def test_streaming_create_message_close(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     get_model_response,
     server_side_event_chunks,
@@ -810,7 +810,7 @@ def test_streaming_create_message_close(
         server_side_event_chunks(streaming_anthropic_text_response)
     )
 
-    sentry_init(
+    mytracelight_init(
         integrations=[AnthropicIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -844,7 +844,7 @@ def test_streaming_create_message_close(
 
         messages.close()
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     span = next(
         span for span in spans if span["attributes"]["sentry.op"] == OP.GEN_AI_CHAT
@@ -879,7 +879,7 @@ def test_streaming_create_message_close(
     reason="Error classes moved in https://github.com/anthropics/anthropic-sdk-python/commit/4e0b15e22fe40e9aa513459564f641bf97c90954.",
 )
 def test_streaming_create_message_api_error(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     get_model_response,
     server_side_event_chunks,
@@ -891,7 +891,7 @@ def test_streaming_create_message_api_error(
         server_side_event_chunks(streaming_anthropic_error_response)
     )
 
-    sentry_init(
+    mytracelight_init(
         integrations=[AnthropicIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -923,7 +923,7 @@ def test_streaming_create_message_api_error(
         for _ in message:
             pass
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     span = next(
         span for span in spans if span["attributes"]["sentry.op"] == OP.GEN_AI_CHAT
@@ -956,7 +956,7 @@ def test_streaming_create_message_api_error(
 
 
 def test_stream_messages(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     get_model_response,
     server_side_event_chunks,
@@ -977,7 +977,7 @@ def test_stream_messages(
         )
     )
 
-    sentry_init(
+    mytracelight_init(
         integrations=[AnthropicIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -1013,7 +1013,7 @@ def test_stream_messages(
         for event in stream:
             pass
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     span = next(
         span for span in spans if span["attributes"]["sentry.op"] == OP.GEN_AI_CHAT
@@ -1062,7 +1062,7 @@ def test_stream_messages(
 
 
 def test_stream_messages_no_sensitive_data(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     get_model_response,
     server_side_event_chunks,
@@ -1083,7 +1083,7 @@ def test_stream_messages_no_sensitive_data(
         )
     )
 
-    sentry_init(
+    mytracelight_init(
         integrations=[AnthropicIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -1119,7 +1119,7 @@ def test_stream_messages_no_sensitive_data(
         for event in stream:
             pass
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     span = next(
         span for span in spans if span["attributes"]["sentry.op"] == OP.GEN_AI_CHAT
@@ -1146,7 +1146,7 @@ def test_stream_messages_no_sensitive_data(
 
 
 def test_stream_messages_close(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     get_model_response,
     server_side_event_chunks,
@@ -1158,7 +1158,7 @@ def test_stream_messages_close(
         server_side_event_chunks(streaming_anthropic_text_response)
     )
 
-    sentry_init(
+    mytracelight_init(
         integrations=[AnthropicIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -1196,7 +1196,7 @@ def test_stream_messages_close(
 
         stream.close()
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     span = next(
         span for span in spans if span["attributes"]["sentry.op"] == OP.GEN_AI_CHAT
@@ -1231,7 +1231,7 @@ def test_stream_messages_close(
     reason="Error classes moved in https://github.com/anthropics/anthropic-sdk-python/commit/4e0b15e22fe40e9aa513459564f641bf97c90954.",
 )
 def test_stream_messages_api_error(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     get_model_response,
     server_side_event_chunks,
@@ -1243,7 +1243,7 @@ def test_stream_messages_api_error(
         server_side_event_chunks(streaming_anthropic_error_response)
     )
 
-    sentry_init(
+    mytracelight_init(
         integrations=[AnthropicIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -1275,7 +1275,7 @@ def test_stream_messages_api_error(
         for event in stream:
             pass
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     span = next(
         span for span in spans if span["attributes"]["sentry.op"] == OP.GEN_AI_CHAT
@@ -1309,7 +1309,7 @@ def test_stream_messages_api_error(
 
 @pytest.mark.asyncio
 async def test_streaming_create_message_async(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     get_model_response,
     async_iterator,
@@ -1333,7 +1333,7 @@ async def test_streaming_create_message_async(
         ),
     )
 
-    sentry_init(
+    mytracelight_init(
         integrations=[AnthropicIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -1370,7 +1370,7 @@ async def test_streaming_create_message_async(
         async for _ in message:
             pass
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     assert len(spans) == 1
 
@@ -1420,7 +1420,7 @@ async def test_streaming_create_message_async(
 
 @pytest.mark.asyncio
 async def test_streaming_create_message_async_no_sensitive_data(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     get_model_response,
     async_iterator,
@@ -1444,7 +1444,7 @@ async def test_streaming_create_message_async_no_sensitive_data(
         ),
     )
 
-    sentry_init(
+    mytracelight_init(
         integrations=[AnthropicIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -1481,7 +1481,7 @@ async def test_streaming_create_message_async_no_sensitive_data(
         async for _ in message:
             pass
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     assert len(spans) == 1
 
@@ -1509,7 +1509,7 @@ async def test_streaming_create_message_async_no_sensitive_data(
 
 @pytest.mark.asyncio
 async def test_streaming_create_message_async_close(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     get_model_response,
     async_iterator,
@@ -1522,7 +1522,7 @@ async def test_streaming_create_message_async_close(
         async_iterator(server_side_event_chunks(streaming_anthropic_text_response))
     )
 
-    sentry_init(
+    mytracelight_init(
         integrations=[AnthropicIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -1555,7 +1555,7 @@ async def test_streaming_create_message_async_close(
             await messages.__anext__()
         await messages.close()
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     span = next(
         span for span in spans if span["attributes"]["sentry.op"] == OP.GEN_AI_CHAT
@@ -1591,7 +1591,7 @@ async def test_streaming_create_message_async_close(
 )
 @pytest.mark.asyncio
 async def test_streaming_create_message_async_api_error(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     get_model_response,
     async_iterator,
@@ -1604,7 +1604,7 @@ async def test_streaming_create_message_async_api_error(
         async_iterator(server_side_event_chunks(streaming_anthropic_error_response))
     )
 
-    sentry_init(
+    mytracelight_init(
         integrations=[AnthropicIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -1636,7 +1636,7 @@ async def test_streaming_create_message_async_api_error(
         async for _ in message:
             pass
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     span = next(
         span for span in spans if span["attributes"]["sentry.op"] == OP.GEN_AI_CHAT
@@ -1670,7 +1670,7 @@ async def test_streaming_create_message_async_api_error(
 
 @pytest.mark.asyncio
 async def test_stream_message_async(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     get_model_response,
     async_iterator,
@@ -1694,7 +1694,7 @@ async def test_stream_message_async(
         ),
     )
 
-    sentry_init(
+    mytracelight_init(
         integrations=[AnthropicIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -1731,7 +1731,7 @@ async def test_stream_message_async(
             async for event in stream:
                 pass
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     assert len(spans) == 1
 
@@ -1780,7 +1780,7 @@ async def test_stream_message_async(
 
 @pytest.mark.asyncio
 async def test_stream_message_async_no_sensitive_data(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     get_model_response,
     async_iterator,
@@ -1804,7 +1804,7 @@ async def test_stream_message_async_no_sensitive_data(
         ),
     )
 
-    sentry_init(
+    mytracelight_init(
         integrations=[AnthropicIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -1841,7 +1841,7 @@ async def test_stream_message_async_no_sensitive_data(
             async for event in stream:
                 pass
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     assert len(spans) == 1
 
@@ -1872,7 +1872,7 @@ async def test_stream_message_async_no_sensitive_data(
 )
 @pytest.mark.asyncio
 async def test_stream_messages_async_api_error(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     get_model_response,
     async_iterator,
@@ -1885,7 +1885,7 @@ async def test_stream_messages_async_api_error(
         async_iterator(server_side_event_chunks(streaming_anthropic_error_response))
     )
 
-    sentry_init(
+    mytracelight_init(
         integrations=[AnthropicIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -1918,7 +1918,7 @@ async def test_stream_messages_async_api_error(
             async for event in stream:
                 pass
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     span = next(
         span for span in spans if span["attributes"]["sentry.op"] == OP.GEN_AI_CHAT
@@ -1952,7 +1952,7 @@ async def test_stream_messages_async_api_error(
 
 @pytest.mark.asyncio
 async def test_stream_messages_async_close(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     get_model_response,
     async_iterator,
@@ -1965,7 +1965,7 @@ async def test_stream_messages_async_close(
         async_iterator(server_side_event_chunks(streaming_anthropic_text_response))
     )
 
-    sentry_init(
+    mytracelight_init(
         integrations=[AnthropicIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -2006,7 +2006,7 @@ async def test_stream_messages_async_close(
 
             await stream.close()
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     span = next(
         span for span in spans if span["attributes"]["sentry.op"] == OP.GEN_AI_CHAT
@@ -2041,7 +2041,7 @@ async def test_stream_messages_async_close(
     reason="Versions <0.27.0 do not include InputJSONDelta, which was introduced in >=0.27.0 along with a new message delta type for tool calling.",
 )
 def test_streaming_create_message_with_input_json_delta(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     get_model_response,
     server_side_event_chunks,
@@ -2115,7 +2115,7 @@ def test_streaming_create_message_with_input_json_delta(
         )
     )
 
-    sentry_init(
+    mytracelight_init(
         integrations=[AnthropicIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -2147,7 +2147,7 @@ def test_streaming_create_message_with_input_json_delta(
         for _ in message:
             pass
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     assert len(spans) == 1
 
@@ -2181,7 +2181,7 @@ def test_streaming_create_message_with_input_json_delta(
     reason="Versions <0.27.0 do not include InputJSONDelta, which was introduced in >=0.27.0 along with a new message delta type for tool calling.",
 )
 def test_streaming_create_message_with_input_json_delta_no_sensitive_data(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     get_model_response,
     server_side_event_chunks,
@@ -2255,7 +2255,7 @@ def test_streaming_create_message_with_input_json_delta_no_sensitive_data(
         )
     )
 
-    sentry_init(
+    mytracelight_init(
         integrations=[AnthropicIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -2287,7 +2287,7 @@ def test_streaming_create_message_with_input_json_delta_no_sensitive_data(
         for _ in message:
             pass
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     assert len(spans) == 1
 
@@ -2313,7 +2313,7 @@ def test_streaming_create_message_with_input_json_delta_no_sensitive_data(
     reason="Versions <0.27.0 do not include InputJSONDelta, which was introduced in >=0.27.0 along with a new message delta type for tool calling.",
 )
 def test_stream_messages_with_input_json_delta(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     get_model_response,
     server_side_event_chunks,
@@ -2387,7 +2387,7 @@ def test_stream_messages_with_input_json_delta(
         )
     )
 
-    sentry_init(
+    mytracelight_init(
         integrations=[AnthropicIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -2419,7 +2419,7 @@ def test_stream_messages_with_input_json_delta(
         for event in stream:
             pass
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     assert len(spans) == 1
 
@@ -2453,7 +2453,7 @@ def test_stream_messages_with_input_json_delta(
     reason="Versions <0.27.0 do not include InputJSONDelta, which was introduced in >=0.27.0 along with a new message delta type for tool calling.",
 )
 def test_stream_messages_with_input_json_delta_no_sensitive_data(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     get_model_response,
     server_side_event_chunks,
@@ -2527,7 +2527,7 @@ def test_stream_messages_with_input_json_delta_no_sensitive_data(
         )
     )
 
-    sentry_init(
+    mytracelight_init(
         integrations=[AnthropicIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -2559,7 +2559,7 @@ def test_stream_messages_with_input_json_delta_no_sensitive_data(
         for event in stream:
             pass
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     assert len(spans) == 1
 
@@ -2586,7 +2586,7 @@ def test_stream_messages_with_input_json_delta_no_sensitive_data(
     reason="Versions <0.27.0 do not include InputJSONDelta, which was introduced in >=0.27.0 along with a new message delta type for tool calling.",
 )
 async def test_streaming_create_message_with_input_json_delta_async(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     get_model_response,
     async_iterator,
@@ -2666,7 +2666,7 @@ async def test_streaming_create_message_with_input_json_delta_async(
         )
     )
 
-    sentry_init(
+    mytracelight_init(
         integrations=[AnthropicIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -2698,7 +2698,7 @@ async def test_streaming_create_message_with_input_json_delta_async(
         async for _ in message:
             pass
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     assert len(spans) == 1
 
@@ -2733,7 +2733,7 @@ async def test_streaming_create_message_with_input_json_delta_async(
     reason="Versions <0.27.0 do not include InputJSONDelta, which was introduced in >=0.27.0 along with a new message delta type for tool calling.",
 )
 async def test_streaming_create_message_with_input_json_delta_async_no_sensitive_data(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     get_model_response,
     async_iterator,
@@ -2813,7 +2813,7 @@ async def test_streaming_create_message_with_input_json_delta_async_no_sensitive
         )
     )
 
-    sentry_init(
+    mytracelight_init(
         integrations=[AnthropicIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -2845,7 +2845,7 @@ async def test_streaming_create_message_with_input_json_delta_async_no_sensitive
         async for _ in message:
             pass
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     assert len(spans) == 1
 
@@ -2872,7 +2872,7 @@ async def test_streaming_create_message_with_input_json_delta_async_no_sensitive
     reason="Versions <0.27.0 do not include InputJSONDelta, which was introduced in >=0.27.0 along with a new message delta type for tool calling.",
 )
 async def test_stream_message_with_input_json_delta_async(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     get_model_response,
     async_iterator,
@@ -2952,7 +2952,7 @@ async def test_stream_message_with_input_json_delta_async(
         )
     )
 
-    sentry_init(
+    mytracelight_init(
         integrations=[AnthropicIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -2985,7 +2985,7 @@ async def test_stream_message_with_input_json_delta_async(
             async for event in stream:
                 pass
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     assert len(spans) == 1
 
@@ -3020,7 +3020,7 @@ async def test_stream_message_with_input_json_delta_async(
     reason="Versions <0.27.0 do not include InputJSONDelta, which was introduced in >=0.27.0 along with a new message delta type for tool calling.",
 )
 async def test_stream_message_with_input_json_delta_async_no_sensitive_data(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     get_model_response,
     async_iterator,
@@ -3100,7 +3100,7 @@ async def test_stream_message_with_input_json_delta_async_no_sensitive_data(
         )
     )
 
-    sentry_init(
+    mytracelight_init(
         integrations=[AnthropicIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -3133,7 +3133,7 @@ async def test_stream_message_with_input_json_delta_async_no_sensitive_data(
             async for event in stream:
                 pass
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     assert len(spans) == 1
 
@@ -3155,10 +3155,10 @@ async def test_stream_message_with_input_json_delta_async_no_sensitive_data(
 
 
 def test_exception_message_create(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[AnthropicIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -3182,10 +3182,10 @@ def test_exception_message_create(
 
 
 def test_span_status_error(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[AnthropicIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -3206,7 +3206,7 @@ def test_span_status_error(
     (error,) = (item.payload for item in items if item.type == "event")
     assert error["level"] == "error"
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items if item.type == "span"]
     assert spans[0]["status"] == "error"
     assert spans[0]["attributes"][SPANDATA.GEN_AI_PROVIDER_NAME] == "anthropic"
@@ -3215,10 +3215,10 @@ def test_span_status_error(
 
 @pytest.mark.asyncio
 async def test_span_status_error_async(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[AnthropicIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -3239,7 +3239,7 @@ async def test_span_status_error_async(
     (error,) = (item.payload for item in items if item.type == "event")
     assert error["level"] == "error"
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items if item.type == "span"]
     assert spans[0]["status"] == "error"
     assert spans[0]["attributes"][SPANDATA.GEN_AI_PROVIDER_NAME] == "anthropic"
@@ -3248,10 +3248,10 @@ async def test_span_status_error_async(
 
 @pytest.mark.asyncio
 async def test_exception_message_create_async(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[AnthropicIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -3275,10 +3275,10 @@ async def test_exception_message_create_async(
 
 
 def test_span_origin(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[AnthropicIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -3297,7 +3297,7 @@ def test_span_origin(
 
     client.messages.create(max_tokens=1024, messages=messages, model="model")
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     assert spans[0]["attributes"]["sentry.origin"] == "auto.ai.anthropic"
     assert spans[0]["attributes"][SPANDATA.GEN_AI_PROVIDER_NAME] == "anthropic"
@@ -3306,10 +3306,10 @@ def test_span_origin(
 
 @pytest.mark.asyncio
 async def test_span_origin_async(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[AnthropicIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -3328,7 +3328,7 @@ async def test_span_origin_async(
 
     await client.messages.create(max_tokens=1024, messages=messages, model="model")
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     assert spans[0]["attributes"]["sentry.origin"] == "auto.ai.anthropic"
     assert spans[0]["attributes"][SPANDATA.GEN_AI_PROVIDER_NAME] == "anthropic"
@@ -3376,8 +3376,8 @@ def test_collect_ai_data_with_input_json_delta():
     ANTHROPIC_VERSION < (0, 27),
     reason="Versions <0.27.0 do not include InputJSONDelta.",
 )
-def test_set_output_data_with_input_json_delta(sentry_init):
-    sentry_init(
+def test_set_output_data_with_input_json_delta(mytracelight_init):
+    mytracelight_init(
         integrations=[AnthropicIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -3389,7 +3389,7 @@ def test_set_output_data_with_input_json_delta(sentry_init):
         },
     )
 
-    span = sentry_sdk.start_span(name="test")
+    span = mytracelight_sdk.start_span(name="test")
     integration = AnthropicIntegration()
     json_deltas = ["{'test': 'data',", "'more': 'json'}"]
     _set_output_data(
@@ -3431,13 +3431,13 @@ def test_set_output_data_with_input_json_delta(sentry_init):
     ],
 )
 def test_anthropic_message_role_mapping(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     test_message,
     expected_role,
 ):
     """Test that Anthropic integration properly maps message roles like 'ai' to 'assistant'"""
-    sentry_init(
+    mytracelight_init(
         integrations=[AnthropicIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -3470,7 +3470,7 @@ def test_anthropic_message_role_mapping(
 
     client.messages.create(model="claude-3-opus", max_tokens=10, messages=test_messages)
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     span = next(item.payload for item in items)
 
     # Verify that the span was created correctly
@@ -3486,11 +3486,11 @@ def test_anthropic_message_role_mapping(
 
 
 def test_nonstreaming_create_message_with_system_prompt(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
     """Test that system prompts are properly captured in GEN_AI_REQUEST_MESSAGES."""
-    sentry_init(
+    mytracelight_init(
         integrations=[AnthropicIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -3526,7 +3526,7 @@ def test_nonstreaming_create_message_with_system_prompt(
     assert usage.input_tokens == 10
     assert usage.output_tokens == 20
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     assert len(spans) == 1
 
@@ -3574,11 +3574,11 @@ def test_nonstreaming_create_message_with_system_prompt(
 
 
 def test_nonstreaming_create_message_with_system_prompt_no_sensitive_data(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
     """Test that system prompts are properly captured in GEN_AI_REQUEST_MESSAGES."""
-    sentry_init(
+    mytracelight_init(
         integrations=[AnthropicIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -3614,7 +3614,7 @@ def test_nonstreaming_create_message_with_system_prompt_no_sensitive_data(
     assert usage.input_tokens == 10
     assert usage.output_tokens == 20
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     assert len(spans) == 1
 
@@ -3639,11 +3639,11 @@ def test_nonstreaming_create_message_with_system_prompt_no_sensitive_data(
 
 @pytest.mark.asyncio
 async def test_nonstreaming_create_message_with_system_prompt_async(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
     """Test that system prompts are properly captured in GEN_AI_REQUEST_MESSAGES (async)."""
-    sentry_init(
+    mytracelight_init(
         integrations=[AnthropicIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -3679,7 +3679,7 @@ async def test_nonstreaming_create_message_with_system_prompt_async(
     assert usage.input_tokens == 10
     assert usage.output_tokens == 20
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     assert len(spans) == 1
 
@@ -3728,11 +3728,11 @@ async def test_nonstreaming_create_message_with_system_prompt_async(
 
 @pytest.mark.asyncio
 async def test_nonstreaming_create_message_with_system_prompt_async_no_sensitive_data(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
     """Test that system prompts are properly captured in GEN_AI_REQUEST_MESSAGES (async)."""
-    sentry_init(
+    mytracelight_init(
         integrations=[AnthropicIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -3768,7 +3768,7 @@ async def test_nonstreaming_create_message_with_system_prompt_async_no_sensitive
     assert usage.input_tokens == 10
     assert usage.output_tokens == 20
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     assert len(spans) == 1
 
@@ -3792,7 +3792,7 @@ async def test_nonstreaming_create_message_with_system_prompt_async_no_sensitive
 
 
 def test_streaming_create_message_with_system_prompt(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     get_model_response,
     server_side_event_chunks,
@@ -3814,7 +3814,7 @@ def test_streaming_create_message_with_system_prompt(
         )
     )
 
-    sentry_init(
+    mytracelight_init(
         integrations=[AnthropicIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -3850,7 +3850,7 @@ def test_streaming_create_message_with_system_prompt(
         for _ in message:
             pass
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     assert len(spans) == 1
 
@@ -3897,7 +3897,7 @@ def test_streaming_create_message_with_system_prompt(
 
 
 def test_streaming_create_message_with_system_prompt_no_sensitive_data(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     get_model_response,
     server_side_event_chunks,
@@ -3919,7 +3919,7 @@ def test_streaming_create_message_with_system_prompt_no_sensitive_data(
         )
     )
 
-    sentry_init(
+    mytracelight_init(
         integrations=[AnthropicIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -3955,7 +3955,7 @@ def test_streaming_create_message_with_system_prompt_no_sensitive_data(
         for _ in message:
             pass
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     assert len(spans) == 1
 
@@ -3978,7 +3978,7 @@ def test_streaming_create_message_with_system_prompt_no_sensitive_data(
 
 
 def test_stream_messages_with_system_prompt(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     get_model_response,
     server_side_event_chunks,
@@ -4000,7 +4000,7 @@ def test_stream_messages_with_system_prompt(
         )
     )
 
-    sentry_init(
+    mytracelight_init(
         integrations=[AnthropicIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -4033,7 +4033,7 @@ def test_stream_messages_with_system_prompt(
         for event in stream:
             pass
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     assert len(spans) == 1
 
@@ -4079,7 +4079,7 @@ def test_stream_messages_with_system_prompt(
 
 
 def test_stream_messages_with_system_prompt_no_sensitive_data(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     get_model_response,
     server_side_event_chunks,
@@ -4101,7 +4101,7 @@ def test_stream_messages_with_system_prompt_no_sensitive_data(
         )
     )
 
-    sentry_init(
+    mytracelight_init(
         integrations=[AnthropicIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -4134,7 +4134,7 @@ def test_stream_messages_with_system_prompt_no_sensitive_data(
         for event in stream:
             pass
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     assert len(spans) == 1
 
@@ -4158,7 +4158,7 @@ def test_stream_messages_with_system_prompt_no_sensitive_data(
 
 @pytest.mark.asyncio
 async def test_stream_message_with_system_prompt_async(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     get_model_response,
     async_iterator,
@@ -4183,7 +4183,7 @@ async def test_stream_message_with_system_prompt_async(
         )
     )
 
-    sentry_init(
+    mytracelight_init(
         integrations=[AnthropicIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -4217,7 +4217,7 @@ async def test_stream_message_with_system_prompt_async(
             async for event in stream:
                 pass
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     assert len(spans) == 1
 
@@ -4265,7 +4265,7 @@ async def test_stream_message_with_system_prompt_async(
 
 @pytest.mark.asyncio
 async def test_stream_message_with_system_prompt_async_no_sensitive_data(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     get_model_response,
     async_iterator,
@@ -4290,7 +4290,7 @@ async def test_stream_message_with_system_prompt_async_no_sensitive_data(
         )
     )
 
-    sentry_init(
+    mytracelight_init(
         integrations=[AnthropicIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -4324,7 +4324,7 @@ async def test_stream_message_with_system_prompt_async_no_sensitive_data(
             async for event in stream:
                 pass
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     assert len(spans) == 1
 
@@ -4348,7 +4348,7 @@ async def test_stream_message_with_system_prompt_async_no_sensitive_data(
 
 @pytest.mark.asyncio
 async def test_streaming_create_message_with_system_prompt_async(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     get_model_response,
     async_iterator,
@@ -4373,7 +4373,7 @@ async def test_streaming_create_message_with_system_prompt_async(
         )
     )
 
-    sentry_init(
+    mytracelight_init(
         integrations=[AnthropicIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -4409,7 +4409,7 @@ async def test_streaming_create_message_with_system_prompt_async(
         async for _ in message:
             pass
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
 
     assert len(spans) == 1
@@ -4458,7 +4458,7 @@ async def test_streaming_create_message_with_system_prompt_async(
 
 @pytest.mark.asyncio
 async def test_streaming_create_message_with_system_prompt_async_no_sensitive_data(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     get_model_response,
     async_iterator,
@@ -4483,7 +4483,7 @@ async def test_streaming_create_message_with_system_prompt_async_no_sensitive_da
         )
     )
 
-    sentry_init(
+    mytracelight_init(
         integrations=[AnthropicIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -4519,7 +4519,7 @@ async def test_streaming_create_message_with_system_prompt_async_no_sensitive_da
         async for _ in message:
             pass
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
 
     assert len(spans) == 1
@@ -4542,11 +4542,11 @@ async def test_streaming_create_message_with_system_prompt_async_no_sensitive_da
 
 
 def test_system_prompt_with_complex_structure(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
     """Test that complex system prompt structures (list of text blocks) are properly captured."""
-    sentry_init(
+    mytracelight_init(
         integrations=[AnthropicIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -4581,7 +4581,7 @@ def test_system_prompt_with_complex_structure(
 
     assert response == EXAMPLE_MESSAGE
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
 
     (span,) = spans
@@ -4772,11 +4772,11 @@ def test_transform_content_part_text_block():
 
 
 def test_message_with_url_image(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
     """Test that messages with URL-referenced images are properly captured."""
-    sentry_init(
+    mytracelight_init(
         integrations=[AnthropicIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -4810,7 +4810,7 @@ def test_message_with_url_image(
 
     client.messages.create(max_tokens=1024, messages=messages, model="model")
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     (span,) = spans
 
@@ -4826,11 +4826,11 @@ def test_message_with_url_image(
 
 
 def test_message_with_file_image(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
     """Test that messages with file_id-referenced images are properly captured."""
-    sentry_init(
+    mytracelight_init(
         integrations=[AnthropicIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -4865,7 +4865,7 @@ def test_message_with_file_image(
 
     client.messages.create(max_tokens=1024, messages=messages, model="model")
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     (span,) = spans
 
@@ -4881,11 +4881,11 @@ def test_message_with_file_image(
 
 
 def test_message_with_url_pdf(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
     """Test that messages with URL-referenced PDF documents are properly captured."""
-    sentry_init(
+    mytracelight_init(
         integrations=[AnthropicIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -4919,7 +4919,7 @@ def test_message_with_url_pdf(
 
     client.messages.create(max_tokens=1024, messages=messages, model="model")
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     (span,) = spans
 
@@ -4935,11 +4935,11 @@ def test_message_with_url_pdf(
 
 
 def test_message_with_file_document(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
     """Test that messages with file_id-referenced documents are properly captured."""
-    sentry_init(
+    mytracelight_init(
         integrations=[AnthropicIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -4974,7 +4974,7 @@ def test_message_with_file_document(
 
     client.messages.create(max_tokens=1024, messages=messages, model="model")
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     (span,) = spans
 
@@ -4990,10 +4990,10 @@ def test_message_with_file_document(
 
 
 def test_binary_content_not_stored_when_pii_disabled(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[AnthropicIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -5028,7 +5028,7 @@ def test_binary_content_not_stored_when_pii_disabled(
 
     client.messages.create(max_tokens=1024, messages=messages, model="model")
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     (span,) = spans
 
@@ -5037,11 +5037,11 @@ def test_binary_content_not_stored_when_pii_disabled(
 
 
 def test_cache_tokens_nonstreaming(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
     """Test cache read/write tokens are tracked for non-streaming responses."""
-    sentry_init(
+    mytracelight_init(
         integrations=[AnthropicIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -5072,7 +5072,7 @@ def test_cache_tokens_nonstreaming(
         model="claude-3-5-sonnet-20241022",
     )
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     (span,) = (item.payload for item in items)
     # input_tokens normalized: 100 + 80 (cache_read) + 20 (cache_write) = 200
     assert span["attributes"][SPANDATA.GEN_AI_USAGE_INPUT_TOKENS] == 200
@@ -5087,11 +5087,11 @@ def test_cache_tokens_nonstreaming(
     reason="usage.output_tokens_details added in https://github.com/anthropics/anthropic-sdk-python/commit/f18b01414b21b49943a6ba2cdaa30ff7dd6a3025.",
 )
 def test_reasoning_tokens_nonstreaming(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
     """Test reasoning (thinking) tokens are tracked for non-streaming responses."""
-    sentry_init(
+    mytracelight_init(
         integrations=[AnthropicIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -5121,7 +5121,7 @@ def test_reasoning_tokens_nonstreaming(
         model="claude-opus-4-8",
     )
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     (span,) = (item.payload for item in items)
     # Reasoning tokens are part of output_tokens, so totals are unchanged.
     assert span["attributes"][SPANDATA.GEN_AI_USAGE_OUTPUT_TOKENS] == 50
@@ -5135,11 +5135,11 @@ def test_reasoning_tokens_nonstreaming(
 )
 @pytest.mark.asyncio
 async def test_reasoning_tokens_nonstreaming_async(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
     """Test reasoning (thinking) tokens are tracked for async non-streaming responses."""
-    sentry_init(
+    mytracelight_init(
         integrations=[AnthropicIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -5169,7 +5169,7 @@ async def test_reasoning_tokens_nonstreaming_async(
         model="claude-opus-4-8",
     )
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     (span,) = (item.payload for item in items)
     # Reasoning tokens are part of output_tokens, so totals are unchanged.
     assert span["attributes"][SPANDATA.GEN_AI_USAGE_OUTPUT_TOKENS] == 50
@@ -5178,7 +5178,7 @@ async def test_reasoning_tokens_nonstreaming_async(
 
 
 def test_input_tokens_include_cache_write_nonstreaming(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
     """
@@ -5192,7 +5192,7 @@ def test_input_tokens_include_cache_write_nonstreaming(
         Usage(input_tokens=19, output_tokens=14,
               cache_creation_input_tokens=2846, cache_read_input_tokens=0)
     """
-    sentry_init(
+    mytracelight_init(
         integrations=[AnthropicIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -5223,7 +5223,7 @@ def test_input_tokens_include_cache_write_nonstreaming(
         model="claude-sonnet-4-20250514",
     )
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     (span,) = (item.payload for item in items)
 
     # input_tokens should be total: 19 (non-cached) + 2846 (cache_write) = 2865
@@ -5234,7 +5234,7 @@ def test_input_tokens_include_cache_write_nonstreaming(
 
 
 def test_input_tokens_include_cache_read_nonstreaming(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
     """
@@ -5248,7 +5248,7 @@ def test_input_tokens_include_cache_read_nonstreaming(
         Usage(input_tokens=19, output_tokens=14,
               cache_creation_input_tokens=0, cache_read_input_tokens=2846)
     """
-    sentry_init(
+    mytracelight_init(
         integrations=[AnthropicIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -5279,7 +5279,7 @@ def test_input_tokens_include_cache_read_nonstreaming(
         model="claude-sonnet-4-20250514",
     )
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     (span,) = [item.payload for item in items]
 
     # input_tokens should be total: 19 (non-cached) + 2846 (cache_read) = 2865
@@ -5290,7 +5290,7 @@ def test_input_tokens_include_cache_read_nonstreaming(
 
 
 def test_input_tokens_include_cache_read_streaming(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     get_model_response,
     server_side_event_chunks,
@@ -5330,7 +5330,7 @@ def test_input_tokens_include_cache_read_streaming(
         )
     )
 
-    sentry_init(
+    mytracelight_init(
         integrations=[AnthropicIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -5350,7 +5350,7 @@ def test_input_tokens_include_cache_read_streaming(
         ):
             pass
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     (span,) = (item.payload for item in items)
 
     # input_tokens should be total: 19 + 2846 = test_stream_messages_input_tokens_include_cache_read_streaming
@@ -5361,7 +5361,7 @@ def test_input_tokens_include_cache_read_streaming(
 
 
 def test_stream_messages_input_tokens_include_cache_read_streaming(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     get_model_response,
     server_side_event_chunks,
@@ -5400,7 +5400,7 @@ def test_stream_messages_input_tokens_include_cache_read_streaming(
         )
     )
 
-    sentry_init(
+    mytracelight_init(
         integrations=[AnthropicIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -5419,7 +5419,7 @@ def test_stream_messages_input_tokens_include_cache_read_streaming(
         for event in stream:
             pass
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     (span,) = (item.payload for item in items)
 
     # input_tokens should be total: 19 + 2846 = 2865
@@ -5430,7 +5430,7 @@ def test_stream_messages_input_tokens_include_cache_read_streaming(
 
 
 def test_input_tokens_unchanged_without_caching(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
     """
@@ -5439,7 +5439,7 @@ def test_input_tokens_unchanged_without_caching(
     Real Anthropic response (from E2E test, simple call without caching):
         Usage(input_tokens=20, output_tokens=12)
     """
-    sentry_init(
+    mytracelight_init(
         integrations=[AnthropicIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -5468,7 +5468,7 @@ def test_input_tokens_unchanged_without_caching(
         model="claude-sonnet-4-20250514",
     )
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     (span,) = (item.payload for item in items)
 
     assert span["attributes"][SPANDATA.GEN_AI_USAGE_INPUT_TOKENS] == 20
@@ -5476,7 +5476,7 @@ def test_input_tokens_unchanged_without_caching(
 
 
 def test_cache_tokens_streaming(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     get_model_response,
     server_side_event_chunks,
@@ -5512,7 +5512,7 @@ def test_cache_tokens_streaming(
         )
     )
 
-    sentry_init(
+    mytracelight_init(
         integrations=[AnthropicIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -5532,7 +5532,7 @@ def test_cache_tokens_streaming(
         ):
             pass
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     (span,) = (item.payload for item in items)
     # input_tokens normalized: 100 + 80 (cache_read) + 20 (cache_write) = 200
     assert span["attributes"][SPANDATA.GEN_AI_USAGE_INPUT_TOKENS] == 200
@@ -5543,7 +5543,7 @@ def test_cache_tokens_streaming(
 
 
 def test_stream_messages_cache_tokens(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     get_model_response,
     server_side_event_chunks,
@@ -5579,7 +5579,7 @@ def test_stream_messages_cache_tokens(
         )
     )
 
-    sentry_init(
+    mytracelight_init(
         integrations=[AnthropicIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -5598,7 +5598,7 @@ def test_stream_messages_cache_tokens(
         for event in stream:
             pass
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     (span,) = (item.payload for item in items)
     # input_tokens normalized: 100 + 80 (cache_read) + 20 (cache_write) = 200
     assert span["attributes"][SPANDATA.GEN_AI_USAGE_INPUT_TOKENS] == 200
@@ -5613,7 +5613,7 @@ def test_stream_messages_cache_tokens(
     reason="usage.output_tokens_details added in https://github.com/anthropics/anthropic-sdk-python/commit/f18b01414b21b49943a6ba2cdaa30ff7dd6a3025.",
 )
 def test_reasoning_tokens_streaming(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     get_model_response,
     server_side_event_chunks,
@@ -5647,7 +5647,7 @@ def test_reasoning_tokens_streaming(
         )
     )
 
-    sentry_init(
+    mytracelight_init(
         integrations=[AnthropicIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -5667,7 +5667,7 @@ def test_reasoning_tokens_streaming(
         ):
             pass
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     (span,) = (item.payload for item in items)
     # Reasoning tokens are part of output_tokens, so totals are unchanged.
     assert span["attributes"][SPANDATA.GEN_AI_USAGE_OUTPUT_TOKENS] == 50
@@ -5680,7 +5680,7 @@ def test_reasoning_tokens_streaming(
     reason="usage.output_tokens_details added in https://github.com/anthropics/anthropic-sdk-python/commit/f18b01414b21b49943a6ba2cdaa30ff7dd6a3025.",
 )
 def test_stream_messages_reasoning_tokens(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     get_model_response,
     server_side_event_chunks,
@@ -5714,7 +5714,7 @@ def test_stream_messages_reasoning_tokens(
         )
     )
 
-    sentry_init(
+    mytracelight_init(
         integrations=[AnthropicIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -5733,7 +5733,7 @@ def test_stream_messages_reasoning_tokens(
         for event in stream:
             pass
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     (span,) = (item.payload for item in items)
     # Reasoning tokens are part of output_tokens, so totals are unchanged.
     assert span["attributes"][SPANDATA.GEN_AI_USAGE_OUTPUT_TOKENS] == 50

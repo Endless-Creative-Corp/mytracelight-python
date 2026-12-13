@@ -1,15 +1,15 @@
-import sentry_sdk
+import mytracelight_sdk
 
 
-def test_full_stack_frames_default(sentry_init, capture_events):
-    sentry_init()
+def test_full_stack_frames_default(mytracelight_init, capture_events):
+    mytracelight_init()
     events = capture_events()
 
     def foo():
         try:
             bar()
         except Exception as e:
-            sentry_sdk.capture_exception(e)
+            mytracelight_sdk.capture_exception(e)
 
     def bar():
         raise Exception("This is a test exception")
@@ -24,8 +24,8 @@ def test_full_stack_frames_default(sentry_init, capture_events):
     assert frames[-2]["function"] == "foo"
 
 
-def test_full_stack_frames_enabled(sentry_init, capture_events):
-    sentry_init(
+def test_full_stack_frames_enabled(mytracelight_init, capture_events):
+    mytracelight_init(
         add_full_stack=True,
     )
     events = capture_events()
@@ -34,7 +34,7 @@ def test_full_stack_frames_enabled(sentry_init, capture_events):
         try:
             bar()
         except Exception as e:
-            sentry_sdk.capture_exception(e)
+            mytracelight_sdk.capture_exception(e)
 
     def bar():
         raise Exception("This is a test exception")
@@ -51,8 +51,8 @@ def test_full_stack_frames_enabled(sentry_init, capture_events):
     assert frames[-4]["function"] == "test_full_stack_frames_enabled"
 
 
-def test_full_stack_frames_enabled_truncated(sentry_init, capture_events):
-    sentry_init(
+def test_full_stack_frames_enabled_truncated(mytracelight_init, capture_events):
+    mytracelight_init(
         add_full_stack=True,
         max_stack_frames=3,
     )
@@ -62,7 +62,7 @@ def test_full_stack_frames_enabled_truncated(sentry_init, capture_events):
         try:
             bar()
         except Exception as e:
-            sentry_sdk.capture_exception(e)
+            mytracelight_sdk.capture_exception(e)
 
     def bar():
         raise Exception("This is a test exception")
@@ -78,8 +78,8 @@ def test_full_stack_frames_enabled_truncated(sentry_init, capture_events):
     assert frames[-3]["function"] == "foo"
 
 
-def test_full_stack_frames_default_no_truncation_happening(sentry_init, capture_events):
-    sentry_init(
+def test_full_stack_frames_default_no_truncation_happening(mytracelight_init, capture_events):
+    mytracelight_init(
         max_stack_frames=1,  # this is ignored if add_full_stack=False (which is the default)
     )
     events = capture_events()
@@ -88,7 +88,7 @@ def test_full_stack_frames_default_no_truncation_happening(sentry_init, capture_
         try:
             bar()
         except Exception as e:
-            sentry_sdk.capture_exception(e)
+            mytracelight_sdk.capture_exception(e)
 
     def bar():
         raise Exception("This is a test exception")

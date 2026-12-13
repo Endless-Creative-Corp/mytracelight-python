@@ -2,7 +2,7 @@ from unittest import mock
 
 import pytest
 
-import sentry_sdk
+import mytracelight_sdk
 
 # Boundary cases for the sampling decision `sample_rand < sample_rate`:
 # equality (strict <), below, above, and the degenerate rates 0.0 (never
@@ -19,27 +19,27 @@ SAMPLE_RAND_RATE_CASES = [
 
 
 @pytest.mark.parametrize("sample_rand,sample_rate", SAMPLE_RAND_RATE_CASES)
-def test_deterministic_sampled(sentry_init, capture_items, sample_rate, sample_rand):
+def test_deterministic_sampled(mytracelight_init, capture_items, sample_rate, sample_rand):
     """
     Test that sample_rand is generated on new traces, that it is used to
     make the sampling decision, and that it is included in the segment's
     baggage.
     """
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=sample_rate,
     )
     items = capture_items("span")
 
     with mock.patch(
-        "sentry_sdk.tracing_utils.Random.randrange",
+        "mytracelight_sdk.tracing_utils.Random.randrange",
         return_value=int(sample_rand * 1000000),
     ):
-        with sentry_sdk.start_span(name="span") as span:
+        with mytracelight_sdk.start_span(name="span") as span:
             assert (
-                span._get_baggage().sentry_items["sample_rand"] == f"{sample_rand:.6f}"
+                span._get_baggage().mytracelight_items["sample_rand"] == f"{sample_rand:.6f}"
             )
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     # Span captured if sample_rand < sample_rate, indicating that
     # sample_rand is used to make the sampling decision.
@@ -48,27 +48,27 @@ def test_deterministic_sampled(sentry_init, capture_items, sample_rate, sample_r
 
 @pytest.mark.parametrize("sample_rand,sample_rate", SAMPLE_RAND_RATE_CASES)
 def test_segment_uses_incoming_sample_rand(
-    sentry_init, capture_items, sample_rate, sample_rand
+    mytracelight_init, capture_items, sample_rate, sample_rand
 ):
     """
     Test that the segment uses the sample_rand value from the incoming baggage.
     """
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=sample_rate,
     )
     items = capture_items("span")
 
-    sentry_sdk.continue_trace(
+    mytracelight_sdk.continue_trace(
         {
             "sentry-trace": "0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331",
             "baggage": f"sentry-sample_rand={sample_rand:.6f}",
         }
     )
 
-    with sentry_sdk.start_span(name="span") as span:
-        assert span._get_baggage().sentry_items["sample_rand"] == f"{sample_rand:.6f}"
+    with mytracelight_sdk.start_span(name="span") as span:
+        assert span._get_baggage().mytracelight_items["sample_rand"] == f"{sample_rand:.6f}"
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     # Span captured if sample_rand < sample_rate, indicating that
     # sample_rand is used to make the sampling decision.

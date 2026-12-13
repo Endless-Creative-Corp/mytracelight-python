@@ -7,8 +7,8 @@ import pytest
 from statsig import statsig
 from statsig.statsig_user import StatsigUser
 
-import sentry_sdk
-from sentry_sdk.integrations.statsig import StatsigIntegration
+import mytracelight_sdk
+from mytracelight_sdk.integrations.statsig import StatsigIntegration
 
 
 @contextmanager
@@ -25,11 +25,11 @@ def mock_statsig(gate_dict):
     statsig.check_gate = old_check_gate
 
 
-def test_check_gate(sentry_init, capture_events, uninstall_integration):
+def test_check_gate(mytracelight_init, capture_events, uninstall_integration):
     uninstall_integration(StatsigIntegration.identifier)
 
     with mock_statsig({"hello": True, "world": False}):
-        sentry_init(integrations=[StatsigIntegration()])
+        mytracelight_init(integrations=[StatsigIntegration()])
         events = capture_events()
         user = StatsigUser(user_id="user-id")
 
@@ -37,7 +37,7 @@ def test_check_gate(sentry_init, capture_events, uninstall_integration):
         statsig.check_gate(user, "world")
         statsig.check_gate(user, "other")  # unknown gates default to False.
 
-        sentry_sdk.capture_exception(Exception("something wrong!"))
+        mytracelight_sdk.capture_exception(Exception("something wrong!"))
 
         assert len(events) == 1
         assert events[0]["contexts"]["flags"] == {
@@ -49,11 +49,11 @@ def test_check_gate(sentry_init, capture_events, uninstall_integration):
         }
 
 
-def test_check_gate_threaded(sentry_init, capture_events, uninstall_integration):
+def test_check_gate_threaded(mytracelight_init, capture_events, uninstall_integration):
     uninstall_integration(StatsigIntegration.identifier)
 
     with mock_statsig({"hello": True, "world": False}):
-        sentry_init(integrations=[StatsigIntegration()])
+        mytracelight_init(integrations=[StatsigIntegration()])
         events = capture_events()
         user = StatsigUser(user_id="user-id")
 
@@ -63,18 +63,18 @@ def test_check_gate_threaded(sentry_init, capture_events, uninstall_integration)
         def task(flag_key):
             # Creates a new isolation scope for the thread.
             # This means the evaluations in each task are captured separately.
-            with sentry_sdk.isolation_scope():
+            with mytracelight_sdk.isolation_scope():
                 statsig.check_gate(user, flag_key)
                 # use a tag to identify to identify events later on
-                sentry_sdk.set_tag("task_id", flag_key)
-                sentry_sdk.capture_exception(Exception("something wrong!"))
+                mytracelight_sdk.set_tag("task_id", flag_key)
+                mytracelight_sdk.capture_exception(Exception("something wrong!"))
 
         with cf.ThreadPoolExecutor(max_workers=2) as pool:
             pool.map(task, ["world", "other"])
 
         # Capture error in original scope
-        sentry_sdk.set_tag("task_id", "0")
-        sentry_sdk.capture_exception(Exception("something wrong!"))
+        mytracelight_sdk.set_tag("task_id", "0")
+        mytracelight_sdk.capture_exception(Exception("something wrong!"))
 
         assert len(events) == 3
         events.sort(key=lambda e: e["tags"]["task_id"])
@@ -98,12 +98,12 @@ def test_check_gate_threaded(sentry_init, capture_events, uninstall_integration)
         }
 
 
-def test_check_gate_asyncio(sentry_init, capture_events, uninstall_integration):
+def test_check_gate_asyncio(mytracelight_init, capture_events, uninstall_integration):
     asyncio = pytest.importorskip("asyncio")
     uninstall_integration(StatsigIntegration.identifier)
 
     with mock_statsig({"hello": True, "world": False}):
-        sentry_init(integrations=[StatsigIntegration()])
+        mytracelight_init(integrations=[StatsigIntegration()])
         events = capture_events()
         user = StatsigUser(user_id="user-id")
 
@@ -111,11 +111,11 @@ def test_check_gate_asyncio(sentry_init, capture_events, uninstall_integration):
         statsig.check_gate(user, "hello")
 
         async def task(flag_key):
-            with sentry_sdk.isolation_scope():
+            with mytracelight_sdk.isolation_scope():
                 statsig.check_gate(user, flag_key)
                 # use a tag to identify to identify events later on
-                sentry_sdk.set_tag("task_id", flag_key)
-                sentry_sdk.capture_exception(Exception("something wrong!"))
+                mytracelight_sdk.set_tag("task_id", flag_key)
+                mytracelight_sdk.capture_exception(Exception("something wrong!"))
 
         async def runner():
             return asyncio.gather(task("world"), task("other"))
@@ -123,8 +123,8 @@ def test_check_gate_asyncio(sentry_init, capture_events, uninstall_integration):
         asyncio.run(runner())
 
         # Capture error in original scope
-        sentry_sdk.set_tag("task_id", "0")
-        sentry_sdk.capture_exception(Exception("something wrong!"))
+        mytracelight_sdk.set_tag("task_id", "0")
+        mytracelight_sdk.capture_exception(Exception("something wrong!"))
 
         assert len(events) == 3
         events.sort(key=lambda e: e["tags"]["task_id"])
@@ -148,7 +148,7 @@ def test_check_gate_asyncio(sentry_init, capture_events, uninstall_integration):
         }
 
 
-def test_wraps_original(sentry_init, uninstall_integration):
+def test_wraps_original(mytracelight_init, uninstall_integration):
     uninstall_integration(StatsigIntegration.identifier)
     flag_value = random() < 0.5
 
@@ -156,7 +156,7 @@ def test_wraps_original(sentry_init, uninstall_integration):
         {"test-flag": flag_value}
     ):  # patches check_gate with a Mock object.
         mock_check_gate = statsig.check_gate
-        sentry_init(integrations=[StatsigIntegration()])  # wraps check_gate.
+        mytracelight_init(integrations=[StatsigIntegration()])  # wraps check_gate.
         user = StatsigUser(user_id="user-id")
 
         res = statsig.check_gate(user, "test-flag", "extra-arg", kwarg=1)  # type: ignore[arg-type]
@@ -168,10 +168,10 @@ def test_wraps_original(sentry_init, uninstall_integration):
         )
 
 
-def test_wrapper_attributes(sentry_init, uninstall_integration):
+def test_wrapper_attributes(mytracelight_init, uninstall_integration):
     uninstall_integration(StatsigIntegration.identifier)
     original_check_gate = statsig.check_gate
-    sentry_init(integrations=[StatsigIntegration()])
+    mytracelight_init(integrations=[StatsigIntegration()])
 
     # Methods have not lost their qualified names after decoration.
     assert statsig.check_gate.__name__ == "check_gate"
@@ -182,25 +182,25 @@ def test_wrapper_attributes(sentry_init, uninstall_integration):
 
 
 def test_statsig_span_integration(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     uninstall_integration,
 ):
     uninstall_integration(StatsigIntegration.identifier)
 
     with mock_statsig({"hello": True}):
-        sentry_init(
+        mytracelight_init(
             traces_sample_rate=1.0,
             integrations=[StatsigIntegration()],
         )
         user = StatsigUser(user_id="user-id")
 
         items = capture_items("span")
-        with sentry_sdk.start_span(name="hi"):
+        with mytracelight_sdk.start_span(name="hi"):
             statsig.check_gate(user, "hello")
             statsig.check_gate(user, "world")
 
-        sentry_sdk.flush()
+        mytracelight_sdk.flush()
 
         assert len(items) == 1
         span = items[0].payload

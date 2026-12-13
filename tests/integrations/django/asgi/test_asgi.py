@@ -9,11 +9,11 @@ import django
 import pytest
 from channels.testing import HttpCommunicator
 
-import sentry_sdk
-from sentry_sdk import capture_message
-from sentry_sdk.consts import OP, SPANDATA
-from sentry_sdk.integrations.django import DjangoIntegration
-from sentry_sdk.integrations.django.asgi import _asgi_middleware_mixin_factory
+import mytracelight_sdk
+from mytracelight_sdk import capture_message
+from mytracelight_sdk.consts import OP, SPANDATA
+from mytracelight_sdk.integrations.django import DjangoIntegration
+from mytracelight_sdk.integrations.django.asgi import _asgi_middleware_mixin_factory
 from tests.integrations.django.myapp.asgi import channels_application
 from tests.integrations.django.utils import pytest_mark_django_db_decorator
 from tests.integrations.utils import DATA_COLLECTION_USER_INFO_CASES
@@ -33,7 +33,7 @@ if django.VERSION >= (3, 0):
 
 @pytest.fixture
 def make_asgi_application():
-    """Build a fresh ASGI application. Call AFTER sentry_init so middleware
+    """Build a fresh ASGI application. Call AFTER mytracelight_init so middleware
     instrumentation is installed before Django builds the middleware chain."""
     from django.core.asgi import get_asgi_application
 
@@ -46,11 +46,11 @@ def make_asgi_application():
     django.VERSION < (3, 0), reason="Django ASGI support shipped in 3.0"
 )
 async def test_basic(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     application,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[DjangoIntegration()],
     )
 
@@ -105,11 +105,11 @@ async def test_basic(
     django.VERSION < (3, 1), reason="async views have been introduced in Django 3.1"
 )
 async def test_async_views(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     application,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[DjangoIntegration()],
     )
 
@@ -137,11 +137,11 @@ async def test_async_views(
     django.VERSION < (3, 1), reason="async views have been introduced in Django 3.1"
 )
 async def test_http_route(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     application,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[DjangoIntegration()],
         traces_sample_rate=1.0,
     )
@@ -152,7 +152,7 @@ async def test_http_route(
     await comm.get_response()
     await comm.wait()
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     (segment,) = (item.payload for item in items if item.payload.get("is_segment"))
     assert segment["attributes"][SPANDATA.HTTP_ROUTE] == "/async_message"
 
@@ -162,12 +162,12 @@ async def test_http_route(
     django.VERSION < (3, 1), reason="async views have been introduced in Django 3.1"
 )
 async def test_async_views_concurrent_execution(
-    sentry_init, settings, make_asgi_application
+    mytracelight_init, settings, make_asgi_application
 ):
     import time
 
     settings.MIDDLEWARE = []
-    sentry_init(
+    mytracelight_init(
         integrations=[DjangoIntegration()],
     )
 
@@ -199,14 +199,14 @@ async def test_async_views_concurrent_execution(
     django.VERSION < (3, 1), reason="async views have been introduced in Django 3.1"
 )
 async def test_async_middleware_that_is_function_concurrent_execution(
-    sentry_init, settings, make_asgi_application
+    mytracelight_init, settings, make_asgi_application
 ):
     import time
 
     settings.MIDDLEWARE = [
         "tests.integrations.django.myapp.middleware.simple_middleware"
     ]
-    sentry_init(
+    mytracelight_init(
         integrations=[DjangoIntegration()],
     )
 
@@ -238,7 +238,7 @@ async def test_async_middleware_that_is_function_concurrent_execution(
     django.VERSION < (3, 1), reason="async views have been introduced in Django 3.1"
 )
 async def test_async_middleware_spans(
-    sentry_init,
+    mytracelight_init,
     render_span_tree,
     capture_items,
     settings,
@@ -250,7 +250,7 @@ async def test_async_middleware_spans(
         "django.middleware.csrf.CsrfViewMiddleware",
         "tests.integrations.django.myapp.settings.TestMiddleware",
     ]
-    sentry_init(
+    mytracelight_init(
         integrations=[DjangoIntegration(middleware_spans=True)],
         traces_sample_rate=1.0,
         data_collection={"database_query_data": True},
@@ -266,7 +266,7 @@ async def test_async_middleware_spans(
 
     assert response["status"] == 200
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
 
     # Filter out signal-receiver spans — their ordering depends on Django
@@ -291,10 +291,10 @@ async def test_async_middleware_spans(
     django.VERSION < (3, 1), reason="async views have been introduced in Django 3.1"
 )
 async def test_has_trace_if_performance_enabled(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[DjangoIntegration()],
         traces_sample_rate=1.0,
     )
@@ -312,7 +312,7 @@ async def test_has_trace_if_performance_enabled(
         error_event,
     ) = (item.payload for item in items if item.type == "event")
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items if item.type == "span"]
     assert spans[6]["is_segment"] is True
 
@@ -328,10 +328,10 @@ async def test_has_trace_if_performance_enabled(
     django.VERSION < (3, 1), reason="async views have been introduced in Django 3.1"
 )
 async def test_has_trace_if_performance_disabled(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[DjangoIntegration()],
     )
 
@@ -364,22 +364,22 @@ async def test_has_trace_if_performance_disabled(
     django.VERSION < (3, 1), reason="async views have been introduced in Django 3.1"
 )
 async def test_trace_from_headers_if_performance_enabled(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[DjangoIntegration()],
         traces_sample_rate=1.0,
     )
 
     trace_id = "582b43a4192642f0b136d5159a501701"
-    sentry_trace_header = "{}-{}-{}".format(trace_id, "6e8f22c393e68f19", 1)
+    mytracelight_trace_header = "{}-{}-{}".format(trace_id, "6e8f22c393e68f19", 1)
 
     comm = HttpCommunicator(
         asgi_application,
         "GET",
         "/view-exc-with-msg",
-        headers=[(b"sentry-trace", sentry_trace_header.encode())],
+        headers=[(b"sentry-trace", mytracelight_trace_header.encode())],
     )
 
     items = capture_items("event", "span")
@@ -397,7 +397,7 @@ async def test_trace_from_headers_if_performance_enabled(
     assert msg_event["contexts"]["trace"]["trace_id"] == trace_id
     assert error_event["contexts"]["trace"]["trace_id"] == trace_id
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items if item.type == "span"]
     assert spans[6]["is_segment"] is True
     assert spans[6]["trace_id"] == trace_id
@@ -408,21 +408,21 @@ async def test_trace_from_headers_if_performance_enabled(
     django.VERSION < (3, 1), reason="async views have been introduced in Django 3.1"
 )
 async def test_trace_from_headers_if_performance_disabled(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[DjangoIntegration()],
     )
 
     trace_id = "582b43a4192642f0b136d5159a501701"
-    sentry_trace_header = "{}-{}-{}".format(trace_id, "6e8f22c393e68f19", 1)
+    mytracelight_trace_header = "{}-{}-{}".format(trace_id, "6e8f22c393e68f19", 1)
 
     comm = HttpCommunicator(
         asgi_application,
         "GET",
         "/view-exc-with-msg",
-        headers=[(b"sentry-trace", sentry_trace_header.encode())],
+        headers=[(b"sentry-trace", mytracelight_trace_header.encode())],
     )
 
     items = capture_items("event")
@@ -494,7 +494,7 @@ BODY_FORM_CONTENT_LENGTH = str(len(BODY_FORM)).encode("utf-8")
     django.VERSION < (3, 1), reason="async views have been introduced in Django 3.1"
 )
 async def test_asgi_request_body(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     application,
     method,
@@ -503,7 +503,7 @@ async def test_asgi_request_body(
     body,
     expected_data,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[DjangoIntegration()],
     )
 
@@ -523,7 +523,7 @@ async def test_asgi_request_body(
     assert response["status"] == 200
     assert response["body"] == body
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     (event,) = [item.payload for item in items]
 
@@ -558,9 +558,9 @@ async def test_asgi_request_body(
     django.VERSION < (3, 1), reason="async views have been introduced in Django 3.1"
 )
 async def test_asgi_request_body_data_collection(
-    sentry_init, capture_events, application, data_collection, expect_body
+    mytracelight_init, capture_events, application, data_collection, expect_body
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[DjangoIntegration()],
         data_collection=data_collection,
     )
@@ -593,9 +593,9 @@ async def test_asgi_request_body_data_collection(
     django.VERSION < (3, 1), reason="async views have been introduced in Django 3.1"
 )
 async def test_asgi_request_body_dropped_with_form_and_files_data_collection(
-    sentry_init, capture_events, application
+    mytracelight_init, capture_events, application
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[DjangoIntegration()],
         max_request_body_size="always",
         data_collection={"http_bodies": []},
@@ -629,13 +629,13 @@ async def test_asgi_request_body_dropped_with_form_and_files_data_collection(
     django.VERSION < (3, 1), reason="async views have been introduced in Django 3.1"
 )
 async def test_asgi_oversized_request_body_not_annotated_data_collection(
-    sentry_init, capture_events, application
+    mytracelight_init, capture_events, application
 ):
     """
     The gating happens before the size check, so an oversized body is dropped
     outright instead of being reported as removed because of the size limit.
     """
-    sentry_init(
+    mytracelight_init(
         integrations=[DjangoIntegration()],
         max_request_body_size="small",
         data_collection={"http_bodies": []},
@@ -671,11 +671,11 @@ async def test_asgi_oversized_request_body_not_annotated_data_collection(
     django.VERSION < (3, 0), reason="Django ASGI support shipped in 3.0"
 )
 async def test_asgi_mixin_iscoroutinefunction_before_3_12():
-    sentry_asgi_mixin = _asgi_middleware_mixin_factory(lambda: None)
+    mytracelight_asgi_mixin = _asgi_middleware_mixin_factory(lambda: None)
 
     async def get_response(): ...
 
-    instance = sentry_asgi_mixin(get_response)
+    instance = mytracelight_asgi_mixin(get_response)
     assert asyncio.iscoroutinefunction(instance)
 
 
@@ -686,11 +686,11 @@ async def test_asgi_mixin_iscoroutinefunction_before_3_12():
     ),
 )
 def test_asgi_mixin_iscoroutinefunction_when_not_async_before_3_12():
-    sentry_asgi_mixin = _asgi_middleware_mixin_factory(lambda: None)
+    mytracelight_asgi_mixin = _asgi_middleware_mixin_factory(lambda: None)
 
     def get_response(): ...
 
-    instance = sentry_asgi_mixin(get_response)
+    instance = mytracelight_asgi_mixin(get_response)
     assert not asyncio.iscoroutinefunction(instance)
 
 
@@ -702,11 +702,11 @@ def test_asgi_mixin_iscoroutinefunction_when_not_async_before_3_12():
     ),
 )
 async def test_asgi_mixin_iscoroutinefunction_after_3_12():
-    sentry_asgi_mixin = _asgi_middleware_mixin_factory(lambda: None)
+    mytracelight_asgi_mixin = _asgi_middleware_mixin_factory(lambda: None)
 
     async def get_response(): ...
 
-    instance = sentry_asgi_mixin(get_response)
+    instance = mytracelight_asgi_mixin(get_response)
     assert inspect.iscoroutinefunction(instance)
 
 
@@ -717,11 +717,11 @@ async def test_asgi_mixin_iscoroutinefunction_after_3_12():
     ),
 )
 def test_asgi_mixin_iscoroutinefunction_when_not_async_after_3_12():
-    sentry_asgi_mixin = _asgi_middleware_mixin_factory(lambda: None)
+    mytracelight_asgi_mixin = _asgi_middleware_mixin_factory(lambda: None)
 
     def get_response(): ...
 
-    instance = sentry_asgi_mixin(get_response)
+    instance = mytracelight_asgi_mixin(get_response)
     assert not inspect.iscoroutinefunction(instance)
 
 
@@ -731,11 +731,11 @@ def test_asgi_mixin_iscoroutinefunction_when_not_async_after_3_12():
     django.VERSION < (3, 1), reason="async views have been introduced in Django 3.1"
 )
 async def test_async_view(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     application,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[DjangoIntegration()],
         traces_sample_rate=1.0,
     )
@@ -746,7 +746,7 @@ async def test_async_view(
     await comm.get_response()
     await comm.wait()
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     assert spans[5]["name"] == "/simple_async_view"
 
@@ -757,14 +757,14 @@ async def test_async_view(
     django.VERSION < (3, 0), reason="Django ASGI support shipped in 3.0"
 )
 async def test_transaction_http_method_default(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     application,
 ):
     """
     By default OPTIONS and HEAD requests do not create a transaction.
     """
-    sentry_init(
+    mytracelight_init(
         integrations=[DjangoIntegration()],
         traces_sample_rate=1.0,
     )
@@ -782,7 +782,7 @@ async def test_transaction_http_method_default(
     await comm.get_response()
     await comm.wait()
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     assert spans[5]["attributes"]["http.request.method"] == "GET"
 
@@ -793,11 +793,11 @@ async def test_transaction_http_method_default(
     django.VERSION < (3, 0), reason="Django ASGI support shipped in 3.0"
 )
 async def test_transaction_http_method_custom(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     application,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[
             DjangoIntegration(
                 http_methods_to_capture=(
@@ -822,7 +822,7 @@ async def test_transaction_http_method_custom(
     await comm.get_response()
     await comm.wait()
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
 
     assert spans[5]["attributes"][SPANDATA.HTTP_REQUEST_METHOD] == "OPTIONS"
@@ -835,10 +835,10 @@ async def test_transaction_http_method_custom(
     reason="async views/middleware introduced in Django 3.1",
 )
 async def test_async_middleware_process_view_is_awaited(
-    sentry_init, settings, make_asgi_application
+    mytracelight_init, settings, make_asgi_application
 ):
     """Regression test for async ``process_view`` being coerced to sync."""
-    sentry_init(integrations=[DjangoIntegration()])
+    mytracelight_init(integrations=[DjangoIntegration()])
 
     settings.MIDDLEWARE = [
         "tests.integrations.django.myapp.middleware.AsyncProcessViewMiddleware"
@@ -858,10 +858,10 @@ async def test_async_middleware_process_view_is_awaited(
     reason="async views/middleware introduced in Django 3.1",
 )
 async def test_async_middleware_process_exception_is_awaited(
-    sentry_init, settings, make_asgi_application
+    mytracelight_init, settings, make_asgi_application
 ):
     """Regression test for async ``process_exception`` being coerced to sync."""
-    sentry_init(integrations=[DjangoIntegration()])
+    mytracelight_init(integrations=[DjangoIntegration()])
 
     settings.MIDDLEWARE = [
         "tests.integrations.django.myapp.middleware.AsyncProcessExceptionMiddleware"
@@ -887,9 +887,9 @@ async def test_async_middleware_process_exception_is_awaited(
 )
 @pytest_mark_django_db_decorator()
 async def test_user_identity_error_event_data_collection(
-    sentry_init, capture_events, application, data_collection, expect_user
+    mytracelight_init, capture_events, application, data_collection, expect_user
 ):
-    sentry_init(integrations=[DjangoIntegration()], data_collection=data_collection)
+    mytracelight_init(integrations=[DjangoIntegration()], data_collection=data_collection)
     events = capture_events()
 
     comm = HttpCommunicator(application, "GET", "/mylogin-with-exception")
@@ -921,9 +921,9 @@ async def test_user_identity_error_event_data_collection(
     ),
 )
 async def test_failed_request_status_codes(
-    sentry_init, capture_events, application, integration_kwargs, expected_type
+    mytracelight_init, capture_events, application, integration_kwargs, expected_type
 ):
-    sentry_init(integrations=[DjangoIntegration(**integration_kwargs)])
+    mytracelight_init(integrations=[DjangoIntegration(**integration_kwargs)])
     events = capture_events()
 
     comm = HttpCommunicator(application, "GET", "/permission-denied-exc")

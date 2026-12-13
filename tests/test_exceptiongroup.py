@@ -2,7 +2,7 @@ import sys
 
 import pytest
 
-from sentry_sdk.utils import event_from_exception
+from mytracelight_sdk.utils import event_from_exception
 
 try:
     # Python 3.11
@@ -18,8 +18,8 @@ minimum_python_311 = pytest.mark.skipif(
 
 
 @minimum_python_311
-def test_exceptiongroup(sentry_init):
-    sentry_init()
+def test_exceptiongroup(mytracelight_init):
+    mytracelight_init()
     exception_group = None
 
     try:
@@ -141,8 +141,8 @@ def test_exceptiongroup(sentry_init):
 
 
 @minimum_python_311
-def test_exceptiongroup_simple(sentry_init):
-    sentry_init()
+def test_exceptiongroup_simple(mytracelight_init):
+    mytracelight_init()
     exception_group = None
 
     try:
@@ -295,8 +295,8 @@ def test_simple_exception():
 
 
 @minimum_python_311
-def test_exception_group_chained_with_context(sentry_init):
-    sentry_init()
+def test_exception_group_chained_with_context(mytracelight_init):
+    mytracelight_init()
     try:
         try:
             raise ExceptionGroup(
@@ -375,7 +375,7 @@ def test_exception_group_chained_with_context(sentry_init):
 
 
 @minimum_python_311
-def test_exceptiongroup_starlette_collapse(sentry_init):
+def test_exceptiongroup_starlette_collapse(mytracelight_init):
     """
     Simulates the Starlette collapse_excgroups() pattern where a single-exception
     ExceptionGroup is caught and the inner exception is unwrapped and re-raised.
@@ -395,7 +395,7 @@ def test_exceptiongroup_starlette_collapse(sentry_init):
     Without cycle detection in exceptions_from_error(), this causes infinite
     recursion and a silent RecursionError that drops the event.
     """
-    sentry_init()
+    mytracelight_init()
     exception_group = None
 
     try:

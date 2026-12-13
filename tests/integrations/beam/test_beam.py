@@ -8,7 +8,7 @@ from apache_beam.typehints.decorators import getcallargs_forhints
 from apache_beam.typehints.trivial_inference import instance_to_type
 from apache_beam.utils.windowed_value import WindowedValue
 
-from sentry_sdk.integrations.beam import (
+from mytracelight_sdk.integrations.beam import (
     BeamIntegration,
     _wrap_inspect_call,
     _wrap_task_call,
@@ -169,9 +169,9 @@ class _OutputHandler(OutputHandler):
 
 
 @pytest.fixture
-def init_beam(sentry_init):
+def init_beam(mytracelight_init):
     def inner(fn):
-        sentry_init(default_integrations=False, integrations=[BeamIntegration()])
+        mytracelight_init(default_integrations=False, integrations=[BeamIntegration()])
         # Little hack to avoid having to run the whole pipeline.
         pardo = ParDo(fn)
         signature = pardo._signature

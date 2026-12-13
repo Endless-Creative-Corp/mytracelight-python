@@ -1,6 +1,6 @@
 import pytest
 
-from sentry_sdk.ai.utils import (
+from mytracelight_sdk.ai.utils import (
     get_modality_from_mime_type,
     parse_data_uri,
     transform_anthropic_content_part,

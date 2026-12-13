@@ -3,10 +3,10 @@ from unittest import mock
 import pytest
 import rediscluster
 
-import sentry_sdk
-from sentry_sdk import capture_message
-from sentry_sdk.consts import OP, SPANDATA
-from sentry_sdk.integrations.redis import RedisIntegration
+import mytracelight_sdk
+from mytracelight_sdk import capture_message
+from mytracelight_sdk.consts import OP, SPANDATA
+from mytracelight_sdk.integrations.redis import RedisIntegration
 
 MOCK_CONNECTION_POOL = mock.MagicMock()
 MOCK_CONNECTION_POOL.connection_kwargs = {
@@ -26,8 +26,8 @@ def monkeypatch_rediscluster_classes(reset_integrations):
     rediscluster.RedisCluster.execute_command = lambda *_, **__: None
 
 
-def test_rediscluster_breadcrumb(sentry_init, capture_events):
-    sentry_init(integrations=[RedisIntegration()])
+def test_rediscluster_breadcrumb(mytracelight_init, capture_events):
+    mytracelight_init(integrations=[RedisIntegration()])
     events = capture_events()
 
     rc = rediscluster.RedisCluster(connection_pool=MOCK_CONNECTION_POOL)
@@ -58,8 +58,8 @@ def test_rediscluster_breadcrumb(sentry_init, capture_events):
         ({"database_query_data": True}, "SET 'bar' 1"),
     ],
 )
-def test_rediscluster_basic(sentry_init, capture_items, data_collection, description):
-    sentry_init(
+def test_rediscluster_basic(mytracelight_init, capture_items, data_collection, description):
+    mytracelight_init(
         integrations=[RedisIntegration()],
         traces_sample_rate=1.0,
         data_collection=data_collection,
@@ -67,9 +67,9 @@ def test_rediscluster_basic(sentry_init, capture_items, data_collection, descrip
     items = capture_items("span")
 
     rc = rediscluster.RedisCluster(connection_pool=MOCK_CONNECTION_POOL)
-    with sentry_sdk.start_span(name="custom parent"):
+    with mytracelight_sdk.start_span(name="custom parent"):
         rc.set("bar", 1)
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     span, parent_span = [item.payload for item in items]
     assert parent_span["name"] == "custom parent"
@@ -86,21 +86,21 @@ def test_rediscluster_basic(sentry_init, capture_items, data_collection, descrip
     assert attrs["db.redis.key"] == "bar"
 
 
-def test_rediscluster_pipeline(sentry_init, capture_items):
-    sentry_init(
+def test_rediscluster_pipeline(mytracelight_init, capture_items):
+    mytracelight_init(
         integrations=[RedisIntegration()],
         traces_sample_rate=1.0,
     )
     items = capture_items("span")
 
     rc = rediscluster.RedisCluster(connection_pool=MOCK_CONNECTION_POOL)
-    with sentry_sdk.start_span(name="custom parent"):
+    with mytracelight_sdk.start_span(name="custom parent"):
         pipeline = rc.pipeline()
         pipeline.get("foo")
         pipeline.set("bar", 1)
         pipeline.set("baz", 2)
         pipeline.execute()
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     span, parent_span = [item.payload for item in items]
     assert parent_span["name"] == "custom parent"

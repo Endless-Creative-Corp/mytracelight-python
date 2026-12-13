@@ -5,8 +5,8 @@ from unittest import mock
 
 import pytest
 
-import sentry_sdk
-from sentry_sdk.transport import Transport
+import mytracelight_sdk
+from mytracelight_sdk.transport import Transport
 
 
 class HealthyTestTransport(Transport):
@@ -22,32 +22,32 @@ class UnhealthyTestTransport(HealthyTestTransport):
         return False
 
 
-def test_no_monitor_if_disabled(sentry_init):
-    sentry_init(
+def test_no_monitor_if_disabled(mytracelight_init):
+    mytracelight_init(
         transport=HealthyTestTransport(),
         enable_backpressure_handling=False,
     )
 
-    assert sentry_sdk.get_client().monitor is None
+    assert mytracelight_sdk.get_client().monitor is None
 
 
-def test_monitor_if_enabled(sentry_init):
-    sentry_init(transport=HealthyTestTransport())
+def test_monitor_if_enabled(mytracelight_init):
+    mytracelight_init(transport=HealthyTestTransport())
 
-    monitor = sentry_sdk.get_client().monitor
+    monitor = mytracelight_sdk.get_client().monitor
     assert monitor is not None
     assert monitor._thread is None
 
     assert monitor.is_healthy() is True
     assert monitor.downsample_factor == 0
     assert monitor._thread is not None
-    assert monitor._thread.name == "sentry.monitor"
+    assert monitor._thread.name == "mytracelight.monitor"
 
 
-def test_monitor_unhealthy(sentry_init):
-    sentry_init(transport=UnhealthyTestTransport())
+def test_monitor_unhealthy(mytracelight_init):
+    mytracelight_init(transport=UnhealthyTestTransport())
 
-    monitor = sentry_sdk.get_client().monitor
+    monitor = mytracelight_sdk.get_client().monitor
     # This test calls monitor.run() itself. Stop the background thread
     # from running health checks too, or it can bump downsample_factor
     # between our asserts on a slow runner (#8031).
@@ -61,15 +61,15 @@ def test_monitor_unhealthy(sentry_init):
         assert monitor.downsample_factor == (i + 1 if i < 10 else 10)
 
 
-def test_segment_uses_downsampled_rate(sentry_init, capture_record_lost_event_calls):
-    sentry_init(
+def test_segment_uses_downsampled_rate(mytracelight_init, capture_record_lost_event_calls):
+    mytracelight_init(
         traces_sample_rate=1.0,
         transport=UnhealthyTestTransport(),
     )
 
     record_lost_event_calls = capture_record_lost_event_calls()
 
-    monitor = sentry_sdk.get_client().monitor
+    monitor = mytracelight_sdk.get_client().monitor
     # This test calls monitor.run() itself. Stop the background thread
     # from running health checks too, or it can bump downsample_factor
     # between our asserts on a slow runner (#8031).
@@ -81,8 +81,8 @@ def test_segment_uses_downsampled_rate(sentry_init, capture_record_lost_event_ca
     assert monitor.downsample_factor == 1
 
     # make sure we don't sample the segment
-    with mock.patch("sentry_sdk.tracing_utils.Random.randrange", return_value=750000):
-        with sentry_sdk.start_span(name="foobar") as segment:
+    with mock.patch("mytracelight_sdk.tracing_utils.Random.randrange", return_value=750000):
+        with mytracelight_sdk.start_span(name="foobar") as segment:
             assert segment.sampled is False
             assert segment._sample_rate == 0.5
 
@@ -93,15 +93,15 @@ def test_segment_uses_downsampled_rate(sentry_init, capture_record_lost_event_ca
     )
 
 
-def test_monitor_no_thread_on_shutdown_no_errors(sentry_init):
-    sentry_init(transport=HealthyTestTransport())
+def test_monitor_no_thread_on_shutdown_no_errors(mytracelight_init):
+    mytracelight_init(transport=HealthyTestTransport())
 
     # make it seem like the interpreter is shutting down
     with mock.patch(
         "threading.Thread.start",
         side_effect=RuntimeError("can't create new thread at interpreter shutdown"),
     ):
-        monitor = sentry_sdk.get_client().monitor
+        monitor = mytracelight_sdk.get_client().monitor
         assert monitor is not None
         assert monitor._thread is None
         monitor.run()
@@ -114,7 +114,7 @@ def test_monitor_no_thread_on_shutdown_no_errors(sentry_init):
     or not hasattr(os, "register_at_fork"),
     reason="requires POSIX fork and os.register_at_fork (Python 3.7+)",
 )
-def test_monitor_thread_lock_reset_in_child_after_fork(sentry_init):
+def test_monitor_thread_lock_reset_in_child_after_fork(mytracelight_init):
     """Regression test for #6148.
 
     If os.fork() runs while Monitor._thread_lock is held, the child
@@ -123,8 +123,8 @@ def test_monitor_thread_lock_reset_in_child_after_fork(sentry_init):
     deadlocks forever. The after-fork hook must replace the lock with
     a fresh one in the child.
     """
-    sentry_init(transport=HealthyTestTransport())
-    monitor = sentry_sdk.get_client().monitor
+    mytracelight_init(transport=HealthyTestTransport())
+    monitor = mytracelight_sdk.get_client().monitor
     assert monitor is not None
 
     original_lock = monitor._thread_lock

@@ -5,7 +5,7 @@ import pytest
 from botocore.exceptions import ClientError
 from botocore.stub import Stubber
 
-from sentry_sdk.consts import OP, SPANDATA
+from mytracelight_sdk.consts import OP, SPANDATA
 from tests.integrations.boto3.helpers import (
     capture_spans_by_op,
     require_botocore_model_fields,
@@ -192,7 +192,7 @@ def test_send_message(
     assert span["name"] == "send orders"
     assert span["status"] == ("ok" if error_type is None else "error")
     attributes = span["attributes"]
-    assert attributes[SPANDATA.SENTRY_KIND] == "producer"
+    assert attributes[SPANDATA.MYTRACELIGHT_KIND] == "producer"
     assert attributes[SPANDATA.MESSAGING_OPERATION_TYPE] == "send"
     assert attributes[SPANDATA.MESSAGING_OPERATION_NAME] == "send"
     assert attributes.get(SPANDATA.MESSAGING_BATCH_MESSAGE_COUNT) == message_count
@@ -247,7 +247,7 @@ def test_receive_message(
     (span,) = spans[OP.QUEUE_RECEIVE]
     assert span["name"] == "receive orders"
     attributes = span["attributes"]
-    assert attributes[SPANDATA.SENTRY_KIND] == "client"
+    assert attributes[SPANDATA.MYTRACELIGHT_KIND] == "client"
     assert attributes[SPANDATA.MESSAGING_OPERATION_TYPE] == "receive"
     assert attributes[SPANDATA.MESSAGING_OPERATION_NAME] == "receive"
     assert attributes[SPANDATA.MESSAGING_BATCH_MESSAGE_COUNT] == message_count
@@ -319,7 +319,7 @@ def test_delete_message(
     (span,) = spans[OP.QUEUE_SETTLE]
     assert span["name"] == "settle orders"
     attributes = span["attributes"]
-    assert attributes[SPANDATA.SENTRY_KIND] == "client"
+    assert attributes[SPANDATA.MYTRACELIGHT_KIND] == "client"
     assert attributes[SPANDATA.MESSAGING_OPERATION_TYPE] == "settle"
     assert attributes[SPANDATA.MESSAGING_OPERATION_NAME] == "settle"
     assert attributes.get(SPANDATA.MESSAGING_BATCH_MESSAGE_COUNT) == message_count
@@ -368,7 +368,7 @@ def test_receive_message_requests_carrier(
 
 def test_receive_message_links(client_factory, capture_items):
     client = client_factory("sqs")
-    sentry_trace = {
+    mytracelight_trace = {
         "sentry-trace": {
             "DataType": "String",
             "StringValue": "771a43a4192642f0b136d5159a501700-a3e9e5ba6f99f4d6-1",
@@ -389,8 +389,8 @@ def test_receive_message_links(client_factory, capture_items):
     response = {
         "Messages": [
             # batch entries of one send share a context.
-            {"MessageId": "1", "Body": "hi", "MessageAttributes": sentry_trace},
-            {"MessageId": "2", "Body": "hi", "MessageAttributes": sentry_trace},
+            {"MessageId": "1", "Body": "hi", "MessageAttributes": mytracelight_trace},
+            {"MessageId": "2", "Body": "hi", "MessageAttributes": mytracelight_trace},
             # SNS-to-SQS delivery without raw message delivery.
             {"MessageId": "3", "Body": json.dumps(sns_envelope)},
             # trace id with malformed sentry-trace.
@@ -421,7 +421,7 @@ def test_receive_message_links(client_factory, capture_items):
 
     (span,) = spans[OP.QUEUE_RECEIVE]
     link_type = {
-        SPANDATA.SENTRY_LINK_TYPE: {"value": "message_origin", "type": "string"}
+        SPANDATA.MYTRACELIGHT_LINK_TYPE: {"value": "message_origin", "type": "string"}
     }
     assert span["links"] == [
         # messages 1 and 2 share a context, so one link.

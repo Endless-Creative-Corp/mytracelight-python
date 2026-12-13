@@ -198,7 +198,7 @@ provided, it will default to the name of the test suite.
 
 Linking an integration to a test suite allows the script to access integration
 configuration like, for example, the minimum supported version defined in
-`sentry_sdk/integrations/__init__.py`.
+`mytracelight_sdk/integrations/__init__.py`.
 
 ### `num_versions`
 

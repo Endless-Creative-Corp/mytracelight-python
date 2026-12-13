@@ -2,10 +2,10 @@ import pytest
 from mockupdb import MockupDB, OpQuery
 from pymongo import MongoClient
 
-import sentry_sdk
-from sentry_sdk import capture_message
-from sentry_sdk.consts import SPANDATA
-from sentry_sdk.integrations.pymongo import PyMongoIntegration, _strip_pii
+import mytracelight_sdk
+from mytracelight_sdk import capture_message
+from mytracelight_sdk.consts import SPANDATA
+from mytracelight_sdk.integrations.pymongo import PyMongoIntegration, _strip_pii
 
 
 @pytest.fixture(scope="session")
@@ -48,9 +48,9 @@ DATA_COLLECTION_DATABASE_QUERY_DATA_USE_CASES = [
     "data_collection,expect_query_values", DATA_COLLECTION_DATABASE_QUERY_DATA_USE_CASES
 )
 def test_segment(
-    sentry_init, capture_items, mongo_server, data_collection, expect_query_values
+    mytracelight_init, capture_items, mongo_server, data_collection, expect_query_values
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[PyMongoIntegration()],
         traces_sample_rate=1.0,
         data_collection=data_collection,
@@ -59,7 +59,7 @@ def test_segment(
 
     connection = MongoClient(mongo_server.uri)
 
-    with sentry_sdk.start_span(name="test_segment"):
+    with mytracelight_sdk.start_span(name="test_segment"):
         list(
             connection["test_db"]["test_collection"].find({"foobar": 1})
         )  # force query execution
@@ -70,7 +70,7 @@ def test_segment(
         except Exception:
             pass
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     spans = [item.payload for item in items]
     assert len(spans) == 4
@@ -121,9 +121,9 @@ def test_segment(
     "data_collection,expect_query_values", DATA_COLLECTION_DATABASE_QUERY_DATA_USE_CASES
 )
 def test_breadcrumbs(
-    sentry_init, capture_items, mongo_server, data_collection, expect_query_values
+    mytracelight_init, capture_items, mongo_server, data_collection, expect_query_values
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[PyMongoIntegration()],
         traces_sample_rate=1.0,
         data_collection=data_collection,
@@ -457,8 +457,8 @@ def test_strip_pii(testcase):
     assert _strip_pii(testcase["command"]) == testcase["command_stripped"]
 
 
-def test_span_origin(sentry_init, capture_items, mongo_server):
-    sentry_init(
+def test_span_origin(mytracelight_init, capture_items, mongo_server):
+    mytracelight_init(
         integrations=[PyMongoIntegration()],
         traces_sample_rate=1.0,
     )
@@ -466,11 +466,11 @@ def test_span_origin(sentry_init, capture_items, mongo_server):
 
     connection = MongoClient(mongo_server.uri)
 
-    with sentry_sdk.start_span(name="test_segment"):
+    with mytracelight_sdk.start_span(name="test_segment"):
         list(
             connection["test_db"]["test_collection"].find({"foobar": 1})
         )  # force query execution
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     spans = [item.payload for item in items]
     assert len(spans) == 2
@@ -479,8 +479,8 @@ def test_span_origin(sentry_init, capture_items, mongo_server):
     assert db_span["attributes"]["sentry.origin"] == "auto.db.pymongo"
 
 
-def test_status_on_success(sentry_init, capture_items, mongo_server):
-    sentry_init(
+def test_status_on_success(mytracelight_init, capture_items, mongo_server):
+    mytracelight_init(
         integrations=[PyMongoIntegration()],
         traces_sample_rate=1.0,
     )
@@ -488,9 +488,9 @@ def test_status_on_success(sentry_init, capture_items, mongo_server):
 
     connection = MongoClient(mongo_server.uri)
 
-    with sentry_sdk.start_span(name="test_segment"):
+    with mytracelight_sdk.start_span(name="test_segment"):
         connection["test_db"]["test_collection"].insert_one({"foo": 1})
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     spans = [item.payload for item in items]
     assert len(spans) == 2
@@ -499,8 +499,8 @@ def test_status_on_success(sentry_init, capture_items, mongo_server):
     assert db_span["status"] == "ok"
 
 
-def test_status_on_failure(sentry_init, capture_items, mongo_server):
-    sentry_init(
+def test_status_on_failure(mytracelight_init, capture_items, mongo_server):
+    mytracelight_init(
         integrations=[PyMongoIntegration()],
         traces_sample_rate=1.0,
     )
@@ -508,13 +508,13 @@ def test_status_on_failure(sentry_init, capture_items, mongo_server):
 
     connection = MongoClient(mongo_server.uri)
 
-    with sentry_sdk.start_span(name="test_segment"):
+    with mytracelight_sdk.start_span(name="test_segment"):
         try:
             connection["test_db"]["erroneous"].insert_many([{"bar": 3}])
             pytest.fail("Request should raise")
         except Exception:
             pass
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     spans = [item.payload for item in items]
 

@@ -5,9 +5,9 @@ body:
   - type: dropdown
     id: type
     attributes:
-      label: How do you use Sentry?
+      label: How do you use MyTraceLight?
       options:
-        - Sentry Saas (sentry.io)
+        - MyTraceLight Saas (mytracelight.my.id)
         - Self-hosted/on-premise
     validations:
       required: true

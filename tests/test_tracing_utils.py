@@ -4,8 +4,8 @@ from unittest import mock
 
 import pytest
 
-import sentry_sdk
-from sentry_sdk.tracing_utils import (
+import mytracelight_sdk
+from mytracelight_sdk.tracing_utils import (
     Baggage,
     _should_be_included,
     _should_continue_trace,
@@ -23,7 +23,7 @@ def id_function(val: object) -> "Optional[str]":
 @dataclass(frozen=True)
 class ShouldBeIncludedTestCase:
     id: str
-    is_sentry_sdk_frame: bool
+    is_mytracelight_sdk_frame: bool
     namespace: Optional[str] = None
     in_app_include: Optional[List[str]] = None
     in_app_exclude: Optional[List[str]] = None
@@ -36,15 +36,15 @@ class ShouldBeIncludedTestCase:
     [
         (
             ShouldBeIncludedTestCase(
-                id="Frame from Sentry SDK",
-                is_sentry_sdk_frame=True,
+                id="Frame from MyTraceLight SDK",
+                is_mytracelight_sdk_frame=True,
             ),
             False,
         ),
         (
             ShouldBeIncludedTestCase(
                 id="Frame from Django installed in virtualenv inside project root",
-                is_sentry_sdk_frame=False,
+                is_mytracelight_sdk_frame=False,
                 abs_path="/home/username/some_project/.venv/lib/python3.12/site-packages/django/db/models/sql/compiler",
                 project_root="/home/username/some_project",
                 namespace="django.db.models.sql.compiler",
@@ -55,7 +55,7 @@ class ShouldBeIncludedTestCase:
         (
             ShouldBeIncludedTestCase(
                 id="Frame from project",
-                is_sentry_sdk_frame=False,
+                is_mytracelight_sdk_frame=False,
                 abs_path="/home/username/some_project/some_project/__init__.py",
                 project_root="/home/username/some_project",
                 namespace="some_project",
@@ -65,7 +65,7 @@ class ShouldBeIncludedTestCase:
         (
             ShouldBeIncludedTestCase(
                 id="Frame from project module in `in_app_exclude`",
-                is_sentry_sdk_frame=False,
+                is_mytracelight_sdk_frame=False,
                 abs_path="/home/username/some_project/some_project/exclude_me/some_module.py",
                 project_root="/home/username/some_project",
                 namespace="some_project.exclude_me.some_module",
@@ -76,7 +76,7 @@ class ShouldBeIncludedTestCase:
         (
             ShouldBeIncludedTestCase(
                 id="Frame from system-wide installed Django",
-                is_sentry_sdk_frame=False,
+                is_mytracelight_sdk_frame=False,
                 abs_path="/usr/lib/python3.12/site-packages/django/db/models/sql/compiler",
                 project_root="/home/username/some_project",
                 namespace="django.db.models.sql.compiler",
@@ -86,7 +86,7 @@ class ShouldBeIncludedTestCase:
         (
             ShouldBeIncludedTestCase(
                 id="Frame from system-wide installed Django with `django` in `in_app_include`",
-                is_sentry_sdk_frame=False,
+                is_mytracelight_sdk_frame=False,
                 abs_path="/usr/lib/python3.12/site-packages/django/db/models/sql/compiler",
                 project_root="/home/username/some_project",
                 namespace="django.db.models.sql.compiler",
@@ -100,7 +100,7 @@ class ShouldBeIncludedTestCase:
 def test_should_be_included(
     test_case: "ShouldBeIncludedTestCase", expected: bool
 ) -> None:
-    """Checking logic, see: https://github.com/getsentry/sentry-python/issues/3312"""
+    """Checking logic, see: https://github.com/enrichoalkalas01/mytracelight-python/issues/3312"""
     kwargs = asdict(test_case)
     kwargs.pop("id")
     assert _should_be_included(**kwargs) == expected
@@ -123,30 +123,30 @@ def test_should_be_included(
         ),
     ),
 )
-def test_strip_sentry_baggage(header, expected):
-    assert Baggage.strip_sentry_baggage(header) == expected
+def test_strip_mytracelight_baggage(header, expected):
+    assert Baggage.strip_mytracelight_baggage(header) == expected
 
 
 @pytest.mark.parametrize(
     ("baggage", "expected_repr"),
     (
-        (Baggage(sentry_items={}), '<Baggage "", mutable=True>'),
-        (Baggage(sentry_items={}, mutable=False), '<Baggage "", mutable=False>'),
+        (Baggage(mytracelight_items={}), '<Baggage "", mutable=True>'),
+        (Baggage(mytracelight_items={}, mutable=False), '<Baggage "", mutable=False>'),
         (
-            Baggage(sentry_items={"foo": "bar"}),
+            Baggage(mytracelight_items={"foo": "bar"}),
             '<Baggage "sentry-foo=bar", mutable=True>',
         ),
         (
-            Baggage(sentry_items={"foo": "bar"}, mutable=False),
+            Baggage(mytracelight_items={"foo": "bar"}, mutable=False),
             '<Baggage "sentry-foo=bar", mutable=False>',
         ),
         (
-            Baggage(sentry_items={"foo": "bar"}, third_party_items="asdf=1234,"),
+            Baggage(mytracelight_items={"foo": "bar"}, third_party_items="asdf=1234,"),
             '<Baggage "sentry-foo=bar,asdf=1234,", mutable=True>',
         ),
         (
             Baggage(
-                sentry_items={"foo": "bar"},
+                mytracelight_items={"foo": "bar"},
                 third_party_items="asdf=1234,",
                 mutable=False,
             ),
@@ -170,14 +170,14 @@ def test_baggage_repr(baggage, expected_repr):
         # continue cases when strict_trace_continuation=False
         (
             "sentry-trace_id=771a43a4192642f0b136d5159a501700, sentry-org_id=1234",
-            "https://mysecret@o1234.ingest.sentry.io/12312012",
+            "https://mysecret@o1234.ingest.mytracelight.my.id/12312012",
             None,
             False,
             True,
         ),
         (
             "sentry-trace_id=771a43a4192642f0b136d5159a501700",
-            "https://mysecret@o1234.ingest.sentry.io/12312012",
+            "https://mysecret@o1234.ingest.mytracelight.my.id/12312012",
             None,
             False,
             True,
@@ -198,7 +198,7 @@ def test_baggage_repr(baggage, expected_repr):
         ),
         (
             "sentry-trace_id=771a43a4192642f0b136d5159a501700, sentry-org_id=1234",
-            "https://mysecret@not_org_id.ingest.sentry.io/12312012",
+            "https://mysecret@not_org_id.ingest.mytracelight.my.id/12312012",
             None,
             False,
             True,
@@ -206,14 +206,14 @@ def test_baggage_repr(baggage, expected_repr):
         # start new cases when strict_trace_continuation=False
         (
             "sentry-trace_id=771a43a4192642f0b136d5159a501700, sentry-org_id=1234",
-            "https://mysecret@o9999.ingest.sentry.io/12312012",
+            "https://mysecret@o9999.ingest.mytracelight.my.id/12312012",
             None,
             False,
             False,
         ),
         (
             "sentry-trace_id=771a43a4192642f0b136d5159a501700, sentry-org_id=1234",
-            "https://mysecret@o1234.ingest.sentry.io/12312012",
+            "https://mysecret@o1234.ingest.mytracelight.my.id/12312012",
             "9999",
             False,
             False,
@@ -221,7 +221,7 @@ def test_baggage_repr(baggage, expected_repr):
         # continue cases when strict_trace_continuation=True
         (
             "sentry-trace_id=771a43a4192642f0b136d5159a501700, sentry-org_id=1234",
-            "https://mysecret@o1234.ingest.sentry.io/12312012",
+            "https://mysecret@o1234.ingest.mytracelight.my.id/12312012",
             None,
             True,
             True,
@@ -230,7 +230,7 @@ def test_baggage_repr(baggage, expected_repr):
         # start new cases when strict_trace_continuation=True
         (
             "sentry-trace_id=771a43a4192642f0b136d5159a501700",
-            "https://mysecret@o1234.ingest.sentry.io/12312012",
+            "https://mysecret@o1234.ingest.mytracelight.my.id/12312012",
             None,
             True,
             False,
@@ -244,21 +244,21 @@ def test_baggage_repr(baggage, expected_repr):
         ),
         (
             "sentry-trace_id=771a43a4192642f0b136d5159a501700, sentry-org_id=1234",
-            "https://mysecret@not_org_id.ingest.sentry.io/12312012",
+            "https://mysecret@not_org_id.ingest.mytracelight.my.id/12312012",
             None,
             True,
             False,
         ),
         (
             "sentry-trace_id=771a43a4192642f0b136d5159a501700, sentry-org_id=1234",
-            "https://mysecret@o9999.ingest.sentry.io/12312012",
+            "https://mysecret@o9999.ingest.mytracelight.my.id/12312012",
             None,
             True,
             False,
         ),
         (
             "sentry-trace_id=771a43a4192642f0b136d5159a501700, sentry-org_id=1234",
-            "https://mysecret@o1234.ingest.sentry.io/12312012",
+            "https://mysecret@o1234.ingest.mytracelight.my.id/12312012",
             "9999",
             True,
             False,
@@ -266,14 +266,14 @@ def test_baggage_repr(baggage, expected_repr):
     ),
 )
 def test_should_continue_trace(
-    sentry_init,
+    mytracelight_init,
     baggage_header,
     dsn,
     explicit_org_id,
     strict_trace_continuation,
     should_continue_trace,
 ):
-    sentry_init(
+    mytracelight_init(
         dsn=dsn,
         org_id=explicit_org_id,
         strict_trace_continuation=strict_trace_continuation,
@@ -289,17 +289,17 @@ def test_baggage_from_incoming_header_value_with_equals_sign():
     # Baggage values that legitimately contain '=' (e.g. base64) must not be dropped
     header = "sentry-release=v1.0==1,sentry-trace_id=abc123"
     baggage = Baggage.from_incoming_header(header)
-    assert baggage.sentry_items == {"release": "v1.0==1", "trace_id": "abc123"}
+    assert baggage.mytracelight_items == {"release": "v1.0==1", "trace_id": "abc123"}
 
 
 def _get_query_breadcrumb_data(
-    sentry_init,
+    mytracelight_init,
     capture_events,
-    sentry_options: "Dict[str, Any]",
+    mytracelight_options: "Dict[str, Any]",
     params_list: "Any" = [1, 2],
     paramstyle: "Optional[str]" = "pyformat",
 ) -> "Dict[str, Any]":
-    sentry_init(**sentry_options)
+    mytracelight_init(**mytracelight_options)
     events = capture_events()
 
     with record_sql_queries(
@@ -311,7 +311,7 @@ def _get_query_breadcrumb_data(
     ):
         pass
 
-    sentry_sdk.capture_message("hi")
+    mytracelight_sdk.capture_message("hi")
     (event,) = events
     (crumb,) = event["breadcrumbs"]["values"]
     assert crumb["category"] == "query"
@@ -319,7 +319,7 @@ def _get_query_breadcrumb_data(
 
 
 @pytest.mark.parametrize(
-    "sentry_options, expected_data",
+    "mytracelight_options, expected_data",
     (
         pytest.param(
             {"data_collection": {"database_query_data": True}},
@@ -339,20 +339,20 @@ def _get_query_breadcrumb_data(
     ),
 )
 def test_record_sql_queries_data_collection(
-    sentry_init, capture_events, sentry_options, expected_data
+    mytracelight_init, capture_events, mytracelight_options, expected_data
 ):
     assert (
-        _get_query_breadcrumb_data(sentry_init, capture_events, sentry_options)
+        _get_query_breadcrumb_data(mytracelight_init, capture_events, mytracelight_options)
         == expected_data
     )
 
 
 @pytest.mark.parametrize("params_list", (None, [], [None]))
 def test_record_sql_queries_empty_params_not_recorded(
-    sentry_init, capture_events, params_list
+    mytracelight_init, capture_events, params_list
 ):
     data = _get_query_breadcrumb_data(
-        sentry_init,
+        mytracelight_init,
         capture_events,
         {"data_collection": {"database_query_data": True}},
         params_list=params_list,
@@ -360,9 +360,9 @@ def test_record_sql_queries_empty_params_not_recorded(
     assert "db.params" not in data
 
 
-def test_record_sql_queries_paramstyle_passthrough(sentry_init, capture_events):
+def test_record_sql_queries_paramstyle_passthrough(mytracelight_init, capture_events):
     data = _get_query_breadcrumb_data(
-        sentry_init,
+        mytracelight_init,
         capture_events,
         {"data_collection": {"database_query_data": True}},
         paramstyle="qmark",
@@ -371,10 +371,10 @@ def test_record_sql_queries_paramstyle_passthrough(sentry_init, capture_events):
 
 
 def test_record_sql_queries_paramstyle_dropped_when_collection_off(
-    sentry_init, capture_events
+    mytracelight_init, capture_events
 ):
     data = _get_query_breadcrumb_data(
-        sentry_init,
+        mytracelight_init,
         capture_events,
         {"data_collection": {"database_query_data": False}},
         paramstyle="qmark",

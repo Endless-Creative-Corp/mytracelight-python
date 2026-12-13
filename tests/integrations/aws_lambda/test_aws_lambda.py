@@ -9,17 +9,17 @@ import pytest
 import yaml
 from aws_cdk import App
 
-from sentry_sdk.consts import OP, SPANDATA
-from sentry_sdk.integrations.aws_lambda.consts import (
+from mytracelight_sdk.consts import OP, SPANDATA
+from mytracelight_sdk.integrations.aws_lambda.consts import (
     CLOUD_PLATFORM,
     CLOUD_PROVIDER,
     IDENTIFIER,
     LATEST_FUNCTION_VERSION,
     ORIGIN,
 )
-from sentry_sdk.traces import SegmentNameSource
+from mytracelight_sdk.traces import SegmentNameSource
 
-from .utils import SAM_PORT, LocalLambdaStack, SentryServerForTesting
+from .utils import SAM_PORT, LocalLambdaStack, MyTraceLightServerForTesting
 
 DOCKER_NETWORK_NAME = "lambda-test-network"
 SAM_TEMPLATE_FILE = "sam.template.yaml"
@@ -61,8 +61,8 @@ def test_environment():
     docker_client.networks.prune()
     docker_client.networks.create(DOCKER_NETWORK_NAME, driver="bridge")
 
-    # Start Sentry server
-    server = SentryServerForTesting()
+    # Start MyTraceLight server
+    server = MyTraceLightServerForTesting()
     server.start()
     time.sleep(1)  # Give it a moment to start up
 
@@ -76,7 +76,7 @@ def test_environment():
         yaml.dump(template, f)
 
     # Write SAM debug log to file
-    debug_log_file = tempfile.gettempdir() + "/sentry_aws_lambda_tests_sam_debug.log"
+    debug_log_file = tempfile.gettempdir() + "/mytracelight_aws_lambda_tests_sam_debug.log"
     debug_log = open(debug_log_file, "w")
     print("[test_environment fixture] Writing SAM debug log to: %s" % debug_log_file)
 
@@ -171,7 +171,7 @@ def test_path_handler_loaded_once(lambda_client, test_environment, function_name
         )["num_invocations"]
         for _ in range(2)
     ]
-    # Sentry layer should load the function's module once (on cold start or whenever
+    # MyTraceLight layer should load the function's module once (on cold start or whenever
     # the module is reloaded), not on every warm invocation.
     assert num_invocations == [1, 2]
 
@@ -272,7 +272,7 @@ def test_non_dict_event(lambda_client, test_environment, aws_event, has_request_
 
     assert error_event["level"] == "error"
     assert error_event["transaction"] == "BasicException"
-    assert error_event["sdk"]["name"] == "sentry.python.aws_lambda"
+    assert error_event["sdk"]["name"] == "mytracelight.python.aws_lambda"
     assert error_event["exception"]["values"][0]["type"] == "RuntimeError"
     assert error_event["exception"]["values"][0]["value"] == "Oh!"
     assert error_event["exception"]["values"][0]["mechanism"]["type"] == IDENTIFIER
@@ -689,7 +689,7 @@ def test_span_origin(lambda_client, test_environment):
     segment_spans = [s for s in span_items if s.get("is_segment")]
     assert len(segment_spans) == 1
     assert (
-        _get_span_attr(segment_spans[0]["attributes"], SPANDATA.SENTRY_ORIGIN) == ORIGIN
+        _get_span_attr(segment_spans[0]["attributes"], SPANDATA.MYTRACELIGHT_ORIGIN) == ORIGIN
     )
 
 
@@ -765,11 +765,11 @@ def test_no_error(lambda_client, test_environment):
 
     attrs = segment_span["attributes"]
 
-    assert _get_span_attr(attrs, SPANDATA.SENTRY_OP) == OP.FUNCTION_AWS
-    assert _get_span_attr(attrs, SPANDATA.SENTRY_ORIGIN) == ORIGIN
-    assert _get_span_attr(attrs, SPANDATA.SENTRY_KIND) == "server"
+    assert _get_span_attr(attrs, SPANDATA.MYTRACELIGHT_OP) == OP.FUNCTION_AWS
+    assert _get_span_attr(attrs, SPANDATA.MYTRACELIGHT_ORIGIN) == ORIGIN
+    assert _get_span_attr(attrs, SPANDATA.MYTRACELIGHT_KIND) == "server"
     assert (
-        _get_span_attr(attrs, SPANDATA.SENTRY_SEGMENT_NAME_SOURCE)
+        _get_span_attr(attrs, SPANDATA.MYTRACELIGHT_SEGMENT_NAME_SOURCE)
         == SegmentNameSource.COMPONENT
     )
     assert _get_span_attr(attrs, SPANDATA.CLOUD_PROVIDER) == CLOUD_PROVIDER
@@ -822,10 +822,10 @@ def test_error(lambda_client, test_environment):
 
     attrs = segment_span["attributes"]
 
-    assert _get_span_attr(attrs, SPANDATA.SENTRY_OP) == OP.FUNCTION_AWS
-    assert _get_span_attr(attrs, SPANDATA.SENTRY_ORIGIN) == ORIGIN
+    assert _get_span_attr(attrs, SPANDATA.MYTRACELIGHT_OP) == OP.FUNCTION_AWS
+    assert _get_span_attr(attrs, SPANDATA.MYTRACELIGHT_ORIGIN) == ORIGIN
     assert (
-        _get_span_attr(attrs, SPANDATA.SENTRY_SEGMENT_NAME_SOURCE)
+        _get_span_attr(attrs, SPANDATA.MYTRACELIGHT_SEGMENT_NAME_SOURCE)
         == SegmentNameSource.COMPONENT
     )
     assert _get_span_attr(attrs, SPANDATA.CLOUD_PROVIDER) == CLOUD_PROVIDER
@@ -938,14 +938,14 @@ def test_messaging_process_span(
     (process_span,) = [
         s
         for s in span_items
-        if _get_span_attr(s["attributes"], SPANDATA.SENTRY_OP) == OP.QUEUE_PROCESS
+        if _get_span_attr(s["attributes"], SPANDATA.MYTRACELIGHT_OP) == OP.QUEUE_PROCESS
     ]
     assert process_span["parent_span_id"] == segment_span["span_id"]
     assert process_span["trace_id"] == segment_span["trace_id"]
     assert process_span["name"] == f"process {destination}"
 
     attrs = process_span["attributes"]
-    assert _get_span_attr(attrs, SPANDATA.SENTRY_KIND) == "consumer"
+    assert _get_span_attr(attrs, SPANDATA.MYTRACELIGHT_KIND) == "consumer"
     assert _get_span_attr(attrs, SPANDATA.MESSAGING_SYSTEM) == system
     assert _get_span_attr(attrs, SPANDATA.MESSAGING_OPERATION_TYPE) == "process"
     assert _get_span_attr(attrs, SPANDATA.MESSAGING_OPERATION_NAME) == "process"
@@ -984,7 +984,7 @@ def test_process_span_error(lambda_client, test_environment):
     (process_span,) = [
         s
         for s in span_items
-        if _get_span_attr(s["attributes"], SPANDATA.SENTRY_OP) == OP.QUEUE_PROCESS
+        if _get_span_attr(s["attributes"], SPANDATA.MYTRACELIGHT_OP) == OP.QUEUE_PROCESS
     ]
     assert process_span["parent_span_id"] == segment_span["span_id"]
     assert process_span["status"] == "error"
@@ -995,11 +995,11 @@ def test_trace_continuation(lambda_client, test_environment):
     trace_id = "471a43a4192642f0b136d5159a501701"
     parent_span_id = "6e8f22c393e68f19"
     parent_sampled = 1
-    sentry_trace_header = f"{trace_id}-{parent_span_id}-{parent_sampled}"
+    mytracelight_trace_header = f"{trace_id}-{parent_span_id}-{parent_sampled}"
 
     payload = {
         "headers": {
-            "sentry-trace": sentry_trace_header,
+            "sentry-trace": mytracelight_trace_header,
         }
     }
 
@@ -1020,10 +1020,10 @@ def test_trace_continuation(lambda_client, test_environment):
     assert segment_span["trace_id"] == trace_id
     assert segment_span["name"] == "RaiseErrorSpanStreaming"
     attrs = segment_span["attributes"]
-    assert _get_span_attr(attrs, SPANDATA.SENTRY_OP) == OP.FUNCTION_AWS
-    assert _get_span_attr(attrs, SPANDATA.SENTRY_ORIGIN) == ORIGIN
+    assert _get_span_attr(attrs, SPANDATA.MYTRACELIGHT_OP) == OP.FUNCTION_AWS
+    assert _get_span_attr(attrs, SPANDATA.MYTRACELIGHT_ORIGIN) == ORIGIN
     assert (
-        _get_span_attr(attrs, SPANDATA.SENTRY_SEGMENT_NAME_SOURCE)
+        _get_span_attr(attrs, SPANDATA.MYTRACELIGHT_SEGMENT_NAME_SOURCE)
         == SegmentNameSource.COMPONENT
     )
     assert _get_span_attr(attrs, SPANDATA.CLOUD_PROVIDER) == CLOUD_PROVIDER
@@ -1034,11 +1034,11 @@ def test_trace_continuation(lambda_client, test_environment):
 
 
 MESSAGE_ORIGIN_LINK = {
-    SPANDATA.SENTRY_LINK_TYPE: {"value": "message_origin", "type": "string"}
+    SPANDATA.MYTRACELIGHT_LINK_TYPE: {"value": "message_origin", "type": "string"}
 }
 
 
-def _sqs_record(sentry_trace=None, body="{}"):
+def _sqs_record(mytracelight_trace=None, body="{}"):
     record = {
         "messageId": "059f36b4-87a3-44ab-83d2-661975830a7d",
         "body": body,
@@ -1046,9 +1046,9 @@ def _sqs_record(sentry_trace=None, body="{}"):
         "eventSource": "aws:sqs",
         "eventSourceARN": "arn:aws:sqs:us-east-1:012345678912:orders",
     }
-    if sentry_trace is not None:
+    if mytracelight_trace is not None:
         record["messageAttributes"]["sentry-trace"] = {
-            "stringValue": sentry_trace,
+            "stringValue": mytracelight_trace,
             "stringListValues": [],
             "binaryListValues": [],
             "dataType": "String",
@@ -1056,14 +1056,14 @@ def _sqs_record(sentry_trace=None, body="{}"):
     return record
 
 
-def _sns_notification(sentry_trace):
+def _sns_notification(mytracelight_trace):
     return {
         "Type": "Notification",
         "MessageId": "95df01b4-ee98-5cb9-9903-4c221d41eb5e",
         "TopicArn": "arn:aws:sns:us-east-1:012345678912:alerts",
         "Message": "{}",
         "MessageAttributes": {
-            "sentry-trace": {"Type": "String", "Value": sentry_trace}
+            "sentry-trace": {"Type": "String", "Value": mytracelight_trace}
         },
     }
 
@@ -1165,7 +1165,7 @@ def test_producer_links(lambda_client, test_environment, aws_event, links):
     (process_span,) = [
         s
         for s in span_items
-        if _get_span_attr(s["attributes"], SPANDATA.SENTRY_OP) == OP.QUEUE_PROCESS
+        if _get_span_attr(s["attributes"], SPANDATA.MYTRACELIGHT_OP) == OP.QUEUE_PROCESS
     ]
     # messages are linked from the process span, never the parent of the invocation.
     assert "parent_span_id" not in segment_span
@@ -1209,7 +1209,7 @@ def test_trace_continuation_from_client_context(
     (process_span,) = [
         s
         for s in span_items
-        if _get_span_attr(s["attributes"], SPANDATA.SENTRY_OP) == OP.QUEUE_PROCESS
+        if _get_span_attr(s["attributes"], SPANDATA.MYTRACELIGHT_OP) == OP.QUEUE_PROCESS
     ]
     assert segment_span["trace_id"] == "471a43a4192642f0b136d5159a501701"
     assert segment_span["parent_span_id"] == "6e8f22c393e68f19"
@@ -1335,13 +1335,13 @@ def test_error_has_existing_trace_context(
     trace_id = "471a43a4192642f0b136d5159a501701"
     parent_span_id = "6e8f22c393e68f19"
     parent_sampled = 1
-    sentry_trace_header = f"{trace_id}-{parent_span_id}-{parent_sampled}"
+    mytracelight_trace_header = f"{trace_id}-{parent_span_id}-{parent_sampled}"
 
     # We simulate here AWS Api Gateway's behavior of passing HTTP headers
     # as the `headers` dict in the event passed to the Lambda function.
     payload = {
         "headers": {
-            "sentry-trace": sentry_trace_header,
+            "sentry-trace": mytracelight_trace_header,
         }
     }
 

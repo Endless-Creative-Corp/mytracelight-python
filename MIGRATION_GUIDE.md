@@ -1,33 +1,33 @@
-# Sentry SDK 3.0 Migration Guide
+# MyTraceLight SDK 3.0 Migration Guide
 
-Looking to upgrade from Sentry SDK 2.x to 3.x? Here's a comprehensive list of what's changed. Looking for a more digestable summary? See the [guide in the docs](https://docs.sentry.io/platforms/python/migration/2.x-to-3.x) with the most common migration patterns.
+Looking to upgrade from MyTraceLight SDK 2.x to 3.x? Here's a comprehensive list of what's changed. Looking for a more digestable summary? See the [guide in the docs](https://docs.mytracelight.my.id/platforms/python/migration/2.x-to-3.x) with the most common migration patterns.
 
 ## Changed
 
 ### API
 
-- `sentry_sdk.init()` can no longer be used as a context manager.
+- `mytracelight_sdk.init()` can no longer be used as a context manager.
 - The `@trace` decorator doesn't accept a `template` parameter anymore.
 - The option `attach_stacktrace` is now `True` by default, meaning the SDK will attach stack traces to messages.
 - `add_attachment` no longer accepts an `add_to_transactions` argument.
 - Cron check-ins no longer go through `before_send`. Use the new `before_send_check_in` option to modify or drop check-ins before they're sent.
 - If a `before_breadcrumb` callback, an event processor, or an error processor raises an exception, the breadcrumb or event is now dropped. Previously, the SDK would log the exception and continue processing the unmodified breadcrumb or event.
 - The top-level manual tracing API is now wired to span streaming tracing:
-  - `sentry_sdk.start_transaction` doesn't exist anymore. Use `sentry_sdk.start_span` instead.
-  - `sentry_sdk.start_span` accepts five arguments now: `name` (mandatory), `attributes`, `parent_span` (default: current active span), `active` (default: `True`), `links` (spans to link to without making them the parent; more can be added with `span.add_link()` / `span.add_links()`).
+  - `mytracelight_sdk.start_transaction` doesn't exist anymore. Use `mytracelight_sdk.start_span` instead.
+  - `mytracelight_sdk.start_span` accepts five arguments now: `name` (mandatory), `attributes`, `parent_span` (default: current active span), `active` (default: `True`), `links` (spans to link to without making them the parent; more can be added with `span.add_link()` / `span.add_links()`).
   - The `@trace` decorator accepts three optional arguments: `name`, `attributes`, `active` (default: `True`).
-  - `sentry_sdk.continue_trace` accepts a single dictionary with the incoming headers or environment data. It is no longer a context manager and it does not return a span/transaction anymore. A span needs to be started manually afterwards.
-  - `sentry_sdk.new_trace` resets the trace.
-- The type hints of `sentry_sdk.set_attribute` and `sentry_sdk.set_attributes` now only accept primitives and lists of primitives, matching `Scope.set_attribute` and `Scope.set_attributes`. Unexpected values are still passed through `repr()` at runtime.
+  - `mytracelight_sdk.continue_trace` accepts a single dictionary with the incoming headers or environment data. It is no longer a context manager and it does not return a span/transaction anymore. A span needs to be started manually afterwards.
+  - `mytracelight_sdk.new_trace` resets the trace.
+- The type hints of `mytracelight_sdk.set_attribute` and `mytracelight_sdk.set_attributes` now only accept primitives and lists of primitives, matching `Scope.set_attribute` and `Scope.set_attributes`. Unexpected values are still passed through `repr()` at runtime.
 
 ### Integrations
 
 - **The Strawberry integration won't auto-enable anymore** if we detect `strawberry-graphql` is installed. Set it up manually, setting the `async_execution` integration option to either `True` or `False` depending on if your app is async or sync.
 
   ```python
-  from sentry_sdk.integrations.strawberry import StrawberryIntegration
+  from mytracelight_sdk.integrations.strawberry import StrawberryIntegration
 
-  sentry_sdk.init(
+  mytracelight_sdk.init(
       integrations=[
           StrawberryIntegration(async_execution=True),  # or False
       ],
@@ -54,17 +54,17 @@ Looking to upgrade from Sentry SDK 2.x to 3.x? Here's a comprehensive list of wh
 - Whether the MCP integration records tool arguments, tool results, and prompt contents is now controlled by `data_collection`'s new `mcp` setting (`{"inputs": bool, "outputs": bool}`, both `True` by default) instead of the `gen_ai` setting.
 - With `handled_tool_call_exceptions=True` (the default), the Pydantic AI integration now reports an error for every failed tool argument validation attempt, including retries. Previously, only one error was reported per tool call.
 - The Pydantic AI integration no longer sets the `gen_ai.response.streaming` span attribute.
-- The `OTLPIntegration` no longer sets up a propagator by default: `setup_propagator` now defaults to `False`. Distributed tracing now uses the propagators configured in OpenTelemetry (by default, W3C `traceparent` and `baggage`) instead of Sentry's `sentry-trace` and `baggage` headers. To get the old behavior back, set `OTLPIntegration(setup_propagator=True)`. To propagate both W3C and Sentry headers, set up the `SentryOTLPPropagator` manually instead:
+- The `OTLPIntegration` no longer sets up a propagator by default: `setup_propagator` now defaults to `False`. Distributed tracing now uses the propagators configured in OpenTelemetry (by default, W3C `traceparent` and `baggage`) instead of MyTraceLight's `sentry-trace` and `baggage` headers. To get the old behavior back, set `OTLPIntegration(setup_propagator=True)`. To propagate both W3C and MyTraceLight headers, set up the `MyTraceLightOTLPPropagator` manually instead:
 
   ```python
   from opentelemetry.propagate import set_global_textmap
   from opentelemetry.propagators.composite import CompositePropagator
   from opentelemetry.trace.propagation.tracecontext import TraceContextTextMapPropagator
 
-  from sentry_sdk.integrations.otlp import SentryOTLPPropagator
+  from mytracelight_sdk.integrations.otlp import MyTraceLightOTLPPropagator
 
   set_global_textmap(
-      CompositePropagator([TraceContextTextMapPropagator(), SentryOTLPPropagator()])
+      CompositePropagator([TraceContextTextMapPropagator(), MyTraceLightOTLPPropagator()])
   )
   ```
 
@@ -110,18 +110,18 @@ Additionally, the OpenAI integration now sets `gen_ai.operation.name` to `chat` 
 
 #### Django
 
-- The Django integration now creates spans for cache operations by default. Pass `DjangoIntegration(cache_spans=False)` to `sentry_sdk.init()` to turn them off.
+- The Django integration now creates spans for cache operations by default. Pass `DjangoIntegration(cache_spans=False)` to `mytracelight_sdk.init()` to turn them off.
 - The Django integration no longer force-enables cache spans when Spotlight is active and `settings.DEBUG` is `True`. The `cache_spans` option is now always respected as given.
 
 #### Logging
 
-- **The standard library logging integration is not auto-enabled by default anymore.** To continue using it, add it to the `integrations` list in your `sentry_sdk.init()`:
+- **The standard library logging integration is not auto-enabled by default anymore.** To continue using it, add it to the `integrations` list in your `mytracelight_sdk.init()`:
 
   ```python
-  import sentry_sdk
-  from sentry_sdk.integrations.logging import LoggingIntegration
+  import mytracelight_sdk
+  from mytracelight_sdk.integrations.logging import LoggingIntegration
 
-  sentry_sdk.init(
+  mytracelight_sdk.init(
       integrations=[
           LoggingIntegration(),
       ]
@@ -129,36 +129,36 @@ Additionally, the OpenAI integration now sets `gen_ai.operation.name` to `chat` 
   ```
 
 - The `level` integration option is now called `breadcrumb_level`.
-- The `sentry_logs_level` integration option is now called `level`.
-- The `capture_sentry_logs` option was removed. Use `level=None` to disable log capture.
+- The `mytracelight_logs_level` integration option is now called `level`.
+- The `capture_mytracelight_logs` option was removed. Use `level=None` to disable log capture.
 - The `ignore_logger` helper was renamed to `ignore_logger_for_events`.
-- The `ignore_logger_for_sentry_logs` helper was renamed to `ignore_logger`.
-- `SentryHandler` was removed. Use `EventHandler` instead.
-- `SentryLogsHandler` was renamed to `LogsHandler`.
+- The `ignore_logger_for_mytracelight_logs` helper was renamed to `ignore_logger`.
+- `MyTraceLightHandler` was removed. Use `EventHandler` instead.
+- `MyTraceLightLogsHandler` was renamed to `LogsHandler`.
 - The `DEFAULT_EVENT_LEVEL` constant was removed.
-- When you enable the integration by adding `LoggingIntegration` to your `sentry_sdk.init()`, it'll start capturing Sentry logs and breadcrumbs. Creating events from logs can be enabled by providing additional integration options.
+- When you enable the integration by adding `LoggingIntegration` to your `mytracelight_sdk.init()`, it'll start capturing MyTraceLight logs and breadcrumbs. Creating events from logs can be enabled by providing additional integration options.
 
   | Old name | New name | Old default | New default | Description |
   | --- | --- | --- | --- | --- |
   | `level` | `breadcrumb_level` | `INFO` | `INFO` | Captures logs of that level and higher as breadcrumbs. |
   | `event_level` | `event_level` | `ERROR` | `None` | Captures logs of that level and higher as events. |
-  | `sentry_logs_level` | `level` | `INFO` | `INFO` | Captures logs of that level and higher as Sentry logs. |
-  | `capture_sentry_logs` | removed | `False` | n/a | Allows to opt out of instrumenting logs as Sentry logs. Use `level` (previously `sentry_logs_level`) to adjust what should be captured instead. |
+  | `mytracelight_logs_level` | `level` | `INFO` | `INFO` | Captures logs of that level and higher as MyTraceLight logs. |
+  | `capture_mytracelight_logs` | removed | `False` | n/a | Allows to opt out of instrumenting logs as MyTraceLight logs. Use `level` (previously `mytracelight_logs_level`) to adjust what should be captured instead. |
   | `ignore_logger` | `ignore_logger_for_events` | n/a | n/a | Loggers that match this name will not create breadcrumbs and events. |
   | `unignore_logger` | `unignore_logger_for_events` | n/a | n/a | Loggers that match this name will create breadcrumbs and events again. |
-  | `ignore_logger_for_sentry_logs` | `ignore_logger` | n/a | n/a | Loggers that match this name will not create Sentry logs. |
-  | `unignore_logger_for_sentry_logs` | `unignore_logger` | n/a | n/a | Loggers that match this name will create Sentry logs again. |
+  | `ignore_logger_for_mytracelight_logs` | `ignore_logger` | n/a | n/a | Loggers that match this name will not create MyTraceLight logs. |
+  | `unignore_logger_for_mytracelight_logs` | `unignore_logger` | n/a | n/a | Loggers that match this name will create MyTraceLight logs again. |
 
 
 #### Loguru
 
-- **The Loguru logging integration is not auto-enabled by default anymore** if you have Loguru installed. To continue using it, add it to the `integrations` list in your `sentry_sdk.init()`:
+- **The Loguru logging integration is not auto-enabled by default anymore** if you have Loguru installed. To continue using it, add it to the `integrations` list in your `mytracelight_sdk.init()`:
 
   ```python
-  import sentry_sdk
-  from sentry_sdk.integrations.loguru import LoguruIntegration
+  import mytracelight_sdk
+  from mytracelight_sdk.integrations.loguru import LoguruIntegration
 
-  sentry_sdk.init(
+  mytracelight_sdk.init(
       integrations=[
           LoguruIntegration(),
       ]
@@ -166,18 +166,18 @@ Additionally, the OpenAI integration now sets `gen_ai.operation.name` to `chat` 
   ```
 
 - The `level` integration option is now called `breadcrumb_level`.
-- The `sentry_logs_level` integration option is now called `level`.
-- The `capture_sentry_logs` option was removed. Use `level=None` to disable log capture.
-- The `loguru_sentry_logs_handler` function was renamed to `loguru_handler`.
+- The `mytracelight_logs_level` integration option is now called `level`.
+- The `capture_mytracelight_logs` option was removed. Use `level=None` to disable log capture.
+- The `loguru_mytracelight_logs_handler` function was renamed to `loguru_handler`.
 - The order of the `LoguruIntegration` constructor arguments changed. If you were passing arguments positionally, switch to keyword arguments.
-- When you enable the integration by adding `LoguruIntegration` to your `sentry_sdk.init()`, it'll start capturing Sentry logs and breadcrumbs. Creating events from logs can be enabled by providing additional integration options.
+- When you enable the integration by adding `LoguruIntegration` to your `mytracelight_sdk.init()`, it'll start capturing MyTraceLight logs and breadcrumbs. Creating events from logs can be enabled by providing additional integration options.
 
   | Old name | New name | Old default | New default | Description |
   | --- | --- | --- | --- | --- |
   | `level` | `breadcrumb_level` | `INFO` | `INFO` | Captures logs of that level and higher as breadcrumbs. |
   | `event_level` | `event_level` | `ERROR` | `None` | Captures logs of that level and higher as events. |
-  | `sentry_logs_level` | `level` | `INFO` | `INFO` | Captures logs of that level and higher as Sentry logs. |
-  | `capture_sentry_logs` | removed | `False` | n/a | Allows to opt out of instrumenting logs as Sentry logs. Use `level` (previously `sentry_logs_level`) to adjust what should be captured instead. |
+  | `mytracelight_logs_level` | `level` | `INFO` | `INFO` | Captures logs of that level and higher as MyTraceLight logs. |
+  | `capture_mytracelight_logs` | removed | `False` | n/a | Allows to opt out of instrumenting logs as MyTraceLight logs. Use `level` (previously `mytracelight_logs_level`) to adjust what should be captured instead. |
 
 ### Miscellaneous
 
@@ -239,11 +239,11 @@ Additionally, the OpenAI integration now sets `gen_ai.operation.name` to `chat` 
 
 - The `send_default_pii` option was removed. Use `data_collection` instead, which gives you granular control over what data the SDK collects. Note that the `data_collection` defaults collect more data than `send_default_pii=False` did. See [Migrating from `send_default_pii` to `data_collection`](#migrating-from-send_default_pii-to-data_collection) for how to restore the previous behaviour.
 - The `enable_tracing` option was removed. Use `traces_sample_rate=1.0` instead.
-- The `enable_logs` option was removed. Using Sentry's logging API now works without requiring setting `enable_logs=True`.
+- The `enable_logs` option was removed. Using MyTraceLight's logging API now works without requiring setting `enable_logs=True`.
 - The `enable_metrics` option was removed.
 - The deprecated `@ai_track` decorator was removed.
 - The deprecated `record_token_usage` function was removed.
-- The `sentry_sdk.ai.monitoring` module was removed, including the `set_ai_pipeline_name` and `get_ai_pipeline_name` functions.
+- The `mytracelight_sdk.ai.monitoring` module was removed, including the `set_ai_pipeline_name` and `get_ai_pipeline_name` functions.
 - The deprecated `push_scope` and `configure_scope` APIs have been removed. Use `with new_scope():` to push a new scope and `scope = get_current_scope()` to retrieve the current scope instead.
 - The experimental `max_spans` option was removed.
 - The experimental `before_send_log` option was removed. Use the top-level `before_send_log` instead.
@@ -255,8 +255,8 @@ Additionally, the OpenAI integration now sets `gen_ai.operation.name` to `chat` 
 - The deprecated `set_measurement` API was removed.
 - The `include_local_variables` option was removed. Use `data_collection`'s `stack_frame_variables` as a drop-in replacement.
 - The `include_source_context` option was removed. Use `data_collection`'s `frame_context_lines` for more granular control over the source context reported by specifying the number of lines to include around the failing line, or set `frame_context_lines=0` to disable source context entirely.
-- The `event_scrubber` option and the `sentry_sdk.scrubber` module (`EventScrubber`, `DEFAULT_DENYLIST`, `DEFAULT_PII_DENYLIST`) were removed. Use `data_collection` to control what data is collected, and `before_send` for custom scrubbing. Note that local variables in stack frames are no longer scrubbed by default. To filter out sensitive variables (such as `password` or `token`), set `data_collection`'s `stack_frame_variables` to `{"mode": "denylist"}`. You can add your own terms with `"terms": [...]`.
-- Transaction profiling and related code was removed, including the `profiles_sample_rate` and `profiles_sampler` options and the `sleep` value of `profiler_mode`. Use continuous profiling instead, configured with `profile_session_sample_rate` and `profile_lifecycle`. The transaction-profiler exports from `sentry_sdk.profiler` (`Profile`, `Scheduler`, `ThreadScheduler`, `GeventScheduler`, `setup_profiler`, `teardown_profiler`, `has_profiling_enabled`, `MAX_PROFILE_DURATION_NS`, `PROFILE_MINIMUM_SAMPLES`) were removed as well.
+- The `event_scrubber` option and the `mytracelight_sdk.scrubber` module (`EventScrubber`, `DEFAULT_DENYLIST`, `DEFAULT_PII_DENYLIST`) were removed. Use `data_collection` to control what data is collected, and `before_send` for custom scrubbing. Note that local variables in stack frames are no longer scrubbed by default. To filter out sensitive variables (such as `password` or `token`), set `data_collection`'s `stack_frame_variables` to `{"mode": "denylist"}`. You can add your own terms with `"terms": [...]`.
+- Transaction profiling and related code was removed, including the `profiles_sample_rate` and `profiles_sampler` options and the `sleep` value of `profiler_mode`. Use continuous profiling instead, configured with `profile_session_sample_rate` and `profile_lifecycle`. The transaction-profiler exports from `mytracelight_sdk.profiler` (`Profile`, `Scheduler`, `ThreadScheduler`, `GeventScheduler`, `setup_profiler`, `teardown_profiler`, `has_profiling_enabled`, `MAX_PROFILE_DURATION_NS`, `PROFILE_MINIMUM_SAMPLES`) were removed as well.
 - The `start_profile_session` and `stop_profile_session` were removed in favor of `start_profiler` and `stop_profiler`, respectively.
 - The experimental `continuous_profiling_mode` option was removed. Use the top-level `profiler_mode`, instead.
 - Removed the deprecated Hub class and all uses of hub throughout the SDK in arguments, options, etc. Use a scope instead.
@@ -265,44 +265,44 @@ Additionally, the OpenAI integration now sets `gen_ai.operation.name` to `chat` 
 - The deprecated `propagate_traces` option has been removed. Use `trace_propagation_targets` instead, which gives you more power over trace propagation. Note that only the top-level `init` option was removed; the `propagate_traces` option of the Celery integration remains available.
 - The `trace_ignore_status_codes` option was removed.
 - The `update_current_span` API was removed.
-- The `sentry_sdk.tracing` module was removed, including the `Span`, `Transaction`, `NoOpSpan`, and `TransactionSource` classes. Import tracing primitives from `sentry_sdk.traces` instead. `TransactionSource` was replaced by `sentry_sdk.traces.SegmentNameSource`, which has the same values. The span classes from 2.x's span streaming mode, `sentry_sdk.traces.StreamedSpan` and `NoOpStreamedSpan`, are now called `Span` and `NoOpSpan`; the old names remain available as aliases.
+- The `mytracelight_sdk.tracing` module was removed, including the `Span`, `Transaction`, `NoOpSpan`, and `TransactionSource` classes. Import tracing primitives from `mytracelight_sdk.traces` instead. `TransactionSource` was replaced by `mytracelight_sdk.traces.SegmentNameSource`, which has the same values. The span classes from 2.x's span streaming mode, `mytracelight_sdk.traces.StreamedSpan` and `NoOpStreamedSpan`, are now called `Span` and `NoOpSpan`; the old names remain available as aliases.
 - The `stream_gen_ai_spans` option was removed. All spans are streamed now. If you previously set `stream_gen_ai_spans=False`, note that GenAI integrations no longer truncate messages (previously, only the last message was kept and truncated), and the OpenAI, Anthropic, LangChain, LiteLLM, and OpenAI Agents integrations no longer replace binary content in messages (for example, base64-encoded images) with `[Filtered]`. To prevent prompts and responses from being sent, set `data_collection`'s `gen_ai` `inputs` and/or `outputs` to `False`.
 - Span streaming is now the only tracing mode. The experimental `trace_lifecycle` option was removed. The top-level `trace_lifecycle` option is still accepted, but any value other than `"stream"` is ignored and logs a warning.
 
 ### Integrations
 
-- Removed the `transaction_style` option from server integrations (`DjangoIntegration`, `StarletteIntegration`, `FastApiIntegration`, `AioHttpIntegration`, `FlaskIntegration`, `PyramidIntegration`, `QuartIntegration`, `BottleIntegration`, `FalconIntegration`, `StarliteIntegration`, `LitestarIntegration` and `SentryAsgiMiddleware`). Segments are now always named after the route pattern (for example, `/users/<id>`). For the Flask, Quart, Bottle, Pyramid, and AIOHTTP integrations, this changes the default segment names, which were previously based on the endpoint, route, or handler name. Update any alerts, dashboards, or `ignore_spans` rules that match on the old names.
+- Removed the `transaction_style` option from server integrations (`DjangoIntegration`, `StarletteIntegration`, `FastApiIntegration`, `AioHttpIntegration`, `FlaskIntegration`, `PyramidIntegration`, `QuartIntegration`, `BottleIntegration`, `FalconIntegration`, `StarliteIntegration`, `LitestarIntegration` and `MyTraceLightAsgiMiddleware`). Segments are now always named after the route pattern (for example, `/users/<id>`). For the Flask, Quart, Bottle, Pyramid, and AIOHTTP integrations, this changes the default segment names, which were previously based on the endpoint, route, or handler name. Update any alerts, dashboards, or `ignore_spans` rules that match on the old names.
 - Removed the `include_prompts` option from GenAI integrations (`AnthropicIntegration`, `CohereIntegration`, `GoogleGenAIIntegration`, `HuggingfaceHubIntegration`, `LangchainIntegration`, `LanggraphIntegration`, `LiteLLMIntegration`, `MCPIntegration`, `OpenAIIntegration` and `PydanticAIIntegration`)
 - Removed the `LangchainIntegration`'s `max_spans` option.
 - Removed the `RedisIntegration`'s `max_data_size` option.
 - Removed the possibility to supply a specific client to the `LaunchDarklyIntegration`.
-- The `SentrySpanProcessor`, `SentryPropagator`, `instrumenter`, and associated OpenTelemetry compatibility code was removed along with the `opentelemetry` extra and the `SentryPropagator` entrypoint. Use the `OTLPIntegration` instead.
+- The `MyTraceLightSpanProcessor`, `MyTraceLightPropagator`, `instrumenter`, and associated OpenTelemetry compatibility code was removed along with the `opentelemetry` extra and the `MyTraceLightPropagator` entrypoint. Use the `OTLPIntegration` instead.
 - The experimental option `otel_powered_performance` has been removed together with the associated `OpenTelemetryIntegration` and `opentelemetry-experimental` extra.
 - The `failed_request_status_codes` integration option now only supports a set of integers as input. Lists of integers or containers of integers are no longer supported.
-- Removed Spotlight integration for Django. The SDK no longer injects `sentry_sdk.spotlight.SpotlightMiddleware` into your Django middleware when Spotlight is enabled and `DEBUG` is `True`, and the middleware itself was removed. The `SENTRY_SPOTLIGHT_ON_ERROR` and `SENTRY_SPOTLIGHT_MIDDLEWARE` environment variables have no effect anymore. See [Spotlight 2.0](https://github.com/getsentry/spotlight/issues/891) for more context.
+- Removed Spotlight integration for Django. The SDK no longer injects `mytracelight_sdk.spotlight.SpotlightMiddleware` into your Django middleware when Spotlight is enabled and `DEBUG` is `True`, and the middleware itself was removed. The `MYTRACELIGHT_SPOTLIGHT_ON_ERROR` and `MYTRACELIGHT_SPOTLIGHT_MIDDLEWARE` environment variables have no effect anymore. See [Spotlight 2.0](https://github.com/getsentry/spotlight/issues/891) for more context.
 - The deprecated parameter `propagate_hub` in `ThreadingIntegration()` was removed.
-- The `unsafe_context_data` parameter of `SentryAsgiMiddleware` was removed. If you were passing arguments to `SentryAsgiMiddleware` positionally, switch to keyword arguments, since the position of the remaining parameters has changed.
+- The `unsafe_context_data` parameter of `MyTraceLightAsgiMiddleware` was removed. If you were passing arguments to `MyTraceLightAsgiMiddleware` positionally, switch to keyword arguments, since the position of the remaining parameters has changed.
 - The `max_spans` option of the `LangchainIntegration` was removed.
 - `SanicIntegration` no longer accepts `unsampled_statuses`.
-- The `hash_query` method of the Strawberry integration's `SentryAsyncExtension` and `SentrySyncExtension` was removed, along with the `graphql.resource_name` span attribute.
+- The `hash_query` method of the Strawberry integration's `MyTraceLightAsyncExtension` and `MyTraceLightSyncExtension` was removed, along with the `graphql.resource_name` span attribute.
 - The `record_params` option of `AsyncPGIntegration` and `AioMySQLIntegration` was removed. Use the `database_query_data` setting of `data_collection` instead.
 
 ### Miscellaneous
 
-- A number of extras (installable via `sentry-sdk[extra-name]`) has been removed. Use the base package (`sentry-sdk`) instead; there is no difference in functionality. The following extras have been removed: `aiohttp`, `anthropic`, `arq`, `asyncpg`, `beam`, `bottle`, `celery`, `celery-redbeat`, `chalice`, `clickhouse-driver`, `django`, `falcon`, `fastapi`, `google-genai`, `httpx`, `huey`, `huggingface_hub`, `langchain`, `langgraph`, `launchdarkly`, `litellm`, `litestar`, `loguru`, `mcp`, `openai`, `openfeature`, `pydantic_ai`, `pymongo`, `pyspark`, `rq`, `sanic`, `sqlalchemy`, `starlette`, `starlite`, `statsig`, `tornado`, `unleash`.
+- A number of extras (installable via `mytracelight-sdk[extra-name]`) has been removed. Use the base package (`mytracelight-sdk`) instead; there is no difference in functionality. The following extras have been removed: `aiohttp`, `anthropic`, `arq`, `asyncpg`, `beam`, `bottle`, `celery`, `celery-redbeat`, `chalice`, `clickhouse-driver`, `django`, `falcon`, `fastapi`, `google-genai`, `httpx`, `huey`, `huggingface_hub`, `langchain`, `langgraph`, `launchdarkly`, `litellm`, `litestar`, `loguru`, `mcp`, `openai`, `openfeature`, `pydantic_ai`, `pymongo`, `pyspark`, `rq`, `sanic`, `sqlalchemy`, `starlette`, `starlite`, `statsig`, `tornado`, `unleash`.
 - `configure_debug_hub` was removed.
 - `Baggage.from_options` was removed.
 - `Transport.capture_event` was removed. Use `Transport.capture_envelope` instead.
 - `Envelope.add_transaction`, `Envelope.add_profile`, `Envelope.get_transaction_event`, and `Item.get_transaction_event` were removed.
-- `sentry_sdk.utils.event_from_exception` no longer accepts a `client_options` argument. The current client's options are used instead. If you were passing arguments positionally, note that `mechanism` is now the second positional argument.
+- `mytracelight_sdk.utils.event_from_exception` no longer accepts a `client_options` argument. The current client's options are used instead. If you were passing arguments positionally, note that `mechanism` is now the second positional argument.
 - Function transports were removed.
 - The `Scope.trace_propagation_meta` function no longer accepts a `span` as argument.
-- Direct assignment to `Scope.level` was removed. Use `sentry_sdk.set_level` instead.
-- Direct assignment to `Scope.user` was removed. Use `sentry_sdk.set_user` instead.
+- Direct assignment to `Scope.level` was removed. Use `mytracelight_sdk.set_level` instead.
+- Direct assignment to `Scope.user` was removed. Use `mytracelight_sdk.set_user` instead.
 - `Scope.iter_headers` was removed.
-- `Scope.start_transaction`, `Scope.start_streamed_span`, and `Scope.continue_trace` were removed. Use the top-level `sentry_sdk.start_span` and `sentry_sdk.continue_trace` instead.
-- The `SPANSTATUS`, `SPANTEMPLATE`, and `INSTRUMENTER` constants were removed from `sentry_sdk.consts`.
-- The SDK won't set any tags on its own anymore. As a consequence, events passed to `before_send` (and other event processors) will not have a `"tags"` key unless tags were set explicitly (e.g. via `sentry_sdk.set_tag`) or by an integration. If you access `event["tags"]` directly, use `event.get("tags", {})` or `event.setdefault("tags", {})` instead.
+- `Scope.start_transaction`, `Scope.start_streamed_span`, and `Scope.continue_trace` were removed. Use the top-level `mytracelight_sdk.start_span` and `mytracelight_sdk.continue_trace` instead.
+- The `SPANSTATUS`, `SPANTEMPLATE`, and `INSTRUMENTER` constants were removed from `mytracelight_sdk.consts`.
+- The SDK won't set any tags on its own anymore. As a consequence, events passed to `before_send` (and other event processors) will not have a `"tags"` key unless tags were set explicitly (e.g. via `mytracelight_sdk.set_tag`) or by an integration. If you access `event["tags"]` directly, use `event.get("tags", {})` or `event.setdefault("tags", {})` instead.
 
 ## Migration
 
@@ -313,7 +313,7 @@ The new `data_collection` defaults collect more data than `send_default_pii` did
 If you wish to restrict data collection to roughly match the previous behaviour of `send_default_pii=False`, you can use the following configuration:
 
 ```python
-sentry_sdk.init(
+mytracelight_sdk.init(
     data_collection={
         "user_info": False,
         "http_bodies": [],
@@ -351,51 +351,51 @@ sentry_sdk.init(
 
 ---------------------------------------------------------------------------------
 
-# Sentry SDK 2.0 Migration Guide
+# MyTraceLight SDK 2.0 Migration Guide
 
-Looking to upgrade from Sentry SDK 1.x to 2.x? Here's a comprehensive list of what's changed. Looking for a more digestable summary? See the [guide in the docs](https://docs.sentry.io/platforms/python/migration/1.x-to-2.x) with the most common migration patterns.
+Looking to upgrade from MyTraceLight SDK 1.x to 2.x? Here's a comprehensive list of what's changed. Looking for a more digestable summary? See the [guide in the docs](https://docs.mytracelight.my.id/platforms/python/migration/1.x-to-2.x) with the most common migration patterns.
 
 ## New Features
 
 - Additional integrations will now be activated automatically if the SDK detects the respective package is installed: Ariadne, ARQ, asyncpg, Chalice, clickhouse-driver, GQL, Graphene, huey, Loguru, PyMongo, Quart, Starlite, Strawberry.
-- While refactoring the [inner workings](https://docs.sentry.io/platforms/python/enriching-events/scopes/) of the SDK we added new top-level APIs for custom instrumentation called `new_scope` and `isolation_scope`. See the [Deprecated](#deprecated) section to see how they map to the existing APIs.
+- While refactoring the [inner workings](https://docs.mytracelight.my.id/platforms/python/enriching-events/scopes/) of the SDK we added new top-level APIs for custom instrumentation called `new_scope` and `isolation_scope`. See the [Deprecated](#deprecated) section to see how they map to the existing APIs.
 
 ## Changed
 
 - The Pyramid integration will not capture errors that might happen in `authenticated_userid()` in a custom `AuthenticationPolicy` class.
 - A typo in the name of the `MetricsAggregator` method `need_code_location` was fixed.
-- The `BackgroundWorker` thread used to process events was renamed from `raven-sentry.BackgroundWorker` to `sentry-sdk.BackgroundWorker`.
-- The `reraise` function was moved from `sentry_sdk._compat` to `sentry_sdk.utils`.
-- The `_ScopeManager` was moved from `sentry_sdk.hub` to `sentry_sdk.scope`.
+- The `BackgroundWorker` thread used to process events was renamed from `raven-mytracelight.BackgroundWorker` to `mytracelight-sdk.BackgroundWorker`.
+- The `reraise` function was moved from `mytracelight_sdk._compat` to `mytracelight_sdk.utils`.
+- The `_ScopeManager` was moved from `mytracelight_sdk.hub` to `mytracelight_sdk.scope`.
 - The signature for the metrics callback function set with `before_emit_metric` has changed from `before_emit_metric(key, tags)` to `before_emit_metric(key, value, unit, tags)`
-- Moved the contents of `tracing_utils_py3.py` to `tracing_utils.py`. The `start_child_span_decorator` is now in `sentry_sdk.tracing_utils`.
-- The actual implementation of `get_current_span` was moved to `sentry_sdk.tracing_utils`. `sentry_sdk.get_current_span` is still accessible as part of the top-level API.
-- `sentry_sdk.tracing_utils.add_query_source()`: Removed the `hub` parameter. It is not necessary anymore.
-- `sentry_sdk.tracing_utils.record_sql_queries()`: Removed the `hub` parameter. It is not necessary anymore.
-- `sentry_sdk.tracing_utils.get_current_span()` does now take a `scope` instead of a `hub` as parameter.
-- `sentry_sdk.tracing_utils.should_propagate_trace()` now takes a `Client` instead of a `Hub` as first parameter.
-- `sentry_sdk.utils.is_sentry_url()` now takes a `Client` instead of a `Hub` as first parameter.
-- `sentry_sdk.utils._get_contextvars` does not return a tuple with three values, but a tuple with two values. The `copy_context` was removed.
+- Moved the contents of `tracing_utils_py3.py` to `tracing_utils.py`. The `start_child_span_decorator` is now in `mytracelight_sdk.tracing_utils`.
+- The actual implementation of `get_current_span` was moved to `mytracelight_sdk.tracing_utils`. `mytracelight_sdk.get_current_span` is still accessible as part of the top-level API.
+- `mytracelight_sdk.tracing_utils.add_query_source()`: Removed the `hub` parameter. It is not necessary anymore.
+- `mytracelight_sdk.tracing_utils.record_sql_queries()`: Removed the `hub` parameter. It is not necessary anymore.
+- `mytracelight_sdk.tracing_utils.get_current_span()` does now take a `scope` instead of a `hub` as parameter.
+- `mytracelight_sdk.tracing_utils.should_propagate_trace()` now takes a `Client` instead of a `Hub` as first parameter.
+- `mytracelight_sdk.utils.is_mytracelight_url()` now takes a `Client` instead of a `Hub` as first parameter.
+- `mytracelight_sdk.utils._get_contextvars` does not return a tuple with three values, but a tuple with two values. The `copy_context` was removed.
 - You no longer have to use `configure_scope` to mutate a transaction. Instead, you simply get the current scope to mutate the transaction. Here is a recipe on how to change your code to make it work:
   Your existing implementation:
 
   ```python
-  transaction = sentry_sdk.transaction(...)
+  transaction = mytracelight_sdk.transaction(...)
 
   # later in the code execution:
 
-  with sentry_sdk.configure_scope() as scope:
+  with mytracelight_sdk.configure_scope() as scope:
       scope.set_transaction_name("new-transaction-name")
   ```
 
   needs to be changed to this:
 
   ```python
-  transaction = sentry_sdk.transaction(...)
+  transaction = mytracelight_sdk.transaction(...)
 
   # later in the code execution:
 
-  scope = sentry_sdk.get_current_scope()
+  scope = mytracelight_sdk.get_current_scope()
   scope.set_transaction_name("new-transaction-name")
   ```
 
@@ -405,10 +405,10 @@ Looking to upgrade from Sentry SDK 1.x to 2.x? Here's a comprehensive list of wh
 
   | Class                                 | Abstract methods                       |
   | ------------------------------------- | -------------------------------------- |
-  | `sentry_sdk.integrations.Integration` | `setup_once`                           |
-  | `sentry_sdk.metrics.Metric`           | `add`, `serialize_value`, and `weight` |
-  | `sentry_sdk.profiler.Scheduler`       | `setup` and `teardown`                 |
-  | `sentry_sdk.transport.Transport`      | `capture_envelope`                     |
+  | `mytracelight_sdk.integrations.Integration` | `setup_once`                           |
+  | `mytracelight_sdk.metrics.Metric`           | `add`, `serialize_value`, and `weight` |
+  | `mytracelight_sdk.profiler.Scheduler`       | `setup` and `teardown`                 |
+  | `mytracelight_sdk.transport.Transport`      | `capture_envelope`                     |
 
     </details>
 
@@ -420,24 +420,24 @@ Looking to upgrade from Sentry SDK 1.x to 2.x? Here's a comprehensive list of wh
 - Removed support for Flask 0.\*.
 - Removed support for gRPC < 1.39.
 - Removed support for Tornado < 6.
-- Removed support for sending events to the `/store` endpoint. Everything is now sent to the `/envelope` endpoint. If you're on SaaS you don't have to worry about this, but if you're running Sentry yourself you'll need version `20.6.0` or higher of self-hosted Sentry.
-- The deprecated `with_locals` configuration option was removed. Use `include_local_variables` instead. See https://docs.sentry.io/platforms/python/configuration/options/#include-local-variables.
-- The deprecated `request_bodies` configuration option was removed. Use `max_request_body_size`. See https://docs.sentry.io/platforms/python/configuration/options/#max-request-body-size.
+- Removed support for sending events to the `/store` endpoint. Everything is now sent to the `/envelope` endpoint. If you're on SaaS you don't have to worry about this, but if you're running MyTraceLight yourself you'll need version `20.6.0` or higher of self-hosted MyTraceLight.
+- The deprecated `with_locals` configuration option was removed. Use `include_local_variables` instead. See https://docs.mytracelight.my.id/platforms/python/configuration/options/#include-local-variables.
+- The deprecated `request_bodies` configuration option was removed. Use `max_request_body_size`. See https://docs.mytracelight.my.id/platforms/python/configuration/options/#max-request-body-size.
 - Removed support for `user.segment`. It was also removed from the trace header as well as from the dynamic sampling context.
 - Removed support for the `install` method for custom integrations. Please use `setup_once` instead.
-- Removed `sentry_sdk.tracing.Span.new_span`. Use `sentry_sdk.tracing.Span.start_child` instead.
-- Removed `sentry_sdk.tracing.Transaction.new_span`. Use `sentry_sdk.tracing.Transaction.start_child` instead.
-- Removed support for creating transactions via `sentry_sdk.tracing.Span(transaction=...)`. To create a transaction, please use `sentry_sdk.tracing.Transaction(name=...)`.
-- Removed `sentry_sdk.utils.Auth.store_api_url`.
-- `sentry_sdk.utils.Auth.get_api_url`'s now accepts a `sentry_sdk.consts.EndpointType` enum instead of a string as its only parameter. We recommend omitting this argument when calling the function, since the parameter's default value is the only possible `sentry_sdk.consts.EndpointType` value. The parameter exists for future compatibility.
-- Removed `tracing_utils_py2.py`. The `start_child_span_decorator` is now in `sentry_sdk.tracing_utils`.
-- Removed the `sentry_sdk.profiler.Scheduler.stop_profiling` method. Any calls to this method can simply be removed, since this was a no-op method.
+- Removed `mytracelight_sdk.tracing.Span.new_span`. Use `mytracelight_sdk.tracing.Span.start_child` instead.
+- Removed `mytracelight_sdk.tracing.Transaction.new_span`. Use `mytracelight_sdk.tracing.Transaction.start_child` instead.
+- Removed support for creating transactions via `mytracelight_sdk.tracing.Span(transaction=...)`. To create a transaction, please use `mytracelight_sdk.tracing.Transaction(name=...)`.
+- Removed `mytracelight_sdk.utils.Auth.store_api_url`.
+- `mytracelight_sdk.utils.Auth.get_api_url`'s now accepts a `mytracelight_sdk.consts.EndpointType` enum instead of a string as its only parameter. We recommend omitting this argument when calling the function, since the parameter's default value is the only possible `mytracelight_sdk.consts.EndpointType` value. The parameter exists for future compatibility.
+- Removed `tracing_utils_py2.py`. The `start_child_span_decorator` is now in `mytracelight_sdk.tracing_utils`.
+- Removed the `mytracelight_sdk.profiler.Scheduler.stop_profiling` method. Any calls to this method can simply be removed, since this was a no-op method.
 - Removed the experimental `metrics_summary_sample_rate` config option.
 - Removed the experimental `should_summarize_metric` config option.
 
 ## Deprecated
 
-- Using the `Hub` directly as well as using hub-based APIs has been deprecated. Where available, use [the top-level API instead](sentry_sdk/api.py); otherwise use the [scope API](sentry_sdk/scope.py) or the [client API](sentry_sdk/client.py).
+- Using the `Hub` directly as well as using hub-based APIs has been deprecated. Where available, use [the top-level API instead](mytracelight_sdk/api.py); otherwise use the [scope API](mytracelight_sdk/scope.py) or the [client API](mytracelight_sdk/client.py).
 
   Before:
 
@@ -449,9 +449,9 @@ Looking to upgrade from Sentry SDK 1.x to 2.x? Here's a comprehensive list of wh
   After:
 
   ```python
-  import sentry_sdk
+  import mytracelight_sdk
 
-  with sentry_sdk.start_span(...):
+  with mytracelight_sdk.start_span(...):
       # do something
   ```
 
@@ -467,9 +467,9 @@ Looking to upgrade from Sentry SDK 1.x to 2.x? Here's a comprehensive list of wh
   After:
 
   ```python
-  import sentry_sdk
+  import mytracelight_sdk
 
-  with sentry_sdk.isolation_scope() as scope:
+  with mytracelight_sdk.isolation_scope() as scope:
       # do something with the forked scope
   ```
 
@@ -485,7 +485,7 @@ Looking to upgrade from Sentry SDK 1.x to 2.x? Here's a comprehensive list of wh
   After:
 
   ```python
-  from sentry_sdk import get_current_scope
+  from mytracelight_sdk import get_current_scope
 
   scope = get_current_scope()
   # do something with `scope`
@@ -494,7 +494,7 @@ Looking to upgrade from Sentry SDK 1.x to 2.x? Here's a comprehensive list of wh
   Or:
 
   ```python
-  from sentry_sdk import get_isolation_scope
+  from mytracelight_sdk import get_isolation_scope
 
   scope = get_isolation_scope()
   # do something with `scope`
@@ -514,32 +514,32 @@ Looking to upgrade from Sentry SDK 1.x to 2.x? Here's a comprehensive list of wh
   After:
 
   ```python
-  import sentry_sdk
+  import mytracelight_sdk
 
-  with sentry_sdk.new_scope() as scope:
+  with mytracelight_sdk.new_scope() as scope:
       # do something with `scope`
   ```
 
   Or:
 
   ```python
-  import sentry_sdk
+  import mytracelight_sdk
 
-  with sentry_sdk.isolation_scope() as scope:
+  with mytracelight_sdk.isolation_scope() as scope:
       # do something with `scope`
   ```
 
   `new_scope()` will fork the current scope, while `isolation_scope()` will fork the isolation scope. The lifecycle of a single isolation scope roughly translates to the lifecycle of a transaction in most cases, so if you're looking to create a new separated scope for a whole request-response cycle or task execution, go for `isolation_scope()`. If you want to wrap a smaller unit code, fork the current scope instead with `new_scope()`.
 
-- Accessing the client via the hub has been deprecated. Use the top-level `sentry_sdk.get_client()` to get the current client.
+- Accessing the client via the hub has been deprecated. Use the top-level `mytracelight_sdk.get_client()` to get the current client.
 - `profiler_mode` and `profiles_sample_rate` have been deprecated as `_experiments` options. Use them as top level options instead:
   ```python
-  sentry_sdk.init(
+  mytracelight_sdk.init(
       ...,
       profiler_mode="thread",
       profiles_sample_rate=1.0,
   )
   ```
-- Deprecated `sentry_sdk.transport.Transport.capture_event`. Please use `sentry_sdk.transport.Transport.capture_envelope`, instead.
-- Passing a function to `sentry_sdk.init`'s `transport` keyword argument has been deprecated. If you wish to provide a custom transport, please pass a `sentry_sdk.transport.Transport` instance or a subclass.
+- Deprecated `mytracelight_sdk.transport.Transport.capture_event`. Please use `mytracelight_sdk.transport.Transport.capture_envelope`, instead.
+- Passing a function to `mytracelight_sdk.init`'s `transport` keyword argument has been deprecated. If you wish to provide a custom transport, please pass a `mytracelight_sdk.transport.Transport` instance or a subclass.
 - The parameter `propagate_hub` in `ThreadingIntegration()` was deprecated and renamed to `propagate_scope`.

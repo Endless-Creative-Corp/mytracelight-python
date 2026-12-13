@@ -7,8 +7,8 @@ from arq import cron
 from arq.connections import ArqRedis
 from fakeredis.aioredis import FakeRedis
 
-import sentry_sdk
-from sentry_sdk.integrations.arq import ArqIntegration, _get_monitor_config
+import mytracelight_sdk
+from mytracelight_sdk.integrations.arq import ArqIntegration, _get_monitor_config
 
 try:
     from zoneinfo import ZoneInfo
@@ -73,8 +73,8 @@ async def _run_cron_jobs(*cron_jobs, **settings):
 
 
 @pytest.mark.asyncio
-async def test_cron_job_ok(sentry_init, capture_envelopes):
-    sentry_init(integrations=[ArqIntegration(monitor_cron_jobs=True)])
+async def test_cron_job_ok(mytracelight_init, capture_envelopes):
+    mytracelight_init(integrations=[ArqIntegration(monitor_cron_jobs=True)])
     envelopes = capture_envelopes()
 
     await _run_cron_jobs(
@@ -95,8 +95,8 @@ async def test_cron_job_ok(sentry_init, capture_envelopes):
 
 
 @pytest.mark.asyncio
-async def test_cron_job_error(sentry_init, capture_envelopes):
-    sentry_init(integrations=[ArqIntegration(monitor_cron_jobs=True)])
+async def test_cron_job_error(mytracelight_init, capture_envelopes):
+    mytracelight_init(integrations=[ArqIntegration(monitor_cron_jobs=True)])
     envelopes = capture_envelopes()
 
     await _run_cron_jobs(
@@ -124,10 +124,10 @@ async def test_cron_job_error(sentry_init, capture_envelopes):
     ],
 )
 async def test_unsupported_schedule_not_monitored(
-    sentry_init, capture_envelopes, monkeypatch, kwargs, tz
+    mytracelight_init, capture_envelopes, monkeypatch, kwargs, tz
 ):
     monkeypatch.setattr(time, "timezone", -tz.utcoffset(None).total_seconds())
-    sentry_init(integrations=[ArqIntegration(monitor_cron_jobs=True)])
+    mytracelight_init(integrations=[ArqIntegration(monitor_cron_jobs=True)])
     envelopes = capture_envelopes()
     calls = []
 
@@ -143,8 +143,8 @@ async def test_unsupported_schedule_not_monitored(
 
 
 @pytest.mark.asyncio
-async def test_cron_jobs_not_monitored_by_default(sentry_init, capture_envelopes):
-    sentry_init(integrations=[ArqIntegration()])
+async def test_cron_jobs_not_monitored_by_default(mytracelight_init, capture_envelopes):
+    mytracelight_init(integrations=[ArqIntegration()])
     envelopes = capture_envelopes()
 
     await _run_cron_jobs(cron(ok_job, run_at_startup=True))
@@ -153,8 +153,8 @@ async def test_cron_jobs_not_monitored_by_default(sentry_init, capture_envelopes
 
 
 @pytest.mark.asyncio
-async def test_exclude_cron_jobs(sentry_init, capture_envelopes):
-    sentry_init(
+async def test_exclude_cron_jobs(mytracelight_init, capture_envelopes):
+    mytracelight_init(
         integrations=[
             ArqIntegration(monitor_cron_jobs=True, exclude_cron_jobs=["ok_.*"])
         ]
@@ -171,8 +171,8 @@ async def test_exclude_cron_jobs(sentry_init, capture_envelopes):
 
 
 @pytest.mark.asyncio
-async def test_cron_job_monitored_once(sentry_init, capture_envelopes):
-    sentry_init(integrations=[ArqIntegration(monitor_cron_jobs=True)])
+async def test_cron_job_monitored_once(mytracelight_init, capture_envelopes):
+    mytracelight_init(integrations=[ArqIntegration(monitor_cron_jobs=True)])
     envelopes = capture_envelopes()
 
     cron_job = cron(ok_job, run_at_startup=True)
@@ -184,14 +184,14 @@ async def test_cron_job_monitored_once(sentry_init, capture_envelopes):
     assert statuses[:4] == ["in_progress", "ok", "in_progress", "ok"]
 
 
-@sentry_sdk.monitor(monitor_slug="decorated")
+@mytracelight_sdk.monitor(monitor_slug="decorated")
 async def decorated_job(ctx):
     pass
 
 
 @pytest.mark.asyncio
-async def test_monitor_decorated_cron_job_reports_once(sentry_init, capture_envelopes):
-    sentry_init(integrations=[ArqIntegration(monitor_cron_jobs=True)])
+async def test_monitor_decorated_cron_job_reports_once(mytracelight_init, capture_envelopes):
+    mytracelight_init(integrations=[ArqIntegration(monitor_cron_jobs=True)])
     envelopes = capture_envelopes()
 
     await _run_cron_jobs(

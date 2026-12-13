@@ -6,16 +6,16 @@ import pytest
 from cohere import ChatMessage, Client
 from httpx import Client as HTTPXClient
 
-import sentry_sdk
-from sentry_sdk.consts import OP, SPANDATA
-from sentry_sdk.integrations.cohere import CohereIntegration
+import mytracelight_sdk
+from mytracelight_sdk.consts import OP, SPANDATA
+from mytracelight_sdk.integrations.cohere import CohereIntegration
 
 
 def test_nonstreaming_chat(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[CohereIntegration()],
         traces_sample_rate=1.0,
         data_collection={
@@ -50,7 +50,7 @@ def test_nonstreaming_chat(
     ).text
 
     assert response == "the model response"
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     assert len(items) == 1
     span = items[0].payload
@@ -75,10 +75,10 @@ def test_nonstreaming_chat(
 
 
 def test_nonstreaming_chat_no_sensitive_data(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[CohereIntegration()],
         traces_sample_rate=1.0,
         data_collection={
@@ -113,7 +113,7 @@ def test_nonstreaming_chat_no_sensitive_data(
     ).text
 
     assert response == "the model response"
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     assert len(items) == 1
     span = items[0].payload
@@ -131,10 +131,10 @@ def test_nonstreaming_chat_no_sensitive_data(
 
 
 def test_streaming_chat(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[CohereIntegration()],
         traces_sample_rate=1.0,
         data_collection={
@@ -184,7 +184,7 @@ def test_streaming_chat(
     response_string = responses[-1].response.text
 
     assert response_string == "the model response"
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     assert len(items) == 1
     span = items[0].payload
@@ -209,10 +209,10 @@ def test_streaming_chat(
 
 
 def test_streaming_chat_no_sensitive_data(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[CohereIntegration()],
         traces_sample_rate=1.0,
         data_collection={
@@ -262,7 +262,7 @@ def test_streaming_chat_no_sensitive_data(
     response_string = responses[-1].response.text
 
     assert response_string == "the model response"
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     assert len(items) == 1
     span = items[0].payload
@@ -280,10 +280,10 @@ def test_streaming_chat_no_sensitive_data(
 
 
 def test_embed(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[CohereIntegration()],
         traces_sample_rate=1.0,
         data_collection={
@@ -316,7 +316,7 @@ def test_embed(
     response = client.embed(texts=["hello"], model="text-embedding-3-large")
 
     assert len(response.embeddings[0]) == 3
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     assert len(items) == 1
     span = items[0].payload
@@ -330,10 +330,10 @@ def test_embed(
 
 
 def test_embed_no_sensitive_data(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[CohereIntegration()],
         traces_sample_rate=1.0,
         data_collection={
@@ -366,7 +366,7 @@ def test_embed_no_sensitive_data(
     response = client.embed(texts=["hello"], model="text-embedding-3-large")
 
     assert len(response.embeddings[0]) == 3
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     assert len(items) == 1
     span = items[0].payload
@@ -379,8 +379,8 @@ def test_embed_no_sensitive_data(
     assert span["attributes"]["gen_ai.usage.total_tokens"] == 10
 
 
-def test_bad_chat(sentry_init, capture_items):
-    sentry_init(
+def test_bad_chat(mytracelight_init, capture_items):
+    mytracelight_init(
         integrations=[CohereIntegration()],
         traces_sample_rate=1.0,
     )
@@ -397,13 +397,13 @@ def test_bad_chat(sentry_init, capture_items):
     (event,) = (item.payload for item in items if item.type == "event")
     assert event["level"] == "error"
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     (span,) = (item.payload for item in items if item.type == "span")
     assert span["status"] == "error"
 
 
-def test_span_status_error(sentry_init, capture_items):
-    sentry_init(
+def test_span_status_error(mytracelight_init, capture_items):
+    mytracelight_init(
         integrations=[CohereIntegration()],
         traces_sample_rate=1.0,
     )
@@ -416,15 +416,15 @@ def test_span_status_error(sentry_init, capture_items):
     with pytest.raises(httpx.HTTPError):
         client.chat(model="some-model", message="hello")
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     assert len(items) == 1
     span = items[0].payload
     assert span["status"] == "error"
 
 
-def test_span_origin_chat(sentry_init, capture_items):
-    sentry_init(
+def test_span_origin_chat(mytracelight_init, capture_items):
+    mytracelight_init(
         integrations=[CohereIntegration()],
         traces_sample_rate=1.0,
     )
@@ -453,13 +453,13 @@ def test_span_origin_chat(sentry_init, capture_items):
         message="hello",
     ).text
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     (span,) = (item.payload for item in items)
     assert span["attributes"]["sentry.origin"] == "auto.ai.cohere"
 
 
-def test_span_origin_embed(sentry_init, capture_items):
-    sentry_init(
+def test_span_origin_embed(mytracelight_init, capture_items):
+    mytracelight_init(
         integrations=[CohereIntegration()],
         traces_sample_rate=1.0,
     )
@@ -486,7 +486,7 @@ def test_span_origin_embed(sentry_init, capture_items):
 
     client.embed(texts=["hello"], model="text-embedding-3-large")
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     (span,) = (item.payload for item in items)
     assert span["attributes"]["sentry.origin"] == "auto.ai.cohere"
 
@@ -509,7 +509,7 @@ DATA_COLLECTION_CASES = [
 
 
 def _init_with_data_collection(
-    sentry_init,
+    mytracelight_init,
     data_collection,
 ):
     kwargs = dict(
@@ -519,7 +519,7 @@ def _init_with_data_collection(
     if data_collection is not None:
         kwargs["data_collection"] = data_collection
 
-    sentry_init(**kwargs)
+    mytracelight_init(**kwargs)
 
 
 @pytest.mark.parametrize(
@@ -527,14 +527,14 @@ def _init_with_data_collection(
     DATA_COLLECTION_CASES,
 )
 def test_nonstreaming_chat_data_collection(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     data_collection,
     expect_inputs,
     expect_outputs,
 ):
     _init_with_data_collection(
-        sentry_init,
+        mytracelight_init,
         data_collection,
     )
 
@@ -570,7 +570,7 @@ def test_nonstreaming_chat_data_collection(
         message="hello",
         preamble="be concise",
     )
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     assert len(items) == 1
     attributes = items[0].payload["attributes"]
 
@@ -601,14 +601,14 @@ def test_nonstreaming_chat_data_collection(
     DATA_COLLECTION_CASES,
 )
 def test_streaming_chat_data_collection(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     data_collection,
     expect_inputs,
     expect_outputs,
 ):
     _init_with_data_collection(
-        sentry_init,
+        mytracelight_init,
         data_collection,
     )
 
@@ -658,7 +658,7 @@ def test_streaming_chat_data_collection(
             preamble="be concise",
         )
     )
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     assert len(items) == 1
     attributes = items[0].payload["attributes"]
 
@@ -688,14 +688,14 @@ def test_streaming_chat_data_collection(
     DATA_COLLECTION_CASES,
 )
 def test_embed_data_collection(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     data_collection,
     expect_inputs,
     expect_outputs,
 ):
     _init_with_data_collection(
-        sentry_init,
+        mytracelight_init,
         data_collection,
     )
 
@@ -719,7 +719,7 @@ def test_embed_data_collection(
     items = capture_items("span")
 
     client.embed(texts=["hello"], model="text-embedding-3-large")
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     assert len(items) == 1
     attributes = items[0].payload["attributes"]
 

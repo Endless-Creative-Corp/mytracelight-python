@@ -3,7 +3,7 @@ from unittest.mock import Mock
 
 import pytest
 
-from sentry_sdk.tracing_utils import PropagationContext
+from mytracelight_sdk.tracing_utils import PropagationContext
 
 SAMPLED_FLAG = {
     None: "",
@@ -144,11 +144,11 @@ def test_sample_rand_filled(parent_sampled, sample_rate, expected_interval):
         rv.randrange = mock_randrange
         return rv
 
-    with mock.patch("sentry_sdk.tracing_utils.Random", mock_random_class):
+    with mock.patch("mytracelight_sdk.tracing_utils.Random", mock_random_class):
         ctx = PropagationContext().from_incoming_data(
             {
                 "sentry-trace": f"00000000000000000000000000000000-0000000000000000{SAMPLED_FLAG[parent_sampled]}",
-                # Placeholder is needed, since we only add sample_rand if sentry items are present in baggage
+                # Placeholder is needed, since we only add sample_rand if mytracelight items are present in baggage
                 "baggage": f"sentry-placeholder=asdf{sample_rate_str}",
             }
         )
@@ -170,7 +170,7 @@ def test_sample_rand_rounds_down():
         rv.randrange = mock_randrange
         return rv
 
-    with mock.patch("sentry_sdk.tracing_utils.Random", mock_random_class):
+    with mock.patch("mytracelight_sdk.tracing_utils.Random", mock_random_class):
         ctx = PropagationContext().from_incoming_data(
             {
                 "sentry-trace": "00000000000000000000000000000000-0000000000000000",

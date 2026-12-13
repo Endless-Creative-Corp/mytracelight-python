@@ -3,11 +3,11 @@ import os
 import pytest
 from celery.contrib.testing.worker import start_worker
 
-from sentry_sdk.utils import logger
+from mytracelight_sdk.utils import logger
 from tests.integrations.celery.integration_tests import run_beat
 
 REDIS_SERVER = (
-    f"redis://{os.environ.get('SENTRY_PYTHON_TEST_REDIS_HOST', '127.0.0.1')}:6379"
+    f"redis://{os.environ.get('MYTRACELIGHT_PYTHON_TEST_REDIS_HOST', '127.0.0.1')}:6379"
 )
 REDIS_DB = 15
 
@@ -26,16 +26,16 @@ def celery_config():
 
 
 @pytest.fixture
-def celery_init(sentry_init, celery_config):
+def celery_init(mytracelight_init, celery_config):
     """
-    Create a Sentry instrumented Celery app.
+    Create a MyTraceLight instrumented Celery app.
     """
     from celery import Celery
 
-    from sentry_sdk.integrations.celery import CeleryIntegration
+    from mytracelight_sdk.integrations.celery import CeleryIntegration
 
     def inner(propagate_traces=True, monitor_beat_tasks=False, **kwargs):
-        sentry_init(
+        mytracelight_init(
             integrations=[
                 CeleryIntegration(
                     propagate_traces=propagate_traces,
@@ -60,7 +60,7 @@ def test_explanation(celery_init, capture_envelopes):
 
     # First initialize a Celery app.
     # You can give the options of CeleryIntegrations
-    # and the options for `sentry_dks.init` as keyword arguments.
+    # and the options for `mytracelight_dks.init` as keyword arguments.
     # See the celery_init fixture for details.
     app = celery_init(
         monitor_beat_tasks=True,

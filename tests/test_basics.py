@@ -10,9 +10,9 @@ from collections import Counter
 
 import pytest
 
-import sentry_sdk
-import sentry_sdk.scope
-from sentry_sdk import (
+import mytracelight_sdk
+import mytracelight_sdk.scope
+from mytracelight_sdk import (
     add_breadcrumb,
     capture_event,
     capture_exception,
@@ -22,18 +22,18 @@ from sentry_sdk import (
     last_event_id,
     new_scope,
 )
-from sentry_sdk.integrations import (
+from mytracelight_sdk.integrations import (
     _AUTO_ENABLING_INTEGRATIONS,
     _DEFAULT_INTEGRATIONS,
     DidNotEnable,
     Integration,
     setup_integrations,
 )
-from sentry_sdk.integrations.dedupe import DedupeIntegration
-from sentry_sdk.integrations.logging import LoggingIntegration
-from sentry_sdk.integrations.stdlib import StdlibIntegration
-from sentry_sdk.scope import add_global_event_processor
-from sentry_sdk.utils import datetime_from_isoformat, get_sdk_name, reraise
+from mytracelight_sdk.integrations.dedupe import DedupeIntegration
+from mytracelight_sdk.integrations.logging import LoggingIntegration
+from mytracelight_sdk.integrations.stdlib import StdlibIntegration
+from mytracelight_sdk.scope import add_global_event_processor
+from mytracelight_sdk.utils import datetime_from_isoformat, get_sdk_name, reraise
 
 
 class NoOpIntegration(Integration):
@@ -54,15 +54,15 @@ class NoOpIntegration(Integration):
         return type(__value) == type(self)
 
 
-def test_processors(sentry_init, capture_events):
-    sentry_init()
+def test_processors(mytracelight_init, capture_events):
+    mytracelight_init()
     events = capture_events()
 
     def error_processor(event, exc_info):
         event["exception"]["values"][0]["value"] += " whatever"
         return event
 
-    sentry_sdk.get_isolation_scope().add_error_processor(error_processor, ValueError)
+    mytracelight_sdk.get_isolation_scope().add_error_processor(error_processor, ValueError)
 
     try:
         raise ValueError("aha!")
@@ -94,13 +94,13 @@ class ModuleImportErrorSimulator:
         sys.meta_path.remove(self)
 
 
-def test_auto_enabling_integrations_catches_import_error(sentry_init, caplog):
+def test_auto_enabling_integrations_catches_import_error(mytracelight_init, caplog):
     caplog.set_level(logging.DEBUG)
 
     with ModuleImportErrorSimulator(
         [i.rsplit(".", 1)[0] for i in _AUTO_ENABLING_INTEGRATIONS]
     ):
-        sentry_init(auto_enabling_integrations=True, debug=True)
+        mytracelight_init(auto_enabling_integrations=True, debug=True)
 
     for import_string in _AUTO_ENABLING_INTEGRATIONS:
         assert any(
@@ -111,8 +111,8 @@ def test_auto_enabling_integrations_catches_import_error(sentry_init, caplog):
         ), "Problem with checking auto enabling {}".format(import_string)
 
 
-def test_generic_mechanism(sentry_init, capture_events):
-    sentry_init()
+def test_generic_mechanism(mytracelight_init, capture_events):
+    mytracelight_init()
     events = capture_events()
 
     try:
@@ -125,7 +125,7 @@ def test_generic_mechanism(sentry_init, capture_events):
     assert event["exception"]["values"][0]["mechanism"]["handled"]
 
 
-def test_option_before_send(sentry_init, capture_events):
+def test_option_before_send(mytracelight_init, capture_events):
     def before_send(event, hint):
         event["extra"] = {"before_send_called": True}
         return event
@@ -136,7 +136,7 @@ def test_option_before_send(sentry_init, capture_events):
         except Exception:
             capture_exception()
 
-    sentry_init(before_send=before_send)
+    mytracelight_init(before_send=before_send)
     events = capture_events()
 
     do_this()
@@ -145,7 +145,7 @@ def test_option_before_send(sentry_init, capture_events):
     assert event["extra"] == {"before_send_called": True}
 
 
-def test_option_before_send_discard(sentry_init, capture_events):
+def test_option_before_send_discard(mytracelight_init, capture_events):
     def before_send_discard(event, hint):
         return None
 
@@ -155,7 +155,7 @@ def test_option_before_send_discard(sentry_init, capture_events):
         except Exception:
             capture_exception()
 
-    sentry_init(before_send=before_send_discard)
+    mytracelight_init(before_send=before_send_discard)
     events = capture_events()
 
     do_this()
@@ -163,7 +163,7 @@ def test_option_before_send_discard(sentry_init, capture_events):
     assert len(events) == 0
 
 
-def test_option_before_breadcrumb(sentry_init, capture_events, monkeypatch):
+def test_option_before_breadcrumb(mytracelight_init, capture_events, monkeypatch):
     drop_events = False
     drop_breadcrumbs = False
     reports = []
@@ -183,11 +183,11 @@ def test_option_before_breadcrumb(sentry_init, capture_events, monkeypatch):
             crumb["data"] = {"foo": "bar"}
             return crumb
 
-    sentry_init(before_send=before_send, before_breadcrumb=before_breadcrumb)
+    mytracelight_init(before_send=before_send, before_breadcrumb=before_breadcrumb)
     events = capture_events()
 
     monkeypatch.setattr(
-        sentry_sdk.get_client().transport, "record_lost_event", record_lost_event
+        mytracelight_sdk.get_client().transport, "record_lost_event", record_lost_event
     )
 
     def do_this():
@@ -216,13 +216,13 @@ def test_option_before_breadcrumb(sentry_init, capture_events, monkeypatch):
 
 
 @pytest.mark.tests_internal_exceptions
-def test_option_before_breadcrumb_exception(sentry_init, capture_events):
+def test_option_before_breadcrumb_exception(mytracelight_init, capture_events):
     """Breadcrumb is dropped if before_breadcrumb raises an exception."""
 
     def before_breadcrumb(crumb, hint):
         1 / 0
 
-    sentry_init(before_breadcrumb=before_breadcrumb)
+    mytracelight_init(before_breadcrumb=before_breadcrumb)
     events = capture_events()
 
     def do_this():
@@ -240,14 +240,14 @@ def test_option_before_breadcrumb_exception(sentry_init, capture_events):
     assert event["breadcrumbs"]["values"] == []
 
 
-def test_breadcrumb_arguments(sentry_init):
+def test_breadcrumb_arguments(mytracelight_init):
     assert_hint = {"bar": 42}
 
     def before_breadcrumb(crumb, hint):
         assert crumb["foo"] == 42
         assert hint == assert_hint
 
-    sentry_init(before_breadcrumb=before_breadcrumb)
+    mytracelight_init(before_breadcrumb=before_breadcrumb)
 
     add_breadcrumb(foo=42, hint=dict(bar=42))
     add_breadcrumb(dict(foo=42), dict(bar=42))
@@ -259,8 +259,8 @@ def test_breadcrumb_arguments(sentry_init):
     add_breadcrumb(crumb=dict(foo=42))
 
 
-def test_breadcrumbs(sentry_init, capture_events):
-    sentry_init(max_breadcrumbs=10)
+def test_breadcrumbs(mytracelight_init, capture_events):
+    mytracelight_init(max_breadcrumbs=10)
     events = capture_events()
 
     for i in range(20):
@@ -282,15 +282,15 @@ def test_breadcrumbs(sentry_init, capture_events):
             category="auth", message="Authenticated user %s" % i, level="info"
         )
 
-    sentry_sdk.get_isolation_scope().clear()
+    mytracelight_sdk.get_isolation_scope().clear()
 
     capture_exception(ValueError())
     (event,) = events
     assert len(event["breadcrumbs"]["values"]) == 0
 
 
-def test_breadcrumb_ordering(sentry_init, capture_events):
-    sentry_init()
+def test_breadcrumb_ordering(mytracelight_init, capture_events):
+    mytracelight_init()
     events = capture_events()
     now = datetime.datetime.now(datetime.timezone.utc).replace(microsecond=0)
 
@@ -318,8 +318,8 @@ def test_breadcrumb_ordering(sentry_init, capture_events):
     assert timestamps_from_event == sorted(timestamps)
 
 
-def test_breadcrumb_ordering_different_types(sentry_init, capture_events):
-    sentry_init()
+def test_breadcrumb_ordering_different_types(mytracelight_init, capture_events):
+    mytracelight_init()
     events = capture_events()
     now = datetime.datetime.now(datetime.timezone.utc)
 
@@ -359,13 +359,13 @@ def test_breadcrumb_ordering_different_types(sentry_init, capture_events):
     assert timestamps_from_event == sorted(timestamps)
 
 
-def test_attachments(sentry_init, capture_envelopes):
-    sentry_init()
+def test_attachments(mytracelight_init, capture_envelopes):
+    mytracelight_init()
     envelopes = capture_envelopes()
 
     this_file = os.path.abspath(__file__.rstrip("c"))
 
-    scope = sentry_sdk.get_isolation_scope()
+    scope = mytracelight_sdk.get_isolation_scope()
     scope.add_attachment(bytes=b"Hello World!", filename="message.txt")
     scope.add_attachment(path=this_file)
 
@@ -394,12 +394,12 @@ def test_attachments(sentry_init, capture_envelopes):
 
 @pytest.mark.tests_internal_exceptions
 def test_attachments_graceful_failure(
-    sentry_init, capture_envelopes, internal_exceptions
+    mytracelight_init, capture_envelopes, internal_exceptions
 ):
-    sentry_init()
+    mytracelight_init()
     envelopes = capture_envelopes()
 
-    sentry_sdk.get_isolation_scope().add_attachment(path="non_existent")
+    mytracelight_sdk.get_isolation_scope().add_attachment(path="non_existent")
     capture_exception(ValueError())
 
     (envelope,) = envelopes
@@ -407,10 +407,10 @@ def test_attachments_graceful_failure(
     assert envelope.items[1].payload.get_bytes() == b""
 
 
-def test_attachments_exceptions(sentry_init):
-    sentry_init()
+def test_attachments_exceptions(mytracelight_init):
+    mytracelight_init()
 
-    scope = sentry_sdk.get_isolation_scope()
+    scope = mytracelight_sdk.get_isolation_scope()
 
     # bytes and path are None
     with pytest.raises(TypeError) as e:
@@ -425,11 +425,11 @@ def test_attachments_exceptions(sentry_init):
     assert str(e.value) == "filename is required for attachment"
 
 
-def test_attachments_content_type_is_none(sentry_init, capture_envelopes):
-    sentry_init()
+def test_attachments_content_type_is_none(mytracelight_init, capture_envelopes):
+    mytracelight_init()
     envelopes = capture_envelopes()
 
-    scope = sentry_sdk.get_isolation_scope()
+    scope = mytracelight_sdk.get_isolation_scope()
 
     scope.add_attachment(
         bytes=b"Hello World!", filename="message.txt", content_type="foo/bar"
@@ -444,20 +444,20 @@ def test_attachments_content_type_is_none(sentry_init, capture_envelopes):
     assert message.headers["content_type"] == "foo/bar"
 
 
-def test_attachments_repr(sentry_init):
-    sentry_init()
+def test_attachments_repr(mytracelight_init):
+    mytracelight_init()
 
-    scope = sentry_sdk.get_isolation_scope()
+    scope = mytracelight_sdk.get_isolation_scope()
 
     scope.add_attachment(bytes=b"Hello World!", filename="message.txt")
 
     assert repr(scope._attachments[0]) == "<Attachment 'message.txt'>"
 
 
-def test_attachments_bytes_callable_payload(sentry_init):
-    sentry_init()
+def test_attachments_bytes_callable_payload(mytracelight_init):
+    mytracelight_init()
 
-    scope = sentry_sdk.get_isolation_scope()
+    scope = mytracelight_sdk.get_isolation_scope()
 
     scope.add_attachment(bytes=bytes, filename="message.txt")
 
@@ -467,18 +467,18 @@ def test_attachments_bytes_callable_payload(sentry_init):
     assert item.payload.bytes == b""
 
 
-def test_integration_scoping(sentry_init, capture_events):
+def test_integration_scoping(mytracelight_init, capture_events):
     logger = logging.getLogger("test_basics")
 
     # This client uses the logging integration
     logging_integration = LoggingIntegration(event_level=logging.WARNING)
-    sentry_init(default_integrations=False, integrations=[logging_integration])
+    mytracelight_init(default_integrations=False, integrations=[logging_integration])
     events = capture_events()
     logger.warning("This is a warning")
     assert len(events) == 1
 
     # This client does not
-    sentry_init(default_integrations=False)
+    mytracelight_init(default_integrations=False)
     events = capture_events()
     logger.warning("This is not a warning")
     assert not events
@@ -510,14 +510,14 @@ default_integrations = [
     ],
 )
 def test_integrations(
-    sentry_init,
+    mytracelight_init,
     provided_integrations,
     default_integrations,
     disabled_integrations,
     expected_integrations,
     reset_integrations,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=provided_integrations,
         default_integrations=default_integrations,
         disabled_integrations=disabled_integrations,
@@ -529,12 +529,12 @@ def test_integrations(
     } == expected_integrations
 
 
-def test_scope_event_processor_order(sentry_init, capture_events):
+def test_scope_event_processor_order(mytracelight_init, capture_events):
     def before_send(event, hint):
         event["message"] += "baz"
         return event
 
-    sentry_init(debug=True, before_send=before_send)
+    mytracelight_init(debug=True, before_send=before_send)
     events = capture_events()
 
     with new_scope() as scope:
@@ -558,8 +558,8 @@ def test_scope_event_processor_order(sentry_init, capture_events):
     assert event["message"] == "hifoobarbaz"
 
 
-def test_capture_event_with_scope_kwargs(sentry_init, capture_events):
-    sentry_init()
+def test_capture_event_with_scope_kwargs(mytracelight_init, capture_events):
+    mytracelight_init()
     events = capture_events()
     capture_event({}, level="info", extras={"foo": "bar"})
     (event,) = events
@@ -568,14 +568,14 @@ def test_capture_event_with_scope_kwargs(sentry_init, capture_events):
 
 
 def test_dedupe_event_processor_drop_records_client_report(
-    sentry_init, capture_events, capture_record_lost_event_calls
+    mytracelight_init, capture_events, capture_record_lost_event_calls
 ):
     """
     DedupeIntegration internally has an event_processor that filters duplicate exceptions.
     We want a duplicate exception to be captured only once and the drop being recorded as
     a client report.
     """
-    sentry_init()
+    mytracelight_init()
     events = capture_events()
     record_lost_event_calls = capture_record_lost_event_calls()
 
@@ -596,7 +596,7 @@ def test_dedupe_event_processor_drop_records_client_report(
     assert lost_event_call == ("event_processor", "error", None, 1)
 
 
-def test_dedupe_doesnt_take_into_account_dropped_exception(sentry_init, capture_events):
+def test_dedupe_doesnt_take_into_account_dropped_exception(mytracelight_init, capture_events):
     # Two exceptions happen one after another. The first one is dropped in the
     # user's before_send. The second one isn't.
     # Originally, DedupeIntegration would drop the second exception. This test
@@ -611,13 +611,13 @@ def test_dedupe_doesnt_take_into_account_dropped_exception(sentry_init, capture_
             return None
         return event
 
-    sentry_init(before_send=before_send)
+    mytracelight_init(before_send=before_send)
     events = capture_events()
 
     for _ in range(2):
         # The first ValueError will be dropped by before_send. The second
         # ValueError will be accepted by before_send, and should be sent to
-        # Sentry.
+        # MyTraceLight.
         try:
             raise ValueError("aha!")
         except Exception:
@@ -626,14 +626,14 @@ def test_dedupe_doesnt_take_into_account_dropped_exception(sentry_init, capture_
     assert len(events) == 1
 
 
-def test_dedupe_drops_exception_when_seen_a_second_time(sentry_init, capture_events):
+def test_dedupe_drops_exception_when_seen_a_second_time(mytracelight_init, capture_events):
     """
     This test is intended to emulate behavior seen in frameworks like Django,
     where an exception is raised in a view and then is re-raised in middleware.
 
     In cases like that we don't want to send a second event for that exception.
     """
-    sentry_init()
+    mytracelight_init()
     events = capture_events()
 
     test = None
@@ -648,7 +648,7 @@ def test_dedupe_drops_exception_when_seen_a_second_time(sentry_init, capture_eve
     assert len(events) == 1
 
 
-def test_dedupe_does_not_retain_builtin_exceptions(sentry_init):
+def test_dedupe_does_not_retain_builtin_exceptions(mytracelight_init):
     """
     There was a different approach that used to be used by DedupeIntegration
     that used a weakref to hold a reference to a seen exception, and then do a comparison
@@ -656,9 +656,9 @@ def test_dedupe_does_not_retain_builtin_exceptions(sentry_init):
 
     Built in exceptions such as ValueError couldn't be used with weakref, so we would instead
     hold a strong reference to that exception. However, this led to memory leaks as described in
-    https://github.com/getsentry/sentry-python/issues/6094
+    https://github.com/enrichoalkalas01/mytracelight-python/issues/6094
     """
-    sentry_init(default_integrations=False, integrations=[DedupeIntegration()])
+    mytracelight_init(default_integrations=False, integrations=[DedupeIntegration()])
 
     class Payload:
         pass
@@ -675,7 +675,7 @@ def test_dedupe_does_not_retain_builtin_exceptions(sentry_init):
         try:
             fail()
         except ValueError as e:
-            sentry_sdk.capture_exception(e)
+            mytracelight_sdk.capture_exception(e)
 
     capture()
 
@@ -684,18 +684,18 @@ def test_dedupe_does_not_retain_builtin_exceptions(sentry_init):
 
 
 def test_event_processor_drop_records_client_report(
-    sentry_init, capture_events, capture_record_lost_event_calls
+    mytracelight_init, capture_events, capture_record_lost_event_calls
 ):
-    sentry_init(traces_sample_rate=1.0)
+    mytracelight_init(traces_sample_rate=1.0)
     events = capture_events()
     record_lost_event_calls = capture_record_lost_event_calls()
 
     # Ensure full idempotency by restoring the original global event processors list object, not just a copy.
-    old_processors = sentry_sdk.scope.global_event_processors
+    old_processors = mytracelight_sdk.scope.global_event_processors
 
     try:
-        sentry_sdk.scope.global_event_processors = (
-            sentry_sdk.scope.global_event_processors.copy()
+        mytracelight_sdk.scope.global_event_processors = (
+            mytracelight_sdk.scope.global_event_processors.copy()
         )
 
         @add_global_event_processor
@@ -714,18 +714,18 @@ def test_event_processor_drop_records_client_report(
         )
 
     finally:
-        sentry_sdk.scope.global_event_processors = old_processors
+        mytracelight_sdk.scope.global_event_processors = old_processors
 
 
 @pytest.mark.tests_internal_exceptions
 def test_event_processor_exception_drops_event_and_records_client_report(
-    sentry_init, capture_events, capture_record_lost_event_calls
+    mytracelight_init, capture_events, capture_record_lost_event_calls
 ):
-    sentry_init(default_integrations=False)
+    mytracelight_init(default_integrations=False)
     events = capture_events()
     record_lost_event_calls = capture_record_lost_event_calls()
 
-    scope = sentry_sdk.get_isolation_scope()
+    scope = mytracelight_sdk.get_isolation_scope()
 
     @scope.add_event_processor
     def bad_processor(event, hint):
@@ -739,13 +739,13 @@ def test_event_processor_exception_drops_event_and_records_client_report(
 
 @pytest.mark.tests_internal_exceptions
 def test_error_processor_exception_drops_event(
-    sentry_init, capture_events, capture_record_lost_event_calls
+    mytracelight_init, capture_events, capture_record_lost_event_calls
 ):
-    sentry_init(default_integrations=False)
+    mytracelight_init(default_integrations=False)
     events = capture_events()
     record_lost_event_calls = capture_record_lost_event_calls()
 
-    scope = sentry_sdk.get_isolation_scope()
+    scope = mytracelight_sdk.get_isolation_scope()
 
     @scope.add_error_processor
     def bad_error_processor(event, exc_info):
@@ -762,12 +762,12 @@ def test_error_processor_exception_drops_event(
 
 @pytest.mark.tests_internal_exceptions
 def test_before_send_exception_records_callback_error(
-    sentry_init, capture_events, capture_record_lost_event_calls
+    mytracelight_init, capture_events, capture_record_lost_event_calls
 ):
     def bad_before_send(event, hint):
         raise ValueError("before_send error")
 
-    sentry_init(before_send=bad_before_send, default_integrations=False)
+    mytracelight_init(before_send=bad_before_send, default_integrations=False)
     events = capture_events()
     record_lost_event_calls = capture_record_lost_event_calls()
 
@@ -778,12 +778,12 @@ def test_before_send_exception_records_callback_error(
 
 
 def test_before_send_returning_none_records_before_send(
-    sentry_init, capture_events, capture_record_lost_event_calls
+    mytracelight_init, capture_events, capture_record_lost_event_calls
 ):
     def dropping_before_send(event, hint):
         return None
 
-    sentry_init(before_send=dropping_before_send)
+    mytracelight_init(before_send=dropping_before_send)
     events = capture_events()
     record_lost_event_calls = capture_record_lost_event_calls()
 
@@ -797,67 +797,67 @@ def test_before_send_returning_none_records_before_send(
     "installed_integrations, expected_name",
     [
         # integrations with own name
-        (["django"], "sentry.python.django"),
-        (["flask"], "sentry.python.flask"),
-        (["fastapi"], "sentry.python.fastapi"),
-        (["bottle"], "sentry.python.bottle"),
-        (["falcon"], "sentry.python.falcon"),
-        (["quart"], "sentry.python.quart"),
-        (["sanic"], "sentry.python.sanic"),
-        (["starlette"], "sentry.python.starlette"),
-        (["starlite"], "sentry.python.starlite"),
-        (["litestar"], "sentry.python.litestar"),
-        (["chalice"], "sentry.python.chalice"),
-        (["serverless"], "sentry.python.serverless"),
-        (["pyramid"], "sentry.python.pyramid"),
-        (["tornado"], "sentry.python.tornado"),
-        (["aiohttp"], "sentry.python.aiohttp"),
-        (["aws_lambda"], "sentry.python.aws_lambda"),
-        (["gcp"], "sentry.python.gcp"),
-        (["beam"], "sentry.python.beam"),
-        (["asgi"], "sentry.python.asgi"),
-        (["wsgi"], "sentry.python.wsgi"),
+        (["django"], "mytracelight.python.django"),
+        (["flask"], "mytracelight.python.flask"),
+        (["fastapi"], "mytracelight.python.fastapi"),
+        (["bottle"], "mytracelight.python.bottle"),
+        (["falcon"], "mytracelight.python.falcon"),
+        (["quart"], "mytracelight.python.quart"),
+        (["sanic"], "mytracelight.python.sanic"),
+        (["starlette"], "mytracelight.python.starlette"),
+        (["starlite"], "mytracelight.python.starlite"),
+        (["litestar"], "mytracelight.python.litestar"),
+        (["chalice"], "mytracelight.python.chalice"),
+        (["serverless"], "mytracelight.python.serverless"),
+        (["pyramid"], "mytracelight.python.pyramid"),
+        (["tornado"], "mytracelight.python.tornado"),
+        (["aiohttp"], "mytracelight.python.aiohttp"),
+        (["aws_lambda"], "mytracelight.python.aws_lambda"),
+        (["gcp"], "mytracelight.python.gcp"),
+        (["beam"], "mytracelight.python.beam"),
+        (["asgi"], "mytracelight.python.asgi"),
+        (["wsgi"], "mytracelight.python.wsgi"),
         # integrations without name
-        (["argv"], "sentry.python"),
-        (["atexit"], "sentry.python"),
-        (["boto3"], "sentry.python"),
-        (["celery"], "sentry.python"),
-        (["dedupe"], "sentry.python"),
-        (["excepthook"], "sentry.python"),
-        (["unraisablehook"], "sentry.python"),
-        (["executing"], "sentry.python"),
-        (["modules"], "sentry.python"),
-        (["pure_eval"], "sentry.python"),
-        (["redis"], "sentry.python"),
-        (["rq"], "sentry.python"),
-        (["sqlalchemy"], "sentry.python"),
-        (["stdlib"], "sentry.python"),
-        (["threading"], "sentry.python"),
-        (["trytond"], "sentry.python"),
-        (["logging"], "sentry.python"),
-        (["gnu_backtrace"], "sentry.python"),
-        (["httpx"], "sentry.python"),
+        (["argv"], "mytracelight.python"),
+        (["atexit"], "mytracelight.python"),
+        (["boto3"], "mytracelight.python"),
+        (["celery"], "mytracelight.python"),
+        (["dedupe"], "mytracelight.python"),
+        (["excepthook"], "mytracelight.python"),
+        (["unraisablehook"], "mytracelight.python"),
+        (["executing"], "mytracelight.python"),
+        (["modules"], "mytracelight.python"),
+        (["pure_eval"], "mytracelight.python"),
+        (["redis"], "mytracelight.python"),
+        (["rq"], "mytracelight.python"),
+        (["sqlalchemy"], "mytracelight.python"),
+        (["stdlib"], "mytracelight.python"),
+        (["threading"], "mytracelight.python"),
+        (["trytond"], "mytracelight.python"),
+        (["logging"], "mytracelight.python"),
+        (["gnu_backtrace"], "mytracelight.python"),
+        (["httpx"], "mytracelight.python"),
         # precedence of frameworks
-        (["flask", "django", "celery"], "sentry.python.django"),
-        (["fastapi", "flask", "redis"], "sentry.python.flask"),
-        (["bottle", "fastapi", "httpx"], "sentry.python.fastapi"),
-        (["falcon", "bottle", "logging"], "sentry.python.bottle"),
-        (["quart", "falcon", "gnu_backtrace"], "sentry.python.falcon"),
-        (["sanic", "quart", "sqlalchemy"], "sentry.python.quart"),
-        (["starlette", "sanic", "rq"], "sentry.python.sanic"),
-        (["chalice", "starlette", "modules"], "sentry.python.starlette"),
-        (["chalice", "starlite", "modules"], "sentry.python.starlite"),
-        (["chalice", "litestar", "modules"], "sentry.python.litestar"),
-        (["serverless", "chalice", "pure_eval"], "sentry.python.chalice"),
-        (["pyramid", "serverless", "modules"], "sentry.python.serverless"),
-        (["tornado", "pyramid", "executing"], "sentry.python.pyramid"),
-        (["aiohttp", "tornado", "dedupe"], "sentry.python.tornado"),
-        (["aws_lambda", "aiohttp", "boto3"], "sentry.python.aiohttp"),
-        (["gcp", "aws_lambda", "atexit"], "sentry.python.aws_lambda"),
-        (["beam", "gcp", "argv"], "sentry.python.gcp"),
-        (["asgi", "beam", "stdtlib"], "sentry.python.beam"),
-        (["wsgi", "asgi", "boto3"], "sentry.python.asgi"),
-        (["wsgi", "celery", "redis"], "sentry.python.wsgi"),
+        (["flask", "django", "celery"], "mytracelight.python.django"),
+        (["fastapi", "flask", "redis"], "mytracelight.python.flask"),
+        (["bottle", "fastapi", "httpx"], "mytracelight.python.fastapi"),
+        (["falcon", "bottle", "logging"], "mytracelight.python.bottle"),
+        (["quart", "falcon", "gnu_backtrace"], "mytracelight.python.falcon"),
+        (["sanic", "quart", "sqlalchemy"], "mytracelight.python.quart"),
+        (["starlette", "sanic", "rq"], "mytracelight.python.sanic"),
+        (["chalice", "starlette", "modules"], "mytracelight.python.starlette"),
+        (["chalice", "starlite", "modules"], "mytracelight.python.starlite"),
+        (["chalice", "litestar", "modules"], "mytracelight.python.litestar"),
+        (["serverless", "chalice", "pure_eval"], "mytracelight.python.chalice"),
+        (["pyramid", "serverless", "modules"], "mytracelight.python.serverless"),
+        (["tornado", "pyramid", "executing"], "mytracelight.python.pyramid"),
+        (["aiohttp", "tornado", "dedupe"], "mytracelight.python.tornado"),
+        (["aws_lambda", "aiohttp", "boto3"], "mytracelight.python.aiohttp"),
+        (["gcp", "aws_lambda", "atexit"], "mytracelight.python.aws_lambda"),
+        (["beam", "gcp", "argv"], "mytracelight.python.gcp"),
+        (["asgi", "beam", "stdtlib"], "mytracelight.python.beam"),
+        (["wsgi", "asgi", "boto3"], "mytracelight.python.asgi"),
+        (["wsgi", "celery", "redis"], "mytracelight.python.wsgi"),
     ],
 )
 def test_get_sdk_name(installed_integrations, expected_name):
@@ -868,7 +868,7 @@ def _hello_world(word):
     return "Hello, {}".format(word)
 
 
-def test_functions_to_trace(sentry_init, capture_items):
+def test_functions_to_trace(mytracelight_init, capture_items):
     functions_to_trace = [
         {"qualified_name": "tests.test_basics._hello_world"},
         {"qualified_name": "time.sleep"},
@@ -879,20 +879,20 @@ def test_functions_to_trace(sentry_init, capture_items):
     original_sleep = time.sleep
 
     try:
-        sentry_init(
+        mytracelight_init(
             traces_sample_rate=1.0,
             functions_to_trace=functions_to_trace,
         )
 
         items = capture_items("span")
 
-        with sentry_sdk.start_span(name="something"):
+        with mytracelight_sdk.start_span(name="something"):
             time.sleep(0)
 
             for word in ["World", "You"]:
                 _hello_world(word)
 
-        sentry_sdk.flush()
+        mytracelight_sdk.flush()
         spans = [item.payload for item in items]
         child_spans = [s for s in spans if not s.get("is_segment")]
         child_spans.sort(key=lambda s: s["start_timestamp"])
@@ -914,7 +914,7 @@ class WorldGreeter:
         return "Hello, {}".format(new_word if new_word else self.word)
 
 
-def test_functions_to_trace_with_class(sentry_init, capture_items):
+def test_functions_to_trace_with_class(mytracelight_init, capture_items):
     functions_to_trace = [
         {"qualified_name": "tests.test_basics.WorldGreeter.greet"},
     ]
@@ -922,19 +922,19 @@ def test_functions_to_trace_with_class(sentry_init, capture_items):
     original_function = WorldGreeter.greet
 
     try:
-        sentry_init(
+        mytracelight_init(
             traces_sample_rate=1.0,
             functions_to_trace=functions_to_trace,
         )
 
         items = capture_items("span")
 
-        with sentry_sdk.start_span(name="something"):
+        with mytracelight_sdk.start_span(name="something"):
             wg = WorldGreeter("World")
             wg.greet()
             wg.greet("You")
 
-        sentry_sdk.flush()
+        mytracelight_sdk.flush()
         spans = [item.payload for item in items]
         child_spans = [s for s in spans if not s.get("is_segment")]
 
@@ -974,8 +974,8 @@ class TestTracingTestClassTracing:
         for name, original in self.originals.items():
             setattr(TracingTestClass, name, original)
 
-    def test_staticmethod_class_tracing(self, sentry_init, capture_items):
-        sentry_init(
+    def test_staticmethod_class_tracing(self, mytracelight_init, capture_items):
+        mytracelight_init(
             debug=True,
             traces_sample_rate=1.0,
             functions_to_trace=[
@@ -985,10 +985,10 @@ class TestTracingTestClassTracing:
 
         items = capture_items("span")
 
-        with sentry_sdk.start_span(name="test"):
+        with mytracelight_sdk.start_span(name="test"):
             assert TracingTestClass.static(1) == 1
 
-        sentry_sdk.flush()
+        mytracelight_sdk.flush()
 
         spans = [item.payload for item in items]
         child_spans = [s for s in spans if not s.get("is_segment")]
@@ -996,8 +996,8 @@ class TestTracingTestClassTracing:
         assert len(child_spans) == 1
         assert child_spans[0]["name"] == "tests.test_basics.TracingTestClass.static"
 
-    def test_staticmethod_instance_tracing(self, sentry_init, capture_items):
-        sentry_init(
+    def test_staticmethod_instance_tracing(self, mytracelight_init, capture_items):
+        mytracelight_init(
             debug=True,
             traces_sample_rate=1.0,
             functions_to_trace=[
@@ -1007,18 +1007,18 @@ class TestTracingTestClassTracing:
 
         items = capture_items("span")
 
-        with sentry_sdk.start_span(name="test"):
+        with mytracelight_sdk.start_span(name="test"):
             assert TracingTestClass().static(1) == 1
 
-        sentry_sdk.flush()
+        mytracelight_sdk.flush()
         spans = [item.payload for item in items]
         child_spans = [s for s in spans if not s.get("is_segment")]
 
         assert len(child_spans) == 1
         assert child_spans[0]["name"] == "tests.test_basics.TracingTestClass.static"
 
-    def test_classmethod_class_tracing(self, sentry_init, capture_items):
-        sentry_init(
+    def test_classmethod_class_tracing(self, mytracelight_init, capture_items):
+        mytracelight_init(
             debug=True,
             traces_sample_rate=1.0,
             functions_to_trace=[
@@ -1028,18 +1028,18 @@ class TestTracingTestClassTracing:
 
         items = capture_items("span")
 
-        with sentry_sdk.start_span(name="test"):
+        with mytracelight_sdk.start_span(name="test"):
             assert TracingTestClass.class_(1) == (TracingTestClass, 1)
 
-        sentry_sdk.flush()
+        mytracelight_sdk.flush()
         spans = [item.payload for item in items]
         child_spans = [s for s in spans if not s.get("is_segment")]
 
         assert len(child_spans) == 1
         assert child_spans[0]["name"] == "tests.test_basics.TracingTestClass.class_"
 
-    def test_classmethod_instance_tracing(self, sentry_init, capture_items):
-        sentry_init(
+    def test_classmethod_instance_tracing(self, mytracelight_init, capture_items):
+        mytracelight_init(
             debug=True,
             traces_sample_rate=1.0,
             functions_to_trace=[
@@ -1049,10 +1049,10 @@ class TestTracingTestClassTracing:
 
         items = capture_items("span")
 
-        with sentry_sdk.start_span(name="test"):
+        with mytracelight_sdk.start_span(name="test"):
             assert TracingTestClass().class_(1) == (TracingTestClass, 1)
 
-        sentry_sdk.flush()
+        mytracelight_sdk.flush()
         spans = [item.payload for item in items]
         child_spans = [s for s in spans if not s.get("is_segment")]
 
@@ -1060,16 +1060,16 @@ class TestTracingTestClassTracing:
         assert child_spans[0]["name"] == "tests.test_basics.TracingTestClass.class_"
 
 
-def test_functions_to_trace_no_dot_does_not_crash(sentry_init):
-    # A qualified_name with no dot should not raise ValueError during sentry_sdk.init()
-    sentry_init(
+def test_functions_to_trace_no_dot_does_not_crash(mytracelight_init):
+    # A qualified_name with no dot should not raise ValueError during mytracelight_sdk.init()
+    mytracelight_init(
         traces_sample_rate=1.0,
         functions_to_trace=[{"qualified_name": "my_function"}],
     )
 
 
-def test_last_event_id(sentry_init):
-    sentry_init(traces_sample_rate=1.0)
+def test_last_event_id(mytracelight_init):
+    mytracelight_init(traces_sample_rate=1.0)
 
     assert last_event_id() is None
 
@@ -1078,8 +1078,8 @@ def test_last_event_id(sentry_init):
     assert last_event_id() is not None
 
 
-def test_last_event_id_scope(sentry_init):
-    sentry_init(traces_sample_rate=1.0)
+def test_last_event_id_scope(mytracelight_init):
+    mytracelight_init(traces_sample_rate=1.0)
 
     # Should not crash
     with isolation_scope() as scope:
@@ -1087,8 +1087,8 @@ def test_last_event_id_scope(sentry_init):
 
 
 @pytest.mark.skipif(sys.version_info < (3, 11), reason="add_note() not supported")
-def test_notes(sentry_init, capture_events):
-    sentry_init()
+def test_notes(mytracelight_init, capture_events):
+    mytracelight_init()
     events = capture_events()
     try:
         e = ValueError("aha!")
@@ -1104,7 +1104,7 @@ def test_notes(sentry_init, capture_events):
 
 
 @pytest.mark.skipif(sys.version_info < (3, 11), reason="add_note() not supported")
-def test_notes_safe_str(sentry_init, capture_events):
+def test_notes_safe_str(mytracelight_init, capture_events):
     class Note2:
         def __repr__(self):
             raise TypeError
@@ -1112,7 +1112,7 @@ def test_notes_safe_str(sentry_init, capture_events):
         def __str__(self):
             raise TypeError
 
-    sentry_init()
+    mytracelight_init()
     events = capture_events()
     try:
         e = ValueError("aha!")
@@ -1133,13 +1133,13 @@ def test_notes_safe_str(sentry_init, capture_events):
     sys.version_info < (3, 11),
     reason="this test appears to cause a segfault on Python < 3.11",
 )
-def test_stacktrace_big_recursion(sentry_init, capture_events):
+def test_stacktrace_big_recursion(mytracelight_init, capture_events):
     """
     Ensure that if the recursion limit is increased, the full stacktrace is not captured,
     as it would take too long to process the entire stack trace.
     Also, ensure that the capturing does not take too long.
     """
-    sentry_init()
+    mytracelight_init()
     events = capture_events()
 
     def recurse():
@@ -1152,7 +1152,7 @@ def test_stacktrace_big_recursion(sentry_init, capture_events):
         recurse()
     except RecursionError as e:
         capture_start_time = time.perf_counter_ns()
-        sentry_sdk.capture_exception(e)
+        mytracelight_sdk.capture_exception(e)
         capture_end_time = time.perf_counter_ns()
     finally:
         sys.setrecursionlimit(old_recursion_limit)

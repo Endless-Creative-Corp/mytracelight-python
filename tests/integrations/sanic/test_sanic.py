@@ -11,10 +11,10 @@ from sanic import __version__ as SANIC_VERSION_RAW
 from sanic.exceptions import SanicException
 from sanic.response import HTTPResponse
 
-import sentry_sdk
-from sentry_sdk import capture_message
-from sentry_sdk.integrations.sanic import SanicIntegration
-from sentry_sdk.traces import SegmentNameSource
+import mytracelight_sdk
+from mytracelight_sdk import capture_message
+from mytracelight_sdk.integrations.sanic import SanicIntegration
+from mytracelight_sdk.traces import SegmentNameSource
 from tests.conftest import get_free_port
 from tests.integrations.utils import (
     DATA_COLLECTION_REMOTE_ADDR_CASES,
@@ -103,8 +103,8 @@ def get_client(app):
         return simple_client(app)
 
 
-def test_request_data(sentry_init, app, capture_events):
-    sentry_init(integrations=[SanicIntegration()])
+def test_request_data(mytracelight_init, app, capture_events):
+    mytracelight_init(integrations=[SanicIntegration()])
     events = capture_events()
 
     c = get_client(app)
@@ -142,9 +142,9 @@ def test_request_data(sentry_init, app, capture_events):
     ],
 )
 def test_transaction_name(
-    sentry_init, app, capture_events, url, expected_transaction, expected_source
+    mytracelight_init, app, capture_events, url, expected_transaction, expected_source
 ):
-    sentry_init(integrations=[SanicIntegration()])
+    mytracelight_init(integrations=[SanicIntegration()])
     events = capture_events()
 
     c = get_client(app)
@@ -157,8 +157,8 @@ def test_transaction_name(
     assert event["transaction_info"] == {"source": expected_source}
 
 
-def test_errors(sentry_init, app, capture_events):
-    sentry_init(integrations=[SanicIntegration()])
+def test_errors(mytracelight_init, app, capture_events):
+    mytracelight_init(integrations=[SanicIntegration()])
     events = capture_events()
 
     @app.route("/error")
@@ -182,8 +182,8 @@ def test_errors(sentry_init, app, capture_events):
     )
 
 
-def test_bad_request_not_captured(sentry_init, app, capture_events):
-    sentry_init(integrations=[SanicIntegration()])
+def test_bad_request_not_captured(mytracelight_init, app, capture_events):
+    mytracelight_init(integrations=[SanicIntegration()])
     events = capture_events()
 
     @app.route("/")
@@ -198,8 +198,8 @@ def test_bad_request_not_captured(sentry_init, app, capture_events):
     assert not events
 
 
-def test_error_in_errorhandler(sentry_init, app, capture_events):
-    sentry_init(integrations=[SanicIntegration()])
+def test_error_in_errorhandler(mytracelight_init, app, capture_events):
+    mytracelight_init(integrations=[SanicIntegration()])
     events = capture_events()
 
     @app.route("/error")
@@ -232,7 +232,7 @@ def test_error_in_errorhandler(sentry_init, app, capture_events):
     )
 
 
-def test_concurrency(sentry_init, app):
+def test_concurrency(mytracelight_init, app):
     """
     Make sure we instrument Sanic in a way where request data does not leak
     between request handlers. This test also implicitly tests our concept of
@@ -243,16 +243,16 @@ def test_concurrency(sentry_init, app):
     because that's the only way we could reproduce leakage with such a low
     amount of concurrent tasks.
     """
-    sentry_init(integrations=[SanicIntegration()])
+    mytracelight_init(integrations=[SanicIntegration()])
 
     @app.route("/context-check/<i>")
     async def context_check(request, i):
-        scope = sentry_sdk.get_isolation_scope()
+        scope = mytracelight_sdk.get_isolation_scope()
         scope.set_tag("i", i)
 
         await asyncio.sleep(random.random())
 
-        scope = sentry_sdk.get_isolation_scope()
+        scope = mytracelight_sdk.get_isolation_scope()
         assert scope._tags["i"] == i
 
         return response.text("ok")
@@ -342,7 +342,7 @@ def test_concurrency(sentry_init, app):
     else:
         asyncio.run(runner())
 
-    scope = sentry_sdk.get_isolation_scope()
+    scope = mytracelight_sdk.get_isolation_scope()
     assert not scope._tags
 
 
@@ -414,14 +414,14 @@ class TransactionTestConfig:
 )
 def test_transactions(
     test_config: "TransactionTestConfig",
-    sentry_init: "Any",
+    mytracelight_init: "Any",
     app: "Any",
     capture_items: "Any",
     data_collection: "Any",
     expect_query: bool,
 ) -> None:
     # Init the SanicIntegration with the desired arguments
-    sentry_init(
+    mytracelight_init(
         integrations=[SanicIntegration()],
         traces_sample_rate=1.0,
         data_collection=data_collection,
@@ -435,7 +435,7 @@ def test_transactions(
         _, response = client.get(test_config.url)
         assert response.status == test_config.expected_status
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     segments = [
         i.payload
@@ -481,8 +481,8 @@ def test_transactions(
                 assert "http.query" not in attrs
 
 
-def test_span_origin(sentry_init, app, capture_items):
-    sentry_init(
+def test_span_origin(mytracelight_init, app, capture_items):
+    mytracelight_init(
         integrations=[SanicIntegration()],
         traces_sample_rate=1.0,
     )
@@ -493,7 +493,7 @@ def test_span_origin(sentry_init, app, capture_items):
     with c as client:
         client.get("/message?foo=bar")
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     (segment,) = [
         i.payload
@@ -505,17 +505,17 @@ def test_span_origin(sentry_init, app, capture_items):
 
 @pytest.mark.parametrize("data_collection, expect_ip", DATA_COLLECTION_USER_INFO_CASES)
 def test_user_ip_address_on_all_spans(
-    sentry_init, app, capture_items, data_collection, expect_ip
+    mytracelight_init, app, capture_items, data_collection, expect_ip
 ):
     app.config.FORWARDED_SECRET = "test"
 
     @app.route("/child-span")
     def child_span_handler(request):
-        with sentry_sdk.start_span(name="child-span"):
+        with mytracelight_sdk.start_span(name="child-span"):
             pass
         return response.text("ok")
 
-    sentry_init(
+    mytracelight_init(
         integrations=[SanicIntegration()],
         default_integrations=False,
         traces_sample_rate=1.0,
@@ -531,7 +531,7 @@ def test_user_ip_address_on_all_spans(
             headers={"Forwarded": "for=127.0.0.1;secret=test"},
         )
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     child_span, server_span = [item.payload for item in items]
 
@@ -545,11 +545,11 @@ def test_user_ip_address_on_all_spans(
 
 @pytest.mark.parametrize("data_collection, expect_ip", DATA_COLLECTION_USER_INFO_CASES)
 def test_client_address_span_attribute_data_collection(
-    sentry_init, app, capture_items, data_collection, expect_ip
+    mytracelight_init, app, capture_items, data_collection, expect_ip
 ):
     app.config.FORWARDED_SECRET = "test"
 
-    sentry_init(
+    mytracelight_init(
         integrations=[SanicIntegration()],
         default_integrations=False,
         traces_sample_rate=1.0,
@@ -565,7 +565,7 @@ def test_client_address_span_attribute_data_collection(
             headers={"Forwarded": "for=127.0.0.1;secret=test"},
         )
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     (server_span,) = [
         item.payload
@@ -612,9 +612,9 @@ _QUERY_PARAM_DATA_COLLECTION_CASES = [
     "data_collection, expected_query", _QUERY_PARAM_DATA_COLLECTION_CASES
 )
 def test_url_query_data_collection(
-    sentry_init, app, capture_items, data_collection, expected_query
+    mytracelight_init, app, capture_items, data_collection, expected_query
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[SanicIntegration()],
         traces_sample_rate=1.0,
         data_collection=data_collection,
@@ -627,7 +627,7 @@ def test_url_query_data_collection(
         _, response = client.get("/message?toy=tennisball&color=red&auth=secret")
         assert response.status == 200
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     (server_span,) = [
         i.payload
@@ -652,9 +652,9 @@ def test_url_query_data_collection(
     "data_collection, expected_query", _QUERY_PARAM_DATA_COLLECTION_CASES
 )
 def test_url_query_data_collection_event_processor(
-    sentry_init, app, capture_events, data_collection, expected_query
+    mytracelight_init, app, capture_events, data_collection, expected_query
 ):
-    sentry_init(integrations=[SanicIntegration()], data_collection=data_collection)
+    mytracelight_init(integrations=[SanicIntegration()], data_collection=data_collection)
 
     events = capture_events()
 
@@ -693,9 +693,9 @@ def test_url_query_data_collection_event_processor(
     ],
 )
 def test_request_body_data_collection_event_processor(
-    sentry_init, app, capture_events, data_collection, expect_body
+    mytracelight_init, app, capture_events, data_collection, expect_body
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[SanicIntegration()],
         data_collection=data_collection,
     )
@@ -723,13 +723,13 @@ def test_request_body_data_collection_event_processor(
 
 
 def test_oversized_request_body_not_annotated_data_collection(
-    sentry_init, app, capture_events
+    mytracelight_init, app, capture_events
 ):
     """
     The gating happens before the size check, so an oversized body is dropped
     outright instead of being reported as removed because of the size limit.
     """
-    sentry_init(
+    mytracelight_init(
         integrations=[SanicIntegration()],
         max_request_body_size="small",
         data_collection={"http_bodies": []},
@@ -757,9 +757,9 @@ def test_oversized_request_body_not_annotated_data_collection(
     "data_collection, expect_remote_addr", DATA_COLLECTION_REMOTE_ADDR_CASES
 )
 def test_remote_addr_data_collection(
-    sentry_init, app, capture_events, data_collection, expect_remote_addr
+    mytracelight_init, app, capture_events, data_collection, expect_remote_addr
 ):
-    sentry_init(integrations=[SanicIntegration()], data_collection=data_collection)
+    mytracelight_init(integrations=[SanicIntegration()], data_collection=data_collection)
     events = capture_events()
 
     c = get_client(app)
@@ -788,17 +788,17 @@ def test_remote_addr_data_collection(
     ],
 )
 def test_is_localhost_span_attribute(
-    sentry_init, app, capture_items, forwarded_for, host_header, is_localhost
+    mytracelight_init, app, capture_items, forwarded_for, host_header, is_localhost
 ):
     app.config.FORWARDED_SECRET = "test"
 
     @app.route("/child-span")
     def child_span_handler_localhost(request):
-        with sentry_sdk.start_span(name="child-span"):
+        with mytracelight_sdk.start_span(name="child-span"):
             pass
         return response.text("ok")
 
-    sentry_init(
+    mytracelight_init(
         integrations=[SanicIntegration()],
         default_integrations=False,
         traces_sample_rate=1.0,
@@ -816,7 +816,7 @@ def test_is_localhost_span_attribute(
             },
         )
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     child_span, server_span = [item.payload for item in items]
 
@@ -824,14 +824,14 @@ def test_is_localhost_span_attribute(
     assert child_span["attributes"]["sentry.is_localhost"] is is_localhost
 
 
-def test_user_agent_attribute(sentry_init, app, capture_items):
+def test_user_agent_attribute(mytracelight_init, app, capture_items):
     @app.route("/child-span")
     def child_span_handler_ua(request):
-        with sentry_sdk.start_span(name="child-span"):
+        with mytracelight_sdk.start_span(name="child-span"):
             pass
         return response.text("ok")
 
-    sentry_init(
+    mytracelight_init(
         integrations=[SanicIntegration()],
         default_integrations=False,
         traces_sample_rate=1.0,
@@ -846,7 +846,7 @@ def test_user_agent_attribute(sentry_init, app, capture_items):
             headers={"User-Agent": "TestBrowser/1.0"},
         )
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     child_span, server_span = [item.payload for item in items]
 
@@ -854,8 +854,8 @@ def test_user_agent_attribute(sentry_init, app, capture_items):
     assert child_span["attributes"]["user_agent.original"] == "TestBrowser/1.0"
 
 
-def test_ignore_spans_request_attributes(sentry_init, app, capture_items):
-    sentry_init(
+def test_ignore_spans_request_attributes(mytracelight_init, app, capture_items):
+    mytracelight_init(
         integrations=[SanicIntegration()],
         traces_sample_rate=1.0,
         ignore_spans=[{"attributes": {"url.path": "/message/ignored"}}],
@@ -870,7 +870,7 @@ def test_ignore_spans_request_attributes(sentry_init, app, capture_items):
         _, response = client.get("/message/kept")
         assert response.status == 200
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     segments = [
         i.payload

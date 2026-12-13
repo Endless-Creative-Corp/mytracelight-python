@@ -12,10 +12,10 @@ from urllib.request import urlopen
 
 import pytest
 
-import sentry_sdk
-from sentry_sdk import capture_message
-from sentry_sdk.consts import MATCH_ALL, SPANDATA
-from sentry_sdk.integrations.stdlib import StdlibIntegration
+import mytracelight_sdk
+from mytracelight_sdk import capture_message
+from mytracelight_sdk.consts import MATCH_ALL, SPANDATA
+from mytracelight_sdk.integrations.stdlib import StdlibIntegration
 from tests.conftest import ApproxDict, create_mock_http_server, get_free_port
 
 PORT = create_mock_http_server()
@@ -76,8 +76,8 @@ def create_chunked_server():
 CHUNKED_PORT = create_chunked_server()
 
 
-def test_crumb_capture(sentry_init, capture_events):
-    sentry_init(
+def test_crumb_capture(mytracelight_init, capture_events):
+    mytracelight_init(
         integrations=[StdlibIntegration()],
     )
     events = capture_events()
@@ -111,8 +111,8 @@ def test_crumb_capture(sentry_init, capture_events):
         (500, "error"),
     ],
 )
-def test_crumb_capture_client_error(sentry_init, capture_events, status_code, level):
-    sentry_init(
+def test_crumb_capture_client_error(mytracelight_init, capture_events, status_code, level):
+    mytracelight_init(
         integrations=[StdlibIntegration()],
     )
     events = capture_events()
@@ -145,12 +145,12 @@ def test_crumb_capture_client_error(sentry_init, capture_events, status_code, le
     )
 
 
-def test_crumb_capture_hint(sentry_init, capture_events):
+def test_crumb_capture_hint(mytracelight_init, capture_events):
     def before_breadcrumb(crumb, hint):
         crumb["data"]["extra"] = "foo"
         return crumb
 
-    sentry_init(
+    mytracelight_init(
         integrations=[StdlibIntegration()],
         before_breadcrumb=before_breadcrumb,
     )
@@ -177,18 +177,18 @@ def test_crumb_capture_hint(sentry_init, capture_events):
 
 
 def test_empty_realurl(
-    sentry_init,
+    mytracelight_init,
 ):
     """
-    Ensure that after using sentry_sdk.init you can putrequest a
+    Ensure that after using mytracelight_sdk.init you can putrequest a
     None url.
     """
 
-    sentry_init(dsn="")
+    mytracelight_init(dsn="")
     HTTPConnection("localhost", port=PORT).putrequest("POST", None)
 
 
-def test_httplib_misuse(sentry_init, capture_events, request):
+def test_httplib_misuse(mytracelight_init, capture_events, request):
     """HTTPConnection.getresponse must be called after every call to
     HTTPConnection.request. However, if somebody does not abide by
     this contract, we still should handle this gracefully and not
@@ -198,7 +198,7 @@ def test_httplib_misuse(sentry_init, capture_events, request):
     wrongly.
     """
 
-    sentry_init()
+    mytracelight_init()
     events = capture_events()
 
     conn = HTTPConnection("localhost", PORT)
@@ -234,8 +234,8 @@ def test_httplib_misuse(sentry_init, capture_events, request):
     )
 
 
-def test_outgoing_trace_headers(sentry_init, capture_items):
-    sentry_init(
+def test_outgoing_trace_headers(mytracelight_init, capture_items):
+    mytracelight_init(
         traces_sample_rate=1.0,
     )
 
@@ -272,9 +272,9 @@ def test_outgoing_trace_headers(sentry_init, capture_items):
         ),
     }
     items = capture_items("span")
-    sentry_sdk.continue_trace(headers)
+    mytracelight_sdk.continue_trace(headers)
 
-    with sentry_sdk.start_span(
+    with mytracelight_sdk.start_span(
         name="/interactions/other-dogs/new-dog",
         attributes={
             "sentry.op": "greeting.sniff",
@@ -284,9 +284,9 @@ def test_outgoing_trace_headers(sentry_init, capture_items):
         connection.request("GET", "/top-chasers")
         connection.getresponse()
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     request_span = next(item.payload for item in items)
-    expected_sentry_trace = "{trace_id}-{parent_span_id}-{sampled}".format(
+    expected_mytracelight_trace = "{trace_id}-{parent_span_id}-{sampled}".format(
         trace_id=request_span["trace_id"],
         parent_span_id=request_span["span_id"],
         sampled=1,
@@ -301,12 +301,12 @@ def test_outgoing_trace_headers(sentry_init, capture_items):
         "sentry-sampled=true"
     )
 
-    assert request_headers["sentry-trace"] == expected_sentry_trace
+    assert request_headers["sentry-trace"] == expected_mytracelight_trace
     assert request_headers["baggage"] == expected_outgoing_baggage
 
 
-def test_outgoing_trace_headers_head_sdk(sentry_init, capture_items):
-    sentry_init(
+def test_outgoing_trace_headers_head_sdk(mytracelight_init, capture_items):
+    mytracelight_init(
         traces_sample_rate=0.5,
         release="foo",
     )
@@ -332,17 +332,17 @@ def test_outgoing_trace_headers_head_sdk(sentry_init, capture_items):
 
     items = capture_items("span")
 
-    sentry_sdk.continue_trace({})
+    mytracelight_sdk.continue_trace({})
 
-    with mock.patch("sentry_sdk.tracing_utils.Random.randrange", return_value=250000):
-        with sentry_sdk.start_span(name="Head SDK tx"):
+    with mock.patch("mytracelight_sdk.tracing_utils.Random.randrange", return_value=250000):
+        with mytracelight_sdk.start_span(name="Head SDK tx"):
             connection = HTTPSConnectionRecordingRequestHeaders("localhost", port=PORT)
             connection.request("GET", "/top-chasers")
             connection.getresponse()
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     request_span = next(item.payload for item in items)
-    expected_sentry_trace = "{trace_id}-{parent_span_id}-{sampled}".format(
+    expected_mytracelight_trace = "{trace_id}-{parent_span_id}-{sampled}".format(
         trace_id=request_span["trace_id"],
         parent_span_id=request_span["span_id"],
         sampled=1,
@@ -358,17 +358,17 @@ def test_outgoing_trace_headers_head_sdk(sentry_init, capture_items):
         "sentry-sampled=true"
     ) % request_span["trace_id"]
 
-    assert request_headers["sentry-trace"] == expected_sentry_trace
+    assert request_headers["sentry-trace"] == expected_mytracelight_trace
     assert request_headers["baggage"] == expected_outgoing_baggage
 
 
-def test_outgoing_trace_headers_no_current_span(sentry_init):
+def test_outgoing_trace_headers_no_current_span(mytracelight_init):
     """
     With span streaming enabled and no active span, trace propagation headers
     should still be attached to outgoing requests, propagated from the scope's
     propagation context.
     """
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
     )
 
@@ -403,8 +403,8 @@ def test_outgoing_trace_headers_no_current_span(sentry_init):
     }
 
     # Seed the scope's propagation context, but do NOT start a span.
-    sentry_sdk.continue_trace(headers)
-    assert sentry_sdk.get_current_span() is None
+    mytracelight_sdk.continue_trace(headers)
+    assert mytracelight_sdk.get_current_span() is None
 
     connection = HTTPSConnectionRecordingRequestHeaders("localhost", port=PORT)
     connection.request("GET", "/top-chasers")
@@ -489,13 +489,13 @@ def test_outgoing_trace_headers_no_current_span(sentry_init):
     ],
 )
 def test_option_trace_propagation_targets(
-    sentry_init,
+    mytracelight_init,
     trace_propagation_targets,
     host,
     path,
     trace_propagated,
 ):
-    sentry_init(
+    mytracelight_init(
         trace_propagation_targets=trace_propagation_targets,
         traces_sample_rate=1.0,
     )
@@ -526,9 +526,9 @@ def test_option_trace_propagation_targets(
             "sentry-public_key=49d0f7386ad645858ae85020e393bef3, sentry-sample_rate=0.01337, "
         )
     }
-    sentry_sdk.continue_trace(headers)
+    mytracelight_sdk.continue_trace(headers)
 
-    with sentry_sdk.start_span(
+    with mytracelight_sdk.start_span(
         name="/interactions/other-dogs/new-dog",
         attributes={
             "sentry.op": "greeting.sniff",
@@ -546,8 +546,8 @@ def test_option_trace_propagation_targets(
         assert "baggage" not in request_headers
 
 
-def test_request_source_disabled(sentry_init, capture_items):
-    sentry_init(
+def test_request_source_disabled(mytracelight_init, capture_items):
+    mytracelight_init(
         traces_sample_rate=1.0,
         enable_http_request_source=False,
         http_request_source_threshold_ms=0,
@@ -555,12 +555,12 @@ def test_request_source_disabled(sentry_init, capture_items):
 
     items = capture_items("span")
 
-    with sentry_sdk.start_span(name="custom parent"):
+    with mytracelight_sdk.start_span(name="custom parent"):
         conn = HTTPConnection("localhost", port=PORT)
         conn.request("GET", "/foo")
         conn.getresponse()
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     span = next(item.payload for item in items)
 
@@ -575,12 +575,12 @@ def test_request_source_disabled(sentry_init, capture_items):
 
 
 @pytest.mark.parametrize("enable_http_request_source", [None, True])
-def test_request_source_enabled(sentry_init, capture_items, enable_http_request_source):
+def test_request_source_enabled(mytracelight_init, capture_items, enable_http_request_source):
     kwargs = {}
     if enable_http_request_source is not None:
         kwargs["enable_http_request_source"] = enable_http_request_source
 
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
         http_request_source_threshold_ms=0,
         **kwargs,
@@ -588,12 +588,12 @@ def test_request_source_enabled(sentry_init, capture_items, enable_http_request_
 
     items = capture_items("span")
 
-    with sentry_sdk.start_span(name="custom parent"):
+    with mytracelight_sdk.start_span(name="custom parent"):
         conn = HTTPConnection("localhost", port=PORT)
         conn.request("GET", "/foo")
         conn.getresponse()
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     span = next(item.payload for item in items)
     assert span["name"].startswith("GET")
 
@@ -605,8 +605,8 @@ def test_request_source_enabled(sentry_init, capture_items, enable_http_request_
     assert SPANDATA.CODE_FUNCTION in attributes
 
 
-def test_request_source(sentry_init, capture_items):
-    sentry_init(
+def test_request_source(mytracelight_init, capture_items):
+    mytracelight_init(
         traces_sample_rate=1.0,
         enable_http_request_source=True,
         http_request_source_threshold_ms=0,
@@ -614,12 +614,12 @@ def test_request_source(sentry_init, capture_items):
 
     items = capture_items("span")
 
-    with sentry_sdk.start_span(name="custom parent"):
+    with mytracelight_sdk.start_span(name="custom parent"):
         conn = HTTPConnection("localhost", port=PORT)
         conn.request("GET", "/foo")
         conn.getresponse()
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     span = next(item.payload for item in items)
     assert span["name"].startswith("GET")
@@ -647,11 +647,11 @@ def test_request_source(sentry_init, capture_items):
     assert attributes.get(SPANDATA.CODE_FUNCTION) == "test_request_source"
 
 
-def test_request_source_with_module_in_search_path(sentry_init, capture_items):
+def test_request_source_with_module_in_search_path(mytracelight_init, capture_items):
     """
     Test that request source is relative to the path of the module it ran in
     """
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
         enable_http_request_source=True,
         http_request_source_threshold_ms=0,
@@ -659,13 +659,13 @@ def test_request_source_with_module_in_search_path(sentry_init, capture_items):
 
     items = capture_items("span")
 
-    with sentry_sdk.start_span(name="custom parent"):
+    with mytracelight_sdk.start_span(name="custom parent"):
         from httplib_helpers.helpers import get_request_with_connection
 
         conn = HTTPConnection("localhost", port=PORT)
         get_request_with_connection(conn, "/foo")
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     span = next(item.payload for item in items)
     assert span["name"].startswith("GET")
@@ -688,14 +688,14 @@ def test_request_source_with_module_in_search_path(sentry_init, capture_items):
     assert attributes.get(SPANDATA.CODE_FUNCTION) == "get_request_with_connection"
 
 
-def test_no_request_source_if_duration_too_short(sentry_init, capture_items):
-    sentry_init(
+def test_no_request_source_if_duration_too_short(mytracelight_init, capture_items):
+    mytracelight_init(
         traces_sample_rate=1.0,
         enable_http_request_source=True,
         http_request_source_threshold_ms=100,
     )
 
-    add_http_request_source = sentry_sdk.tracing_utils.add_http_request_source
+    add_http_request_source = mytracelight_sdk.tracing_utils.add_http_request_source
 
     def add_http_request_source_with_pinned_timestamps(span):
         span._start_timestamp = datetime.datetime(2024, 1, 1, microsecond=0)
@@ -706,15 +706,15 @@ def test_no_request_source_if_duration_too_short(sentry_init, capture_items):
 
     items = capture_items("span")
     with mock.patch(
-        "sentry_sdk.integrations.stdlib.add_http_request_source",
+        "mytracelight_sdk.integrations.stdlib.add_http_request_source",
         add_http_request_source_with_pinned_timestamps,
     ):
-        with sentry_sdk.start_span(name="foo"):
+        with mytracelight_sdk.start_span(name="foo"):
             conn = HTTPConnection("localhost", port=PORT)
             conn.request("GET", "/foo")
             conn.getresponse()
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     span = next(item.payload for item in items)
     assert span["name"].startswith("GET")
 
@@ -726,14 +726,14 @@ def test_no_request_source_if_duration_too_short(sentry_init, capture_items):
     assert SPANDATA.CODE_FUNCTION not in attributes
 
 
-def test_request_source_if_duration_over_threshold(sentry_init, capture_items):
-    sentry_init(
+def test_request_source_if_duration_over_threshold(mytracelight_init, capture_items):
+    mytracelight_init(
         traces_sample_rate=1.0,
         enable_http_request_source=True,
         http_request_source_threshold_ms=100,
     )
 
-    add_http_request_source = sentry_sdk.tracing_utils.add_http_request_source
+    add_http_request_source = mytracelight_sdk.tracing_utils.add_http_request_source
 
     def add_http_request_source_with_pinned_timestamps(span):
         span._start_timestamp = datetime.datetime(2024, 1, 1, microsecond=0)
@@ -745,15 +745,15 @@ def test_request_source_if_duration_over_threshold(sentry_init, capture_items):
     items = capture_items("span")
 
     with mock.patch(
-        "sentry_sdk.integrations.stdlib.add_http_request_source",
+        "mytracelight_sdk.integrations.stdlib.add_http_request_source",
         add_http_request_source_with_pinned_timestamps,
     ):
-        with sentry_sdk.start_span(name="foo"):
+        with mytracelight_sdk.start_span(name="foo"):
             conn = HTTPConnection("localhost", port=PORT)
             conn.request("GET", "/foo")
             conn.getresponse()
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     span = next(item.payload for item in items)
     assert span["name"].startswith("GET")
@@ -784,19 +784,19 @@ def test_request_source_if_duration_over_threshold(sentry_init, capture_items):
     )
 
 
-def test_span_origin(sentry_init, capture_items):
-    sentry_init(
+def test_span_origin(mytracelight_init, capture_items):
+    mytracelight_init(
         traces_sample_rate=1.0,
         debug=True,
     )
     items = capture_items("span")
 
-    with sentry_sdk.start_span(name="custom parent"):
+    with mytracelight_sdk.start_span(name="custom parent"):
         conn = HTTPConnection("localhost", port=PORT)
         conn.request("GET", "/foo")
         conn.getresponse()
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     assert spans[1]["attributes"]["sentry.origin"] == "manual"
 
@@ -804,17 +804,17 @@ def test_span_origin(sentry_init, capture_items):
     assert spans[0]["attributes"]["sentry.origin"] == "auto.http.stdlib.httplib"
 
 
-def test_http_timeout(monkeypatch, sentry_init, capture_items):
+def test_http_timeout(monkeypatch, mytracelight_init, capture_items):
     mock_readinto = mock.Mock(side_effect=TimeoutError)
     monkeypatch.setattr(SocketIO, "readinto", mock_readinto)
 
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
     )
     items = capture_items("span")
 
     with pytest.raises(TimeoutError):
-        with sentry_sdk.start_span(
+        with mytracelight_sdk.start_span(
             name="name",
             attributes={
                 "sentry.op": "op",
@@ -824,7 +824,7 @@ def test_http_timeout(monkeypatch, sentry_init, capture_items):
             conn.request("GET", "/bla")
             conn.getresponse()
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     assert len(spans) == 2
     span = spans[0]
@@ -833,19 +833,19 @@ def test_http_timeout(monkeypatch, sentry_init, capture_items):
 
 
 @pytest.mark.parametrize("tunnel_port", [8080, None])
-def test_proxy_http_tunnel(sentry_init, capture_items, tunnel_port):
-    sentry_init(
+def test_proxy_http_tunnel(mytracelight_init, capture_items, tunnel_port):
+    mytracelight_init(
         traces_sample_rate=1.0,
     )
     items = capture_items("span")
 
-    with sentry_sdk.start_span(name="custom parent"):
+    with mytracelight_sdk.start_span(name="custom parent"):
         conn = HTTPConnection("localhost", PROXY_PORT)
         conn.set_tunnel("api.example.com", tunnel_port)
         conn.request("GET", "/foo?bar=1")
         conn.getresponse()
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     (span,) = (
         span
@@ -866,21 +866,21 @@ def test_proxy_http_tunnel(sentry_init, capture_items, tunnel_port):
     assert span["attributes"][SPANDATA.URL_QUERY] == "bar=1"
 
 
-def test_chunked_response_span_covers_body_read(sentry_init, capture_items):
-    sentry_init(
+def test_chunked_response_span_covers_body_read(mytracelight_init, capture_items):
+    mytracelight_init(
         traces_sample_rate=1.0,
     )
 
     min_expected_duration = CHUNK_DELAY * NUM_CHUNKS
     items = capture_items("span")
 
-    with sentry_sdk.start_span(name="custom parent"):
+    with mytracelight_sdk.start_span(name="custom parent"):
         conn = HTTPConnection("localhost", CHUNKED_PORT)
         conn.request("GET", "/chunked")
         response = conn.getresponse()
         response.read()
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     http_span, parent_span = [item.payload for item in items]
 
     duration = http_span["end_timestamp"] - http_span["start_timestamp"]
@@ -918,9 +918,9 @@ def test_chunked_response_span_covers_body_read(sentry_init, capture_items):
     ],
 )
 def test_url_query_data_collection(
-    sentry_init, capture_items, data_collection, expected_query
+    mytracelight_init, capture_items, data_collection, expected_query
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[StdlibIntegration()],
         traces_sample_rate=1.0,
         data_collection=data_collection,
@@ -928,14 +928,14 @@ def test_url_query_data_collection(
 
     items = capture_items("span")
 
-    with sentry_sdk.start_span(name="custom parent"):
+    with mytracelight_sdk.start_span(name="custom parent"):
         conn = HTTPConnection("localhost", PORT)
         conn.request(
             "GET", "/some/random/url?toy=tennisball&color=red&auth=secret#frag"
         )
         conn.getresponse()
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     (span,) = (
         item.payload
@@ -965,9 +965,9 @@ def test_url_query_data_collection(
     ],
 )
 def test_url_full_reassembly(
-    sentry_init, capture_items, data_collection, expected_suffix
+    mytracelight_init, capture_items, data_collection, expected_suffix
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[StdlibIntegration()],
         traces_sample_rate=1.0,
         data_collection=data_collection,
@@ -975,14 +975,14 @@ def test_url_full_reassembly(
 
     items = capture_items("span")
 
-    with sentry_sdk.start_span(name="custom parent"):
+    with mytracelight_sdk.start_span(name="custom parent"):
         conn = HTTPConnection("localhost", PORT)
         conn.request(
             "GET", "/some/random/url?toy=tennisball&color=red&auth=secret#frag"
         )
         conn.getresponse()
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     (span,) = (
         item.payload
@@ -1012,9 +1012,9 @@ def test_url_full_reassembly(
     ],
 )
 def test_crumb_url_query_data_collection(
-    sentry_init, capture_events, data_collection, expected_query, expects_url
+    mytracelight_init, capture_events, data_collection, expected_query, expects_url
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[StdlibIntegration()],
         data_collection=data_collection,
     )

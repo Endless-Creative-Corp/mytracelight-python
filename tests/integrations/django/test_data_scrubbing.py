@@ -1,9 +1,9 @@
 import pytest
 from werkzeug.test import Client
 
-import sentry_sdk
-from sentry_sdk.consts import SPANDATA
-from sentry_sdk.integrations.django import DjangoIntegration
+import mytracelight_sdk
+from mytracelight_sdk.consts import SPANDATA
+from mytracelight_sdk.integrations.django import DjangoIntegration
 from tests.conftest import unpack_werkzeug_response, werkzeug_set_cookie
 from tests.integrations.django.myapp.wsgi import application
 from tests.integrations.django.utils import pytest_mark_django_db_decorator
@@ -86,14 +86,14 @@ def client():
     ],
 )
 def test_data_collection_cookies(
-    sentry_init,
+    mytracelight_init,
     client,
     capture_items,
     cookies_to_set,
     data_collection,
     expected_cookies,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[DjangoIntegration()],
         data_collection=data_collection,
     )
@@ -137,13 +137,13 @@ QUERY_STRING = "toy=tennisball&color=red&auth=secret"
     ],
 )
 def test_query_string_data_collection(
-    sentry_init,
+    mytracelight_init,
     client,
     capture_events,
     data_collection,
     expected_query_string,
 ):
-    sentry_init(integrations=[DjangoIntegration()], data_collection=data_collection)
+    mytracelight_init(integrations=[DjangoIntegration()], data_collection=data_collection)
     events = capture_events()
 
     client.get(reverse("view_exc") + "?" + QUERY_STRING)
@@ -179,13 +179,13 @@ def test_query_string_data_collection(
     ],
 )
 def test_span_http_query_data_collection(
-    sentry_init,
+    mytracelight_init,
     client,
     capture_items,
     data_collection,
     expected_query,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[DjangoIntegration()],
         traces_sample_rate=1.0,
         data_collection=data_collection,
@@ -195,7 +195,7 @@ def test_span_http_query_data_collection(
 
     unpack_werkzeug_response(client.get(reverse("message") + "?" + QUERY_STRING))
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     spans = [item.payload for item in items]
     (root_span,) = (span for span in spans if span["name"] == "/message")
@@ -209,11 +209,11 @@ def test_span_http_query_data_collection(
 @pytest.mark.forked
 @pytest_mark_django_db_decorator()
 def test_empty_query_string_is_dropped_with_data_collection(
-    sentry_init, client, capture_events
+    mytracelight_init, client, capture_events
 ):
     # ``data_collection`` path: an empty query string is dropped entirely to
     # reduce envelope size, so the ``query_string`` key is absent.
-    sentry_init(
+    mytracelight_init(
         integrations=[DjangoIntegration()],
     )
     events = capture_events()
@@ -228,9 +228,9 @@ def test_empty_query_string_is_dropped_with_data_collection(
 @pytest_mark_django_db_decorator()
 @pytest.mark.parametrize("data_collection, expect_ip", DATA_COLLECTION_USER_INFO_CASES)
 def test_user_info_span_attributes_data_collection(
-    sentry_init, client, capture_items, data_collection, expect_ip
+    mytracelight_init, client, capture_items, data_collection, expect_ip
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[DjangoIntegration()],
         traces_sample_rate=1.0,
         data_collection=data_collection,
@@ -242,7 +242,7 @@ def test_user_info_span_attributes_data_collection(
         client.get(reverse("message"), environ_base={"REMOTE_ADDR": "127.0.0.1"})
     )
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     spans = [item.payload for item in items]
     root_span = spans[-1]
@@ -261,9 +261,9 @@ def test_user_info_span_attributes_data_collection(
     "data_collection, expect_user", DATA_COLLECTION_USER_INFO_CASES
 )
 def test_user_identity_span_attributes_data_collection(
-    sentry_init, client, capture_items, data_collection, expect_user
+    mytracelight_init, client, capture_items, data_collection, expect_user
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[DjangoIntegration()],
         traces_sample_rate=1.0,
         data_collection=data_collection,
@@ -273,7 +273,7 @@ def test_user_identity_span_attributes_data_collection(
 
     items = capture_items("span")
     unpack_werkzeug_response(client.get(reverse("template_test")))
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     spans = [item.payload for item in items]
     (span,) = (s for s in spans if s["name"] == "/template-test")
@@ -292,9 +292,9 @@ def test_user_identity_span_attributes_data_collection(
 @pytest_mark_django_db_decorator()
 @pytest.mark.parametrize("data_collection, expect_ip", DATA_COLLECTION_USER_INFO_CASES)
 def test_user_info_error_event_data_collection(
-    sentry_init, client, capture_events, data_collection, expect_ip
+    mytracelight_init, client, capture_events, data_collection, expect_ip
 ):
-    sentry_init(integrations=[DjangoIntegration()], data_collection=data_collection)
+    mytracelight_init(integrations=[DjangoIntegration()], data_collection=data_collection)
     events = capture_events()
 
     client.get(reverse("view_exc"), environ_base={"REMOTE_ADDR": "127.0.0.1"})
@@ -315,9 +315,9 @@ def test_user_info_error_event_data_collection(
     "data_collection, expect_user", DATA_COLLECTION_USER_INFO_CASES
 )
 def test_user_identity_error_event_data_collection(
-    sentry_init, client, capture_events, data_collection, expect_user
+    mytracelight_init, client, capture_events, data_collection, expect_user
 ):
-    sentry_init(integrations=[DjangoIntegration()], data_collection=data_collection)
+    mytracelight_init(integrations=[DjangoIntegration()], data_collection=data_collection)
     events = capture_events()
 
     client.get(reverse("mylogin"))
@@ -338,9 +338,9 @@ def test_user_identity_error_event_data_collection(
 @pytest.mark.forked
 @pytest_mark_django_db_decorator()
 def test_error_event_no_user_ip_address_without_remote_addr(
-    sentry_init, client, capture_events
+    mytracelight_init, client, capture_events
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[DjangoIntegration()],
         data_collection={"user_info": True},
     )

@@ -1,14 +1,14 @@
-import sentry_sdk
+import mytracelight_sdk
 
 
-def test_span_origin_manual(sentry_init, capture_items):
-    sentry_init(traces_sample_rate=1.0)
+def test_span_origin_manual(mytracelight_init, capture_items):
+    mytracelight_init(traces_sample_rate=1.0)
     items = capture_items("span")
 
-    with sentry_sdk.start_span(name="hi"):
+    with mytracelight_sdk.start_span(name="hi"):
         pass
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     (span,) = [item.payload for item in items]
 
@@ -16,21 +16,21 @@ def test_span_origin_manual(sentry_init, capture_items):
     assert span["attributes"]["sentry.origin"] == "manual"
 
 
-def test_span_origin_custom(sentry_init, capture_items):
-    sentry_init(traces_sample_rate=1.0)
+def test_span_origin_custom(mytracelight_init, capture_items):
+    mytracelight_init(traces_sample_rate=1.0)
     items = capture_items("span")
 
-    with sentry_sdk.start_span(
+    with mytracelight_sdk.start_span(
         name="hi", attributes={"sentry.origin": "foo.foo2.foo3"}
     ):
         pass
 
-    with sentry_sdk.start_span(
+    with mytracelight_sdk.start_span(
         name="ho", attributes={"sentry.origin": "baz.baz2.baz3"}
     ):
         pass
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     (span1, span2) = [item.payload for item in items]
 

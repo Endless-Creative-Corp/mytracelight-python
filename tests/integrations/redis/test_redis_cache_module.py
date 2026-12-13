@@ -4,17 +4,17 @@ import fakeredis
 import pytest
 from fakeredis import FakeRedis
 
-import sentry_sdk
-from sentry_sdk.consts import OP, SPANDATA
-from sentry_sdk.integrations.redis import RedisIntegration
-from sentry_sdk.integrations.redis.utils import _get_safe_key, _key_as_string
-from sentry_sdk.utils import parse_version
+import mytracelight_sdk
+from mytracelight_sdk.consts import OP, SPANDATA
+from mytracelight_sdk.integrations.redis import RedisIntegration
+from mytracelight_sdk.integrations.redis.utils import _get_safe_key, _key_as_string
+from mytracelight_sdk.utils import parse_version
 
 FAKEREDIS_VERSION = parse_version(fakeredis.__version__)
 
 
-def test_no_cache_basic(sentry_init, capture_items):
-    sentry_init(
+def test_no_cache_basic(mytracelight_init, capture_items):
+    mytracelight_init(
         integrations=[
             RedisIntegration(),
         ],
@@ -25,10 +25,10 @@ def test_no_cache_basic(sentry_init, capture_items):
 
     items = capture_items("span")
 
-    with sentry_sdk.start_span(name="custom parent"):
+    with mytracelight_sdk.start_span(name="custom parent"):
         connection.get("mycachekey")
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     assert len(items) == 2
     db_span, parent_span = items[0].payload, items[1].payload
@@ -36,8 +36,8 @@ def test_no_cache_basic(sentry_init, capture_items):
     assert db_span["attributes"]["sentry.op"] == OP.DB_QUERY
 
 
-def test_cache_basic(sentry_init, capture_items):
-    sentry_init(
+def test_cache_basic(mytracelight_init, capture_items):
+    mytracelight_init(
         integrations=[
             RedisIntegration(
                 cache_prefixes=["mycache"],
@@ -50,14 +50,14 @@ def test_cache_basic(sentry_init, capture_items):
 
     items = capture_items("span")
 
-    with sentry_sdk.start_span(name="custom parent"):
+    with mytracelight_sdk.start_span(name="custom parent"):
         connection.hget("mycachekey", "myfield")
         connection.get("mycachekey")
         connection.set("mycachekey1", "bla")
         connection.setex("mycachekey2", 10, "blub")
         connection.mget("mycachekey1", "mycachekey2")
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     # Close order: db spans close before their wrapping cache span,
     # and the "custom parent" segment closes last.
@@ -103,8 +103,8 @@ def test_cache_basic(sentry_init, capture_items):
     assert payloads[9]["name"] == "custom parent"
 
 
-def test_cache_keys(sentry_init, capture_items):
-    sentry_init(
+def test_cache_keys(mytracelight_init, capture_items):
+    mytracelight_init(
         integrations=[
             RedisIntegration(
                 cache_prefixes=["bla", "blub"],
@@ -117,13 +117,13 @@ def test_cache_keys(sentry_init, capture_items):
 
     items = capture_items("span")
 
-    with sentry_sdk.start_span(name="custom parent"):
+    with mytracelight_sdk.start_span(name="custom parent"):
         connection.get("somethingelse")
         connection.get("blub")
         connection.get("blubkeything")
         connection.get("bl")
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     assert len(items) == 7
     payloads = [item.payload for item in items]
@@ -153,8 +153,8 @@ def test_cache_keys(sentry_init, capture_items):
     assert payloads[6]["name"] == "custom parent"
 
 
-def test_cache_data(sentry_init, capture_items):
-    sentry_init(
+def test_cache_data(mytracelight_init, capture_items):
+    mytracelight_init(
         integrations=[
             RedisIntegration(
                 cache_prefixes=["mycache"],
@@ -170,12 +170,12 @@ def test_cache_data(sentry_init, capture_items):
 
     items = capture_items("span")
 
-    with sentry_sdk.start_span(name="custom parent"):
+    with mytracelight_sdk.start_span(name="custom parent"):
         connection.get("mycachekey")
         connection.set("mycachekey", "事实胜于雄辩")
         connection.get("mycachekey")
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     # Close order: db then cache for each command, then parent
     assert len(items) == 7
@@ -234,8 +234,8 @@ def test_cache_data(sentry_init, capture_items):
     assert payloads[6]["name"] == "custom parent"
 
 
-def test_cache_prefixes(sentry_init, capture_items):
-    sentry_init(
+def test_cache_prefixes(mytracelight_init, capture_items):
+    mytracelight_init(
         integrations=[
             RedisIntegration(
                 cache_prefixes=["yes"],
@@ -248,7 +248,7 @@ def test_cache_prefixes(sentry_init, capture_items):
 
     items = capture_items("span")
 
-    with sentry_sdk.start_span(name="custom parent"):
+    with mytracelight_sdk.start_span(name="custom parent"):
         connection.mget("yes", "no")
         connection.mget("no", 1, "yes")
         connection.mget("no", "yes.1", "yes.2")
@@ -258,7 +258,7 @@ def test_cache_prefixes(sentry_init, capture_items):
         connection.mget(uuid.uuid4().bytes)
         connection.mget(uuid.uuid4().bytes, "yes")
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     # 8 db spans + 5 cache spans + 1 parent
     assert len(items) == 14

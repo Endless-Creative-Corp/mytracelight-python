@@ -6,10 +6,10 @@ from unittest.mock import Mock
 import grpc
 import pytest
 
-import sentry_sdk
-from sentry_sdk.consts import OP
-from sentry_sdk.integrations.grpc import GRPCIntegration
-from sentry_sdk.integrations.grpc.client import ClientInterceptor
+import mytracelight_sdk
+from mytracelight_sdk.consts import OP
+from mytracelight_sdk.integrations.grpc import GRPCIntegration
+from mytracelight_sdk.integrations.grpc.client import ClientInterceptor
 from tests.conftest import ApproxDict
 from tests.integrations.grpc.grpc_test_service_pb2 import gRPCTestMessage
 from tests.integrations.grpc.grpc_test_service_pb2_grpc import (
@@ -53,10 +53,10 @@ def _tear_down(server: grpc.Server):
 
 @pytest.mark.forked
 def test_grpc_server_starts_transaction(
-    sentry_init,
+    mytracelight_init,
     capture_items_forksafe,
 ):
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
         integrations=[GRPCIntegration()],
     )
@@ -71,7 +71,7 @@ def test_grpc_server_starts_transaction(
 
     _tear_down(server=server)
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     items.write_file.close()
     items = items.read_event()
     spans = [item["payload"] for item in items if item["type"] == "span"]
@@ -84,11 +84,11 @@ def test_grpc_server_starts_transaction(
 
 @pytest.mark.forked
 def test_grpc_server_other_interceptors(
-    sentry_init,
+    mytracelight_init,
     capture_items_forksafe,
 ):
     """Ensure compatibility with additional server interceptors."""
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
         integrations=[GRPCIntegration()],
     )
@@ -111,7 +111,7 @@ def test_grpc_server_other_interceptors(
 
     mock_interceptor.intercept_service.assert_called_once()
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     items.write_file.close()
     items = items.read_event()
     spans = [item["payload"] for item in items if item["type"] == "span"]
@@ -124,10 +124,10 @@ def test_grpc_server_other_interceptors(
 
 @pytest.mark.forked
 def test_grpc_server_continues_transaction(
-    sentry_init,
+    mytracelight_init,
     capture_items_forksafe,
 ):
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
         integrations=[GRPCIntegration()],
     )
@@ -138,7 +138,7 @@ def test_grpc_server_continues_transaction(
     stub = gRPCTestServiceStub(channel)
     items = capture_items_forksafe("span")
 
-    with sentry_sdk.start_span(name="custom parent") as segment_span:
+    with mytracelight_sdk.start_span(name="custom parent") as segment_span:
         metadata = (
             (
                 "baggage",
@@ -161,7 +161,7 @@ def test_grpc_server_continues_transaction(
 
     _tear_down(server=server)
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     items.write_file.close()
     items = items.read_event()
     spans = [item["payload"] for item in items if item["type"] == "span"]
@@ -175,10 +175,10 @@ def test_grpc_server_continues_transaction(
 
 @pytest.mark.forked
 def test_grpc_client_starts_span(
-    sentry_init,
+    mytracelight_init,
     capture_items_forksafe,
 ):
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
         integrations=[GRPCIntegration()],
     )
@@ -189,12 +189,12 @@ def test_grpc_client_starts_span(
     stub = gRPCTestServiceStub(channel)
     items = capture_items_forksafe("span")
 
-    with sentry_sdk.start_span(name="custom parent"):
+    with mytracelight_sdk.start_span(name="custom parent"):
         stub.TestServe(gRPCTestMessage(text="test"))
 
     _tear_down(server=server)
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     items.write_file.close()
     items = items.read_event()
     spans = [item["payload"] for item in items if item["type"] == "span"]
@@ -213,7 +213,7 @@ def test_grpc_client_starts_span(
             "sentry.op": "grpc.client",
             "sentry.origin": "auto.grpc.grpc",
             "sentry.release": mock.ANY,
-            "sentry.sdk.name": "sentry.python",
+            "sentry.sdk.name": "mytracelight.python",
             "sentry.sdk.version": mock.ANY,
             "sentry.segment.id": mock.ANY,
             "sentry.segment.name": "custom parent",
@@ -227,10 +227,10 @@ def test_grpc_client_starts_span(
 
 @pytest.mark.forked
 def test_grpc_client_unary_stream_starts_span(
-    sentry_init,
+    mytracelight_init,
     capture_items_forksafe,
 ):
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
         integrations=[GRPCIntegration()],
     )
@@ -241,12 +241,12 @@ def test_grpc_client_unary_stream_starts_span(
     stub = gRPCTestServiceStub(channel)
     items = capture_items_forksafe("span")
 
-    with sentry_sdk.start_span(name="custom parent"):
+    with mytracelight_sdk.start_span(name="custom parent"):
         [el for el in stub.TestUnaryStream(gRPCTestMessage(text="test"))]
 
     _tear_down(server=server)
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     items.write_file.close()
     items = items.read_event()
     spans = [item["payload"] for item in items if item["type"] == "span"]
@@ -265,7 +265,7 @@ def test_grpc_client_unary_stream_starts_span(
             "sentry.op": "grpc.client",
             "sentry.origin": "auto.grpc.grpc",
             "sentry.release": mock.ANY,
-            "sentry.sdk.name": "sentry.python",
+            "sentry.sdk.name": "mytracelight.python",
             "sentry.sdk.version": mock.ANY,
             "sentry.segment.id": mock.ANY,
             "sentry.segment.name": "custom parent",
@@ -288,11 +288,11 @@ class MockClientInterceptor(grpc.UnaryUnaryClientInterceptor):
 
 @pytest.mark.forked
 def test_grpc_client_other_interceptor(
-    sentry_init,
+    mytracelight_init,
     capture_items_forksafe,
 ):
     """Ensure compatibility with additional client interceptors."""
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
         integrations=[GRPCIntegration()],
     )
@@ -304,14 +304,14 @@ def test_grpc_client_other_interceptor(
     stub = gRPCTestServiceStub(channel)
     items = capture_items_forksafe("span")
 
-    with sentry_sdk.start_span(name="custom parent"):
+    with mytracelight_sdk.start_span(name="custom parent"):
         stub.TestServe(gRPCTestMessage(text="test"))
 
     _tear_down(server=server)
 
     assert MockClientInterceptor.call_counter == 1
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     items.write_file.close()
     items = items.read_event()
     spans = [item["payload"] for item in items if item["type"] == "span"]
@@ -330,7 +330,7 @@ def test_grpc_client_other_interceptor(
             "sentry.op": "grpc.client",
             "sentry.origin": "auto.grpc.grpc",
             "sentry.release": mock.ANY,
-            "sentry.sdk.name": "sentry.python",
+            "sentry.sdk.name": "mytracelight.python",
             "sentry.sdk.version": mock.ANY,
             "sentry.segment.id": mock.ANY,
             "sentry.segment.name": "custom parent",
@@ -344,10 +344,10 @@ def test_grpc_client_other_interceptor(
 
 @pytest.mark.forked
 def test_prevent_dual_client_interceptor(
-    sentry_init,
+    mytracelight_init,
     capture_items_forksafe,
 ):
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
         integrations=[GRPCIntegration()],
     )
@@ -359,12 +359,12 @@ def test_prevent_dual_client_interceptor(
     stub = gRPCTestServiceStub(channel)
     items = capture_items_forksafe("span")
 
-    with sentry_sdk.start_span(name="custom parent"):
+    with mytracelight_sdk.start_span(name="custom parent"):
         stub.TestServe(gRPCTestMessage(text="test"))
 
     _tear_down(server=server)
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     items.write_file.close()
     items = items.read_event()
     spans = [item["payload"] for item in items if item["type"] == "span"]
@@ -386,10 +386,10 @@ def test_prevent_dual_client_interceptor(
 
 @pytest.mark.forked
 def test_grpc_client_and_servers_interceptors_integration(
-    sentry_init,
+    mytracelight_init,
     capture_items_forksafe,
 ):
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
         integrations=[GRPCIntegration()],
     )
@@ -400,12 +400,12 @@ def test_grpc_client_and_servers_interceptors_integration(
     stub = gRPCTestServiceStub(channel)
     items = capture_items_forksafe("span")
 
-    with sentry_sdk.start_span(name="custom parent"):
+    with mytracelight_sdk.start_span(name="custom parent"):
         stub.TestServe(gRPCTestMessage(text="test"))
 
     _tear_down(server=server)
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     items.write_file.close()
     items = items.read_event()
 
@@ -417,8 +417,8 @@ def test_grpc_client_and_servers_interceptors_integration(
 
 
 @pytest.mark.forked
-def test_stream_stream(sentry_init):
-    sentry_init(
+def test_stream_stream(mytracelight_init):
+    mytracelight_init(
         traces_sample_rate=1.0,
         integrations=[GRPCIntegration()],
     )
@@ -433,12 +433,12 @@ def test_stream_stream(sentry_init):
 
 
 @pytest.mark.forked
-def test_stream_unary(sentry_init):
+def test_stream_unary(mytracelight_init):
     """
     Test to verify stream-stream works.
     Tracing not supported for it yet.
     """
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
         integrations=[GRPCIntegration()],
     )
@@ -454,10 +454,10 @@ def test_stream_unary(sentry_init):
 
 @pytest.mark.forked
 def test_span_origin(
-    sentry_init,
+    mytracelight_init,
     capture_items_forksafe,
 ):
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
         integrations=[GRPCIntegration()],
     )
@@ -468,12 +468,12 @@ def test_span_origin(
     stub = gRPCTestServiceStub(channel)
     items = capture_items_forksafe("span")
 
-    with sentry_sdk.start_span(name="custom parent"):
+    with mytracelight_sdk.start_span(name="custom parent"):
         stub.TestServe(gRPCTestMessage(text="test"))
 
     _tear_down(server=server)
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     items.write_file.close()
     items = items.read_event()
 
@@ -493,7 +493,7 @@ class TestService(gRPCTestServiceServicer):
 
     @staticmethod
     def TestServe(request, context):
-        with sentry_sdk.start_span(
+        with mytracelight_sdk.start_span(
             name="test",
             attributes={
                 "sentry.op": "test",

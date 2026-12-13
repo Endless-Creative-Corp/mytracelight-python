@@ -20,13 +20,13 @@ from pydantic_ai.messages import (
 from pydantic_ai.models.function import FunctionModel
 from pydantic_ai.usage import RequestUsage
 
-import sentry_sdk
-from sentry_sdk._types import BLOB_DATA_SUBSTITUTE
-from sentry_sdk.consts import SPANDATA
-from sentry_sdk.integrations.pydantic_ai import PydanticAIIntegration
-from sentry_sdk.integrations.pydantic_ai.spans.ai_client import _set_input_messages
-from sentry_sdk.integrations.pydantic_ai.spans.utils import _set_usage_data
-from sentry_sdk.utils import package_version
+import mytracelight_sdk
+from mytracelight_sdk._types import BLOB_DATA_SUBSTITUTE
+from mytracelight_sdk.consts import SPANDATA
+from mytracelight_sdk.integrations.pydantic_ai import PydanticAIIntegration
+from mytracelight_sdk.integrations.pydantic_ai.spans.ai_client import _set_input_messages
+from mytracelight_sdk.integrations.pydantic_ai.spans.utils import _set_usage_data
+from mytracelight_sdk.utils import package_version
 
 PYDANTIC_AI_VERSION = package_version("pydantic-ai")
 
@@ -80,14 +80,14 @@ def sync_event_loop():
 
 @pytest.mark.asyncio
 async def test_agent_run_async(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     get_test_agent,
 ):
     """
     Test that the integration creates spans for async agent runs.
     """
-    sentry_init(
+    mytracelight_init(
         integrations=[PydanticAIIntegration()],
         traces_sample_rate=1.0,
         data_collection={
@@ -108,7 +108,7 @@ async def test_agent_run_async(
     assert result is not None
     assert result.output is not None
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
 
     assert spans[1]["name"] == "invoke_agent test_agent"
@@ -146,10 +146,10 @@ async def test_agent_run_async(
 
 @pytest.mark.asyncio
 async def test_agent_run_async_model_error(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[PydanticAIIntegration()],
         traces_sample_rate=1.0,
     )
@@ -169,7 +169,7 @@ async def test_agent_run_async_model_error(
     (error,) = (item.payload for item in items if item.type == "event")
     assert error["level"] == "error"
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items if item.type == "span"]
     assert len(spans) == 2
 
@@ -177,7 +177,7 @@ async def test_agent_run_async_model_error(
 
 
 def test_agent_run_sync(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     get_test_agent,
     sync_event_loop,
@@ -185,7 +185,7 @@ def test_agent_run_sync(
     """
     Test that the integration creates spans for sync agent runs.
     """
-    sentry_init(
+    mytracelight_init(
         integrations=[PydanticAIIntegration()],
         traces_sample_rate=1.0,
         data_collection={
@@ -206,7 +206,7 @@ def test_agent_run_sync(
     assert result is not None
     assert result.output is not None
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
 
     assert spans[1]["name"] == "invoke_agent test_agent"
@@ -219,11 +219,11 @@ def test_agent_run_sync(
 
 
 def test_agent_run_sync_model_error(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     sync_event_loop,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[PydanticAIIntegration()],
         traces_sample_rate=1.0,
     )
@@ -243,7 +243,7 @@ def test_agent_run_sync_model_error(
     (error,) = (item.payload for item in items if item.type == "event")
     assert error["level"] == "error"
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items if item.type == "span"]
     assert len(spans) == 2
 
@@ -252,14 +252,14 @@ def test_agent_run_sync_model_error(
 
 @pytest.mark.asyncio
 async def test_agent_run_stream(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     get_test_agent,
 ):
     """
     Test that the integration creates spans for streaming agent runs.
     """
-    sentry_init(
+    mytracelight_init(
         integrations=[PydanticAIIntegration()],
         traces_sample_rate=1.0,
         data_collection={
@@ -280,7 +280,7 @@ async def test_agent_run_stream(
         async for _ in result.stream_output():
             pass
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
 
     assert spans[1]["name"] == "invoke_agent test_agent"
@@ -318,14 +318,14 @@ async def test_agent_run_stream(
 
 @pytest.mark.asyncio
 async def test_agent_run_stream_events(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     get_test_agent,
 ):
     """
     Test that run_stream_events creates spans (it uses run internally, so non-streaming).
     """
-    sentry_init(
+    mytracelight_init(
         integrations=[PydanticAIIntegration()],
         traces_sample_rate=1.0,
         data_collection={
@@ -352,7 +352,7 @@ async def test_agent_run_stream_events(
         ):
             pass
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
 
     assert spans[-1]["name"] == "invoke_agent test_agent"
@@ -365,14 +365,14 @@ async def test_agent_run_stream_events(
 
 @pytest.mark.asyncio
 async def test_agent_with_tools(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     get_test_agent,
 ):
     """
     Test that tool execution creates execute_tool spans.
     """
-    sentry_init(
+    mytracelight_init(
         integrations=[PydanticAIIntegration()],
         traces_sample_rate=1.0,
         data_collection={
@@ -396,7 +396,7 @@ async def test_agent_with_tools(
 
     assert result is not None
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
 
     # Find child span types (invoke_agent is the transaction, not a child span)
@@ -434,7 +434,7 @@ async def test_agent_with_tools(
 )
 @pytest.mark.asyncio
 async def test_agent_with_tool_model_retry(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     get_test_agent,
     handled_tool_call_exceptions,
@@ -442,7 +442,7 @@ async def test_agent_with_tool_model_retry(
     """
     Test that a handled exception is captured when a tool raises ModelRetry.
     """
-    sentry_init(
+    mytracelight_init(
         integrations=[
             PydanticAIIntegration(
                 handled_tool_call_exceptions=handled_tool_call_exceptions
@@ -481,7 +481,7 @@ async def test_agent_with_tool_model_retry(
         assert error["level"] == "error"
         assert error["exception"]["values"][0]["mechanism"]["handled"]
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items if item.type == "span"]
     # Find child span types (invoke_agent is the transaction, not a child span)
     chat_spans = [
@@ -527,7 +527,7 @@ async def test_agent_with_tool_model_retry(
 )
 @pytest.mark.asyncio
 async def test_agent_with_tool_validation_error(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     get_test_agent,
     handled_tool_call_exceptions,
@@ -535,7 +535,7 @@ async def test_agent_with_tool_validation_error(
     """
     Test that a handled exception is captured when a tool has unsatisfiable constraints.
     """
-    sentry_init(
+    mytracelight_init(
         integrations=[
             PydanticAIIntegration(
                 handled_tool_call_exceptions=handled_tool_call_exceptions
@@ -572,7 +572,7 @@ async def test_agent_with_tool_validation_error(
         assert error["level"] == "error"
         assert error["exception"]["values"][0]["mechanism"]["handled"]
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items if item.type == "span"]
     chat_spans = [
         s for s in spans if s["attributes"].get("sentry.op", "") == "gen_ai.chat"
@@ -588,14 +588,14 @@ async def test_agent_with_tool_validation_error(
 
 @pytest.mark.asyncio
 async def test_agent_with_tools_streaming(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     get_test_agent,
 ):
     """
     Test that tool execution works correctly with streaming.
     """
-    sentry_init(
+    mytracelight_init(
         integrations=[PydanticAIIntegration()],
         traces_sample_rate=1.0,
         data_collection={
@@ -619,7 +619,7 @@ async def test_agent_with_tools_streaming(
         async for _ in result.stream_output():
             pass
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
 
     tool_spans = [
@@ -640,14 +640,14 @@ async def test_agent_with_tools_streaming(
 
 @pytest.mark.asyncio
 async def test_model_settings(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     get_test_agent_with_settings,
 ):
     """
     Test that model settings are captured in spans.
     """
-    sentry_init(
+    mytracelight_init(
         integrations=[PydanticAIIntegration()],
         traces_sample_rate=1.0,
     )
@@ -657,7 +657,7 @@ async def test_model_settings(
 
     await test_agent_with_settings.run("Test input")
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
 
     # Find chat span
@@ -675,7 +675,7 @@ async def test_model_settings(
 
 @pytest.mark.asyncio
 async def test_system_prompt_attribute(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
     """
@@ -687,7 +687,7 @@ async def test_system_prompt_attribute(
         system_prompt="You are a helpful assistant specialized in testing.",
     )
 
-    sentry_init(
+    mytracelight_init(
         integrations=[PydanticAIIntegration()],
         traces_sample_rate=1.0,
         data_collection={
@@ -701,7 +701,7 @@ async def test_system_prompt_attribute(
 
     await agent.run("Hello")
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
 
     # The transaction IS the invoke_agent span, check for messages in chat spans instead
@@ -723,7 +723,7 @@ async def test_system_prompt_attribute(
 
 @pytest.mark.asyncio
 async def test_system_prompt_attribute_no_sensitive_data(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
     """
@@ -735,7 +735,7 @@ async def test_system_prompt_attribute_no_sensitive_data(
         system_prompt="You are a helpful assistant specialized in testing.",
     )
 
-    sentry_init(
+    mytracelight_init(
         integrations=[PydanticAIIntegration()],
         traces_sample_rate=1.0,
         data_collection={
@@ -749,7 +749,7 @@ async def test_system_prompt_attribute_no_sensitive_data(
 
     await agent.run("Hello")
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
 
     # The transaction IS the invoke_agent span, check for messages in chat spans instead
@@ -765,7 +765,7 @@ async def test_system_prompt_attribute_no_sensitive_data(
 
 @pytest.mark.asyncio
 async def test_error_handling(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
     """
@@ -778,7 +778,7 @@ async def test_error_handling(
         name="test_error",
     )
 
-    sentry_init(
+    mytracelight_init(
         integrations=[PydanticAIIntegration()],
         traces_sample_rate=1.0,
     )
@@ -787,7 +787,7 @@ async def test_error_handling(
     # Simple run that should succeed
     await agent.run("Hello")
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
 
     assert spans[1]["is_segment"] is True
@@ -796,11 +796,11 @@ async def test_error_handling(
 
 @pytest.mark.asyncio
 async def test_no_sensitive_data(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     get_test_agent,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[PydanticAIIntegration()],
         traces_sample_rate=1.0,
         data_collection={
@@ -815,7 +815,7 @@ async def test_no_sensitive_data(
     test_agent = get_test_agent()
     await test_agent.run("Sensitive input")
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
 
     # Find child spans (invoke_agent is the transaction, not a child span)
@@ -831,11 +831,11 @@ async def test_no_sensitive_data(
 
 @pytest.mark.asyncio
 async def test_tools_no_sensitive_data(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     get_test_agent,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[PydanticAIIntegration()],
         traces_sample_rate=1.0,
         data_collection={
@@ -857,7 +857,7 @@ async def test_tools_no_sensitive_data(
 
     await test_agent.run("Use sensitive tool with private data")
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
 
     # Find tool spans
@@ -875,14 +875,14 @@ async def test_tools_no_sensitive_data(
 
 @pytest.mark.asyncio
 async def test_multiple_agents_concurrent(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     get_test_agent,
 ):
     """
     Test that multiple agents can run concurrently without interfering.
     """
-    sentry_init(
+    mytracelight_init(
         integrations=[PydanticAIIntegration()],
         traces_sample_rate=1.0,
     )
@@ -899,7 +899,7 @@ async def test_multiple_agents_concurrent(
 
     assert len(results) == 3
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     for span in spans:
         if span["is_segment"] is False:
@@ -909,7 +909,7 @@ async def test_multiple_agents_concurrent(
 
 @pytest.mark.asyncio
 async def test_message_history(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
     """
@@ -920,7 +920,7 @@ async def test_message_history(
         name="test_history",
     )
 
-    sentry_init(
+    mytracelight_init(
         integrations=[PydanticAIIntegration()],
         traces_sample_rate=1.0,
         data_collection={
@@ -950,7 +950,7 @@ async def test_message_history(
 
     await agent.run("What is my name?", message_history=history)
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     chat_spans = [
         s for s in spans if s["attributes"].get("sentry.op", "") == "gen_ai.chat"
@@ -966,14 +966,14 @@ async def test_message_history(
 
 @pytest.mark.asyncio
 async def test_gen_ai_system(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     get_test_agent,
 ):
     """
     Test that gen_ai.system is set from the model.
     """
-    sentry_init(
+    mytracelight_init(
         integrations=[PydanticAIIntegration()],
         traces_sample_rate=1.0,
     )
@@ -983,7 +983,7 @@ async def test_gen_ai_system(
 
     await test_agent.run("Test input")
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
 
     # Find chat span
@@ -999,19 +999,19 @@ async def test_gen_ai_system(
 
 
 @pytest.mark.asyncio
-async def test_context_cleanup_after_run(sentry_init, get_test_agent):
+async def test_context_cleanup_after_run(mytracelight_init, get_test_agent):
     """
     Test that the pydantic_ai_agent context is properly cleaned up after agent execution.
     """
-    import sentry_sdk
+    import mytracelight_sdk
 
-    sentry_init(
+    mytracelight_init(
         integrations=[PydanticAIIntegration()],
         traces_sample_rate=1.0,
     )
 
     # Verify context is not set before run
-    scope = sentry_sdk.get_current_scope()
+    scope = mytracelight_sdk.get_current_scope()
     assert "pydantic_ai_agent" not in scope._contexts
 
     # Run the agent
@@ -1022,19 +1022,19 @@ async def test_context_cleanup_after_run(sentry_init, get_test_agent):
     assert "pydantic_ai_agent" not in scope._contexts
 
 
-def test_context_cleanup_after_run_sync(sentry_init, get_test_agent, sync_event_loop):
+def test_context_cleanup_after_run_sync(mytracelight_init, get_test_agent, sync_event_loop):
     """
     Test that the pydantic_ai_agent context is properly cleaned up after sync agent execution.
     """
-    import sentry_sdk
+    import mytracelight_sdk
 
-    sentry_init(
+    mytracelight_init(
         integrations=[PydanticAIIntegration()],
         traces_sample_rate=1.0,
     )
 
     # Verify context is not set before run
-    scope = sentry_sdk.get_current_scope()
+    scope = mytracelight_sdk.get_current_scope()
     assert "pydantic_ai_agent" not in scope._contexts
 
     # Run the agent synchronously
@@ -1046,19 +1046,19 @@ def test_context_cleanup_after_run_sync(sentry_init, get_test_agent, sync_event_
 
 
 @pytest.mark.asyncio
-async def test_context_cleanup_after_streaming(sentry_init, get_test_agent):
+async def test_context_cleanup_after_streaming(mytracelight_init, get_test_agent):
     """
     Test that the pydantic_ai_agent context is properly cleaned up after streaming execution.
     """
-    import sentry_sdk
+    import mytracelight_sdk
 
-    sentry_init(
+    mytracelight_init(
         integrations=[PydanticAIIntegration()],
         traces_sample_rate=1.0,
     )
 
     # Verify context is not set before run
-    scope = sentry_sdk.get_current_scope()
+    scope = mytracelight_sdk.get_current_scope()
     assert "pydantic_ai_agent" not in scope._contexts
 
     test_agent = get_test_agent()
@@ -1072,13 +1072,13 @@ async def test_context_cleanup_after_streaming(sentry_init, get_test_agent):
 
 
 @pytest.mark.asyncio
-async def test_context_cleanup_on_error(sentry_init, get_test_agent):
+async def test_context_cleanup_on_error(mytracelight_init, get_test_agent):
     """
     Test that the pydantic_ai_agent context is cleaned up even when an error occurs.
     """
-    import sentry_sdk
+    import mytracelight_sdk
 
-    sentry_init(
+    mytracelight_init(
         integrations=[PydanticAIIntegration()],
         traces_sample_rate=1.0,
     )
@@ -1092,7 +1092,7 @@ async def test_context_cleanup_on_error(sentry_init, get_test_agent):
         raise ValueError("Tool error")
 
     # Verify context is not set before run
-    scope = sentry_sdk.get_current_scope()
+    scope = mytracelight_sdk.get_current_scope()
     assert "pydantic_ai_agent" not in scope._contexts
 
     # Run the agent - this may or may not raise depending on pydantic-ai's error handling
@@ -1106,13 +1106,13 @@ async def test_context_cleanup_on_error(sentry_init, get_test_agent):
 
 
 @pytest.mark.asyncio
-async def test_context_isolation_concurrent_agents(sentry_init, get_test_agent):
+async def test_context_isolation_concurrent_agents(mytracelight_init, get_test_agent):
     """
     Test that concurrent agent executions maintain isolated contexts.
     """
-    import sentry_sdk
+    import mytracelight_sdk
 
-    sentry_init(
+    mytracelight_init(
         integrations=[PydanticAIIntegration()],
         traces_sample_rate=1.0,
     )
@@ -1127,7 +1127,7 @@ async def test_context_isolation_concurrent_agents(sentry_init, get_test_agent):
     async def run_and_check_context(agent, agent_name):
         """Run an agent and verify its context during and after execution."""
         # Before execution, context should not exist in the outer scope
-        outer_scope = sentry_sdk.get_current_scope()
+        outer_scope = mytracelight_sdk.get_current_scope()
 
         # Run the agent
         await agent.run(f"Input for {agent_name}")
@@ -1149,7 +1149,7 @@ async def test_context_isolation_concurrent_agents(sentry_init, get_test_agent):
     assert results == ["agent1", "agent2"]
 
     # Final check: outer scope should be clean
-    final_scope = sentry_sdk.get_current_scope()
+    final_scope = mytracelight_sdk.get_current_scope()
     assert "pydantic_ai_agent" not in final_scope._contexts
 
 
@@ -1158,7 +1158,7 @@ async def test_context_isolation_concurrent_agents(sentry_init, get_test_agent):
 
 @pytest.mark.asyncio
 async def test_invoke_agent_with_list_user_prompt(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
     """
@@ -1169,7 +1169,7 @@ async def test_invoke_agent_with_list_user_prompt(
         name="test_list_prompt",
     )
 
-    sentry_init(
+    mytracelight_init(
         integrations=[PydanticAIIntegration()],
         traces_sample_rate=1.0,
         data_collection={
@@ -1184,7 +1184,7 @@ async def test_invoke_agent_with_list_user_prompt(
     # Use a list as user prompt
     await agent.run(["First part", "Second part"])
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
 
     if "gen_ai.request.messages" in spans[0]["attributes"]:
@@ -1195,7 +1195,7 @@ async def test_invoke_agent_with_list_user_prompt(
 
 @pytest.mark.asyncio
 async def test_invoke_agent_with_instructions(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
     """
@@ -1213,7 +1213,7 @@ async def test_invoke_agent_with_instructions(
     # pydantic-ai >=2.36.0 joins multiple instructions with a blank line, earlier versions with a single newline
     instructions_separator = "\n\n" if PYDANTIC_AI_VERSION >= (2, 36) else "\n"
 
-    sentry_init(
+    mytracelight_init(
         integrations=[PydanticAIIntegration()],
         traces_sample_rate=1.0,
         data_collection={
@@ -1227,7 +1227,7 @@ async def test_invoke_agent_with_instructions(
 
     await agent.run("Test input")
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
 
     # The transaction IS the invoke_agent span, check for messages in chat spans instead
@@ -1250,7 +1250,7 @@ async def test_invoke_agent_with_instructions(
 
 @pytest.mark.asyncio
 async def test_invoke_agent_with_instructions_no_sensitive_data(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
     """
@@ -1265,7 +1265,7 @@ async def test_invoke_agent_with_instructions_no_sensitive_data(
         system_prompt="System prompt",
     )
 
-    sentry_init(
+    mytracelight_init(
         integrations=[PydanticAIIntegration()],
         traces_sample_rate=1.0,
         data_collection={
@@ -1279,7 +1279,7 @@ async def test_invoke_agent_with_instructions_no_sensitive_data(
 
     await agent.run("Test input")
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
 
     # The transaction IS the invoke_agent span, check for messages in chat spans instead
@@ -1295,16 +1295,16 @@ async def test_invoke_agent_with_instructions_no_sensitive_data(
 
 @pytest.mark.asyncio
 async def test_model_name_extraction_with_callable(
-    sentry_init,
+    mytracelight_init,
 ):
     """
     Test model name extraction when model has a callable name() method.
     """
     from unittest.mock import MagicMock
 
-    from sentry_sdk.integrations.pydantic_ai.utils import _get_model_name
+    from mytracelight_sdk.integrations.pydantic_ai.utils import _get_model_name
 
-    sentry_init(
+    mytracelight_init(
         integrations=[PydanticAIIntegration()],
         traces_sample_rate=1.0,
     )
@@ -1324,16 +1324,16 @@ async def test_model_name_extraction_with_callable(
 
 @pytest.mark.asyncio
 async def test_model_name_extraction_fallback_to_str(
-    sentry_init,
+    mytracelight_init,
 ):
     """
     Test model name extraction falls back to str() when no name attribute exists.
     """
     from unittest.mock import MagicMock
 
-    from sentry_sdk.integrations.pydantic_ai.utils import _get_model_name
+    from mytracelight_sdk.integrations.pydantic_ai.utils import _get_model_name
 
-    sentry_init(
+    mytracelight_init(
         integrations=[PydanticAIIntegration()],
         traces_sample_rate=1.0,
     )
@@ -1354,7 +1354,7 @@ async def test_model_name_extraction_fallback_to_str(
 
 @pytest.mark.asyncio
 async def test_usage_data_partial(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
     """
@@ -1365,7 +1365,7 @@ async def test_usage_data_partial(
         name="test_usage",
     )
 
-    sentry_init(
+    mytracelight_init(
         integrations=[PydanticAIIntegration()],
         traces_sample_rate=1.0,
     )
@@ -1373,7 +1373,7 @@ async def test_usage_data_partial(
 
     await agent.run("Test input")
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
 
     chat_spans = [
@@ -1390,11 +1390,11 @@ async def test_usage_data_partial(
 
 @pytest.mark.asyncio
 async def test_agent_data_from_scope(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
     """
-    Test that agent data can be retrieved from Sentry scope when not passed directly.
+    Test that agent data can be retrieved from MyTraceLight scope when not passed directly.
     """
 
     agent = Agent(
@@ -1402,7 +1402,7 @@ async def test_agent_data_from_scope(
         name="test_scope_agent",
     )
 
-    sentry_init(
+    mytracelight_init(
         integrations=[PydanticAIIntegration()],
         traces_sample_rate=1.0,
     )
@@ -1411,7 +1411,7 @@ async def test_agent_data_from_scope(
     # The integration automatically sets agent in scope during execution
     await agent.run("Test input")
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
 
     assert spans[1]["name"] == "invoke_agent test_scope_agent"
@@ -1419,14 +1419,14 @@ async def test_agent_data_from_scope(
 
 @pytest.mark.asyncio
 async def test_available_tools_without_description(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     get_test_agent,
 ):
     """
     Test that available tools are captured even when description is missing.
     """
-    sentry_init(
+    mytracelight_init(
         integrations=[PydanticAIIntegration()],
         traces_sample_rate=1.0,
     )
@@ -1442,7 +1442,7 @@ async def test_available_tools_without_description(
 
     await test_agent.run("Use the tool with 5")
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
 
     chat_spans = [
@@ -1457,14 +1457,14 @@ async def test_available_tools_without_description(
 
 @pytest.mark.asyncio
 async def test_output_with_tool_calls(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     get_test_agent,
 ):
     """
     Test that tool calls in model response are captured correctly.
     """
-    sentry_init(
+    mytracelight_init(
         integrations=[PydanticAIIntegration()],
         traces_sample_rate=1.0,
         data_collection={
@@ -1486,7 +1486,7 @@ async def test_output_with_tool_calls(
 
     await test_agent.run("Use calc_tool with 5")
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
 
     chat_spans = [
@@ -1504,7 +1504,7 @@ async def test_output_with_tool_calls(
 
 @pytest.mark.asyncio
 async def test_message_formatting_with_different_parts(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
     """
@@ -1517,7 +1517,7 @@ async def test_message_formatting_with_different_parts(
         name="test_message_parts",
     )
 
-    sentry_init(
+    mytracelight_init(
         integrations=[PydanticAIIntegration()],
         traces_sample_rate=1.0,
         data_collection={
@@ -1542,7 +1542,7 @@ async def test_message_formatting_with_different_parts(
 
     await agent.run("What did I say?", message_history=history)
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
 
     chat_spans = [
@@ -1561,17 +1561,17 @@ async def test_message_formatting_with_different_parts(
 
 @pytest.mark.asyncio
 async def test_update_invoke_agent_span_with_none_output(
-    sentry_init,
+    mytracelight_init,
 ):
     """
     Test that update_invoke_agent_span handles None output gracefully.
     """
-    import sentry_sdk
-    from sentry_sdk.integrations.pydantic_ai.spans.invoke_agent import (
+    import mytracelight_sdk
+    from mytracelight_sdk.integrations.pydantic_ai.spans.invoke_agent import (
         update_invoke_agent_span,
     )
 
-    sentry_init(
+    mytracelight_init(
         integrations=[PydanticAIIntegration()],
         traces_sample_rate=1.0,
         data_collection={
@@ -1582,7 +1582,7 @@ async def test_update_invoke_agent_span_with_none_output(
         },
     )
 
-    span = sentry_sdk.start_span(name="test_span")
+    span = mytracelight_sdk.start_span(name="test_span")
 
     # Update with None output - should not raise
     update_invoke_agent_span(span, None)
@@ -1592,22 +1592,22 @@ async def test_update_invoke_agent_span_with_none_output(
 
 @pytest.mark.asyncio
 async def test_update_ai_client_span_with_none_response(
-    sentry_init,
+    mytracelight_init,
 ):
     """
     Test that update_ai_client_span handles None response gracefully.
     """
-    import sentry_sdk
-    from sentry_sdk.integrations.pydantic_ai.spans.ai_client import (
+    import mytracelight_sdk
+    from mytracelight_sdk.integrations.pydantic_ai.spans.ai_client import (
         update_ai_client_span,
     )
 
-    sentry_init(
+    mytracelight_init(
         integrations=[PydanticAIIntegration()],
         traces_sample_rate=1.0,
     )
 
-    span = sentry_sdk.start_span(name="test_span")
+    span = mytracelight_sdk.start_span(name="test_span")
 
     # Update with None response - should not raise
     update_ai_client_span(span, None)
@@ -1617,7 +1617,7 @@ async def test_update_ai_client_span_with_none_response(
 
 @pytest.mark.asyncio
 async def test_agent_without_name(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
     """
@@ -1626,7 +1626,7 @@ async def test_agent_without_name(
     # Create agent without explicit name
     agent = Agent("test")
 
-    sentry_init(
+    mytracelight_init(
         integrations=[PydanticAIIntegration()],
         traces_sample_rate=1.0,
     )
@@ -1634,7 +1634,7 @@ async def test_agent_without_name(
 
     await agent.run("Test input")
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
 
     assert "invoke_agent" in spans[1]["name"]
@@ -1642,14 +1642,14 @@ async def test_agent_without_name(
 
 @pytest.mark.asyncio
 async def test_input_messages_error_handling(
-    sentry_init,
+    mytracelight_init,
 ):
     """
     Test that _set_input_messages handles errors gracefully.
     """
-    import sentry_sdk
+    import mytracelight_sdk
 
-    sentry_init(
+    mytracelight_init(
         integrations=[PydanticAIIntegration()],
         traces_sample_rate=1.0,
         data_collection={
@@ -1660,7 +1660,7 @@ async def test_input_messages_error_handling(
         },
     )
 
-    span = sentry_sdk.start_span(name="test_span")
+    span = mytracelight_sdk.start_span(name="test_span")
 
     # Pass invalid messages that would cause an error
     invalid_messages = [object()]  # Plain object without expected attributes
@@ -1673,22 +1673,22 @@ async def test_input_messages_error_handling(
 
 @pytest.mark.asyncio
 async def test_available_tools_error_handling(
-    sentry_init,
+    mytracelight_init,
 ):
     """
     Test that _set_available_tools handles errors gracefully.
     """
     from unittest.mock import MagicMock
 
-    import sentry_sdk
-    from sentry_sdk.integrations.pydantic_ai.utils import _set_available_tools
+    import mytracelight_sdk
+    from mytracelight_sdk.integrations.pydantic_ai.utils import _set_available_tools
 
-    sentry_init(
+    mytracelight_init(
         integrations=[PydanticAIIntegration()],
         traces_sample_rate=1.0,
     )
 
-    span = sentry_sdk.start_span(name="test_span")
+    span = mytracelight_sdk.start_span(name="test_span")
 
     # Create mock agent with invalid toolset
     mock_agent = MagicMock()
@@ -1702,20 +1702,20 @@ async def test_available_tools_error_handling(
 
 @pytest.mark.asyncio
 async def test_set_usage_data_with_none_usage(
-    sentry_init,
+    mytracelight_init,
 ):
     """
     Test that _set_usage_data handles None usage gracefully.
     """
-    import sentry_sdk
-    from sentry_sdk.integrations.pydantic_ai.spans.ai_client import _set_usage_data
+    import mytracelight_sdk
+    from mytracelight_sdk.integrations.pydantic_ai.spans.ai_client import _set_usage_data
 
-    sentry_init(
+    mytracelight_init(
         integrations=[PydanticAIIntegration()],
         traces_sample_rate=1.0,
     )
 
-    span = sentry_sdk.start_span(name="test_span")
+    span = mytracelight_sdk.start_span(name="test_span")
 
     # Pass None usage - should not raise
     _set_usage_data(span, None)
@@ -1725,22 +1725,22 @@ async def test_set_usage_data_with_none_usage(
 
 @pytest.mark.asyncio
 async def test_set_usage_data_with_partial_fields(
-    sentry_init,
+    mytracelight_init,
 ):
     """
     Test that _set_usage_data handles usage with only some fields.
     """
     from unittest.mock import MagicMock
 
-    import sentry_sdk
-    from sentry_sdk.integrations.pydantic_ai.spans.ai_client import _set_usage_data
+    import mytracelight_sdk
+    from mytracelight_sdk.integrations.pydantic_ai.spans.ai_client import _set_usage_data
 
-    sentry_init(
+    mytracelight_init(
         integrations=[PydanticAIIntegration()],
         traces_sample_rate=1.0,
     )
 
-    span = sentry_sdk.start_span(name="test_span")
+    span = mytracelight_sdk.start_span(name="test_span")
 
     # Create usage object with only some fields
     mock_usage = MagicMock()
@@ -1756,7 +1756,7 @@ async def test_set_usage_data_with_partial_fields(
 
 @pytest.mark.asyncio
 async def test_message_parts_with_tool_return(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
     """
@@ -1774,7 +1774,7 @@ async def test_message_parts_with_tool_return(
         """Test tool."""
         return x * 2
 
-    sentry_init(
+    mytracelight_init(
         integrations=[PydanticAIIntegration()],
         traces_sample_rate=1.0,
         data_collection={
@@ -1789,7 +1789,7 @@ async def test_message_parts_with_tool_return(
     # Run with history containing tool return
     await agent.run("Use test_tool with 5")
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
 
     chat_spans = [
@@ -1802,16 +1802,16 @@ async def test_message_parts_with_tool_return(
 
 @pytest.mark.asyncio
 async def test_message_parts_with_list_content(
-    sentry_init,
+    mytracelight_init,
 ):
     """
     Test that message parts with list content are handled correctly.
     """
     from unittest.mock import MagicMock
 
-    import sentry_sdk
+    import mytracelight_sdk
 
-    sentry_init(
+    mytracelight_init(
         integrations=[PydanticAIIntegration()],
         traces_sample_rate=1.0,
         data_collection={
@@ -1822,7 +1822,7 @@ async def test_message_parts_with_list_content(
         },
     )
 
-    span = sentry_sdk.start_span(name="test_span")
+    span = mytracelight_sdk.start_span(name="test_span")
 
     # Create message with list content
     mock_msg = MagicMock()
@@ -1841,13 +1841,13 @@ async def test_message_parts_with_list_content(
 
 @pytest.mark.asyncio
 async def test_output_data_transformations(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
     """
     Test transformation of the model response from `Hooks.on.after_model_request`.
     """
-    sentry_init(
+    mytracelight_init(
         integrations=[PydanticAIIntegration()],
         traces_sample_rate=1.0,
         data_collection={
@@ -1881,7 +1881,7 @@ async def test_output_data_transformations(
     items = capture_items("span")
 
     await agent.run("What is 5 times 3?")
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     spans = [item.payload for item in items]
 
@@ -1922,17 +1922,17 @@ async def test_output_data_transformations(
 
 @pytest.mark.asyncio
 async def test_output_data_error_handling(
-    sentry_init,
+    mytracelight_init,
 ):
     """
     Test that _set_output_data handles errors in formatting gracefully.
     """
     from unittest.mock import MagicMock
 
-    import sentry_sdk
-    from sentry_sdk.integrations.pydantic_ai.spans.ai_client import _set_output_data
+    import mytracelight_sdk
+    from mytracelight_sdk.integrations.pydantic_ai.spans.ai_client import _set_output_data
 
-    sentry_init(
+    mytracelight_init(
         integrations=[PydanticAIIntegration()],
         traces_sample_rate=1.0,
         data_collection={
@@ -1943,7 +1943,7 @@ async def test_output_data_error_handling(
         },
     )
 
-    span = sentry_sdk.start_span(name="test_span")
+    span = mytracelight_sdk.start_span(name="test_span")
 
     # Create mock response that will cause error
     mock_response = MagicMock()
@@ -1958,7 +1958,7 @@ async def test_output_data_error_handling(
 
 @pytest.mark.asyncio
 async def test_message_with_system_prompt_part(
-    sentry_init,
+    mytracelight_init,
 ):
     """
     Test that SystemPromptPart is handled with correct role.
@@ -1967,9 +1967,9 @@ async def test_message_with_system_prompt_part(
 
     from pydantic_ai import messages
 
-    import sentry_sdk
+    import mytracelight_sdk
 
-    sentry_init(
+    mytracelight_init(
         integrations=[PydanticAIIntegration()],
         traces_sample_rate=1.0,
         data_collection={
@@ -1980,7 +1980,7 @@ async def test_message_with_system_prompt_part(
         },
     )
 
-    span = sentry_sdk.start_span(name="test_span")
+    span = mytracelight_sdk.start_span(name="test_span")
 
     # Create message with SystemPromptPart
     system_part = messages.SystemPromptPart(content="You are a helpful assistant")
@@ -1999,16 +1999,16 @@ async def test_message_with_system_prompt_part(
 
 @pytest.mark.asyncio
 async def test_message_with_instructions(
-    sentry_init,
+    mytracelight_init,
 ):
     """
     Test that messages with instructions field are handled correctly.
     """
     from unittest.mock import MagicMock
 
-    import sentry_sdk
+    import mytracelight_sdk
 
-    sentry_init(
+    mytracelight_init(
         integrations=[PydanticAIIntegration()],
         traces_sample_rate=1.0,
         data_collection={
@@ -2019,7 +2019,7 @@ async def test_message_with_instructions(
         },
     )
 
-    span = sentry_sdk.start_span(name="test_span")
+    span = mytracelight_sdk.start_span(name="test_span")
 
     # Create message with instructions
     mock_msg = MagicMock()
@@ -2038,14 +2038,14 @@ async def test_message_with_instructions(
 
 @pytest.mark.asyncio
 async def test_set_input_messages_without_prompts(
-    sentry_init,
+    mytracelight_init,
 ):
     """
     Test that _set_input_messages respects _should_send_prompts().
     """
-    import sentry_sdk
+    import mytracelight_sdk
 
-    sentry_init(
+    mytracelight_init(
         integrations=[PydanticAIIntegration()],
         traces_sample_rate=1.0,
         data_collection={
@@ -2056,7 +2056,7 @@ async def test_set_input_messages_without_prompts(
         },
     )
 
-    span = sentry_sdk.start_span(name="test_span")
+    span = mytracelight_sdk.start_span(name="test_span")
 
     # Even with messages, should not set them
     messages = ["test"]
@@ -2067,16 +2067,16 @@ async def test_set_input_messages_without_prompts(
 
 @pytest.mark.asyncio
 async def test_get_model_name_with_exception_in_callable(
-    sentry_init,
+    mytracelight_init,
 ):
     """
     Test that _get_model_name handles exceptions in name() callable.
     """
     from unittest.mock import MagicMock
 
-    from sentry_sdk.integrations.pydantic_ai.utils import _get_model_name
+    from mytracelight_sdk.integrations.pydantic_ai.utils import _get_model_name
 
-    sentry_init(
+    mytracelight_init(
         integrations=[PydanticAIIntegration()],
         traces_sample_rate=1.0,
     )
@@ -2094,14 +2094,14 @@ async def test_get_model_name_with_exception_in_callable(
 
 @pytest.mark.asyncio
 async def test_get_model_name_with_string_model(
-    sentry_init,
+    mytracelight_init,
 ):
     """
     Test that _get_model_name handles string models.
     """
-    from sentry_sdk.integrations.pydantic_ai.utils import _get_model_name
+    from mytracelight_sdk.integrations.pydantic_ai.utils import _get_model_name
 
-    sentry_init(
+    mytracelight_init(
         integrations=[PydanticAIIntegration()],
         traces_sample_rate=1.0,
     )
@@ -2115,14 +2115,14 @@ async def test_get_model_name_with_string_model(
 
 @pytest.mark.asyncio
 async def test_get_model_name_with_none(
-    sentry_init,
+    mytracelight_init,
 ):
     """
     Test that _get_model_name handles None model.
     """
-    from sentry_sdk.integrations.pydantic_ai.utils import _get_model_name
+    from mytracelight_sdk.integrations.pydantic_ai.utils import _get_model_name
 
-    sentry_init(
+    mytracelight_init(
         integrations=[PydanticAIIntegration()],
         traces_sample_rate=1.0,
     )
@@ -2136,22 +2136,22 @@ async def test_get_model_name_with_none(
 
 @pytest.mark.asyncio
 async def test_set_available_tools_without_toolset(
-    sentry_init,
+    mytracelight_init,
 ):
     """
     Test that _set_available_tools handles agent without toolset.
     """
     from unittest.mock import MagicMock
 
-    import sentry_sdk
-    from sentry_sdk.integrations.pydantic_ai.utils import _set_available_tools
+    import mytracelight_sdk
+    from mytracelight_sdk.integrations.pydantic_ai.utils import _set_available_tools
 
-    sentry_init(
+    mytracelight_init(
         integrations=[PydanticAIIntegration()],
         traces_sample_rate=1.0,
     )
 
-    span = sentry_sdk.start_span(name="test_span")
+    span = mytracelight_sdk.start_span(name="test_span")
 
     # Create agent without _function_toolset
     mock_agent = MagicMock()
@@ -2165,22 +2165,22 @@ async def test_set_available_tools_without_toolset(
 
 @pytest.mark.asyncio
 async def test_set_available_tools_with_schema(
-    sentry_init,
+    mytracelight_init,
 ):
     """
     Test that _set_available_tools extracts tool schema correctly.
     """
     from unittest.mock import MagicMock
 
-    import sentry_sdk
-    from sentry_sdk.integrations.pydantic_ai.utils import _set_available_tools
+    import mytracelight_sdk
+    from mytracelight_sdk.integrations.pydantic_ai.utils import _set_available_tools
 
-    sentry_init(
+    mytracelight_init(
         integrations=[PydanticAIIntegration()],
         traces_sample_rate=1.0,
     )
 
-    span = sentry_sdk.start_span(name="test_span")
+    span = mytracelight_sdk.start_span(name="test_span")
 
     # Create agent with toolset containing schema
     mock_agent = MagicMock()
@@ -2200,17 +2200,17 @@ async def test_set_available_tools_with_schema(
 
 @pytest.mark.asyncio
 async def test_execute_tool_span_creation(
-    sentry_init,
+    mytracelight_init,
 ):
     """
     Test direct creation of execute_tool span.
     """
-    from sentry_sdk.integrations.pydantic_ai.spans.execute_tool import (
+    from mytracelight_sdk.integrations.pydantic_ai.spans.execute_tool import (
         execute_tool_span,
         update_execute_tool_span,
     )
 
-    sentry_init(
+    mytracelight_init(
         integrations=[PydanticAIIntegration()],
         traces_sample_rate=1.0,
         data_collection={
@@ -2229,16 +2229,16 @@ async def test_execute_tool_span_creation(
 
 @pytest.mark.asyncio
 async def test_execute_tool_span_with_mcp_type(
-    sentry_init,
+    mytracelight_init,
 ):
     """
     Test execute_tool span with MCP tool type.
     """
-    from sentry_sdk.integrations.pydantic_ai.spans.execute_tool import (
+    from mytracelight_sdk.integrations.pydantic_ai.spans.execute_tool import (
         execute_tool_span,
     )
 
-    sentry_init(
+    mytracelight_init(
         integrations=[PydanticAIIntegration()],
         traces_sample_rate=1.0,
         data_collection={
@@ -2257,17 +2257,17 @@ async def test_execute_tool_span_with_mcp_type(
 
 @pytest.mark.asyncio
 async def test_execute_tool_span_without_prompts(
-    sentry_init,
+    mytracelight_init,
 ):
     """
     Test that execute_tool span respects _should_send_prompts().
     """
-    from sentry_sdk.integrations.pydantic_ai.spans.execute_tool import (
+    from mytracelight_sdk.integrations.pydantic_ai.spans.execute_tool import (
         execute_tool_span,
         update_execute_tool_span,
     )
 
-    sentry_init(
+    mytracelight_init(
         integrations=[PydanticAIIntegration()],
         traces_sample_rate=1.0,
         data_collection={
@@ -2286,14 +2286,14 @@ async def test_execute_tool_span_without_prompts(
 
 @pytest.mark.asyncio
 async def test_execute_tool_span_with_none_args(
-    sentry_init,
+    mytracelight_init,
 ):
     """
     Test execute_tool span with None args.
     """
-    from sentry_sdk.integrations.pydantic_ai.spans.execute_tool import execute_tool_span
+    from mytracelight_sdk.integrations.pydantic_ai.spans.execute_tool import execute_tool_span
 
-    sentry_init(
+    mytracelight_init(
         integrations=[PydanticAIIntegration()],
         traces_sample_rate=1.0,
         data_collection={
@@ -2311,16 +2311,16 @@ async def test_execute_tool_span_with_none_args(
 
 @pytest.mark.asyncio
 async def test_update_execute_tool_span_with_none_span(
-    sentry_init,
+    mytracelight_init,
 ):
     """
     Test that update_execute_tool_span handles None span gracefully.
     """
-    from sentry_sdk.integrations.pydantic_ai.spans.execute_tool import (
+    from mytracelight_sdk.integrations.pydantic_ai.spans.execute_tool import (
         update_execute_tool_span,
     )
 
-    sentry_init(
+    mytracelight_init(
         integrations=[PydanticAIIntegration()],
         traces_sample_rate=1.0,
     )
@@ -2334,17 +2334,17 @@ async def test_update_execute_tool_span_with_none_span(
 
 @pytest.mark.asyncio
 async def test_update_execute_tool_span_with_none_result(
-    sentry_init,
+    mytracelight_init,
 ):
     """
     Test that update_execute_tool_span handles None result gracefully.
     """
-    from sentry_sdk.integrations.pydantic_ai.spans.execute_tool import (
+    from mytracelight_sdk.integrations.pydantic_ai.spans.execute_tool import (
         execute_tool_span,
         update_execute_tool_span,
     )
 
-    sentry_init(
+    mytracelight_init(
         integrations=[PydanticAIIntegration()],
         traces_sample_rate=1.0,
         data_collection={
@@ -2363,7 +2363,7 @@ async def test_update_execute_tool_span_with_none_result(
 
 @pytest.mark.asyncio
 async def test_tool_execution_without_span_context(
-    sentry_init,
+    mytracelight_init,
 ):
     """
     Test that tool execution patch handles case when no span context exists.
@@ -2371,7 +2371,7 @@ async def test_tool_execution_without_span_context(
     """
     # Import the patching function
 
-    sentry_init(
+    mytracelight_init(
         integrations=[PydanticAIIntegration()],
         traces_sample_rate=1.0,
     )
@@ -2387,16 +2387,16 @@ async def test_tool_execution_without_span_context(
 
 @pytest.mark.asyncio
 async def test_invoke_agent_span_with_callable_instruction(
-    sentry_init,
+    mytracelight_init,
 ):
     """
     Test that invoke_agent_span skips callable instructions correctly.
     """
     from unittest.mock import MagicMock
 
-    from sentry_sdk.integrations.pydantic_ai.spans.invoke_agent import invoke_agent_span
+    from mytracelight_sdk.integrations.pydantic_ai.spans.invoke_agent import invoke_agent_span
 
-    sentry_init(
+    mytracelight_init(
         integrations=[PydanticAIIntegration()],
         traces_sample_rate=1.0,
         data_collection={
@@ -2423,16 +2423,16 @@ async def test_invoke_agent_span_with_callable_instruction(
 
 @pytest.mark.asyncio
 async def test_invoke_agent_span_with_string_instructions(
-    sentry_init,
+    mytracelight_init,
 ):
     """
     Test that invoke_agent_span handles string instructions (not list).
     """
     from unittest.mock import MagicMock
 
-    from sentry_sdk.integrations.pydantic_ai.spans.invoke_agent import invoke_agent_span
+    from mytracelight_sdk.integrations.pydantic_ai.spans.invoke_agent import invoke_agent_span
 
-    sentry_init(
+    mytracelight_init(
         integrations=[PydanticAIIntegration()],
         traces_sample_rate=1.0,
         data_collection={
@@ -2456,21 +2456,21 @@ async def test_invoke_agent_span_with_string_instructions(
 
 @pytest.mark.asyncio
 async def test_ai_client_span_with_streaming_flag(
-    sentry_init,
+    mytracelight_init,
 ):
     """
     Test that ai_client_span reads streaming flag from scope.
     """
-    import sentry_sdk
-    from sentry_sdk.integrations.pydantic_ai.spans.ai_client import ai_client_context
+    import mytracelight_sdk
+    from mytracelight_sdk.integrations.pydantic_ai.spans.ai_client import ai_client_context
 
-    sentry_init(
+    mytracelight_init(
         integrations=[PydanticAIIntegration()],
         traces_sample_rate=1.0,
     )
 
     # Set streaming flag in scope
-    scope = sentry_sdk.get_current_scope()
+    scope = mytracelight_sdk.get_current_scope()
     scope._contexts["pydantic_ai_agent"] = {"_streaming": True}
 
     # Create ai_client span
@@ -2480,23 +2480,23 @@ async def test_ai_client_span_with_streaming_flag(
 
 @pytest.mark.asyncio
 async def test_ai_client_span_gets_agent_from_scope(
-    sentry_init,
+    mytracelight_init,
 ):
     """
     Test that ai_client_span gets agent from scope when not passed.
     """
     from unittest.mock import MagicMock
 
-    import sentry_sdk
-    from sentry_sdk.integrations.pydantic_ai.spans.ai_client import ai_client_context
+    import mytracelight_sdk
+    from mytracelight_sdk.integrations.pydantic_ai.spans.ai_client import ai_client_context
 
-    sentry_init(
+    mytracelight_init(
         integrations=[PydanticAIIntegration()],
         traces_sample_rate=1.0,
     )
 
     # Set agent in scope
-    scope = sentry_sdk.get_current_scope()
+    scope = mytracelight_sdk.get_current_scope()
     mock_agent = MagicMock()
     mock_agent.name = "test_agent"
     mock_agent._function_toolset = MagicMock()
@@ -2532,11 +2532,11 @@ def _find_binary_content(messages_data, expected_modality, expected_mime_type):
 
 @pytest.mark.asyncio
 async def test_binary_content_encoding_image(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
     """Test that BinaryContent with image data is properly encoded in messages."""
-    sentry_init(
+    mytracelight_init(
         integrations=[PydanticAIIntegration()],
         traces_sample_rate=1.0,
         data_collection={
@@ -2548,7 +2548,7 @@ async def test_binary_content_encoding_image(
     )
     items = capture_items("span")
 
-    span = sentry_sdk.start_span(
+    span = mytracelight_sdk.start_span(
         name="custom span", attributes={"sentry.op": "test_span"}
     )
     binary_content = BinaryContent(
@@ -2562,7 +2562,7 @@ async def test_binary_content_encoding_image(
     _set_input_messages(span, [mock_msg])
     span.end()
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
 
     span_data = spans[0]["attributes"]
@@ -2572,11 +2572,11 @@ async def test_binary_content_encoding_image(
 
 @pytest.mark.asyncio
 async def test_binary_content_encoding_mixed_content(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
     """Test that BinaryContent mixed with text content is properly handled."""
-    sentry_init(
+    mytracelight_init(
         integrations=[PydanticAIIntegration()],
         traces_sample_rate=1.0,
         data_collection={
@@ -2588,7 +2588,7 @@ async def test_binary_content_encoding_mixed_content(
     )
     items = capture_items("span")
 
-    span = sentry_sdk.start_span(
+    span = mytracelight_sdk.start_span(
         name="custom span", attributes={"sentry.op": "test_span"}
     )
     binary_content = BinaryContent(data=b"fake_image_bytes", media_type="image/jpeg")
@@ -2602,7 +2602,7 @@ async def test_binary_content_encoding_mixed_content(
     _set_input_messages(span, [mock_msg])
     span.end()
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
 
     span_data = spans[0]["attributes"]
@@ -2621,13 +2621,13 @@ async def test_binary_content_encoding_mixed_content(
 
 @pytest.mark.asyncio
 async def test_binary_content_in_agent_run(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
     """Test that BinaryContent in actual agent run is properly captured in spans."""
     agent = Agent("test", name="test_binary_agent")
 
-    sentry_init(
+    mytracelight_init(
         integrations=[PydanticAIIntegration()],
         traces_sample_rate=1.0,
         data_collection={
@@ -2645,7 +2645,7 @@ async def test_binary_content_in_agent_run(
 
     await agent.run(["Analyze this image:", binary_content])
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     chat_spans = [
         s for s in spans if s["attributes"].get("sentry.op", "") == "gen_ai.chat"
@@ -2661,17 +2661,17 @@ async def test_binary_content_in_agent_run(
 
 @pytest.mark.asyncio
 async def test_set_usage_data_with_cache_tokens(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
     """Test that cache_read_tokens and cache_write_tokens are tracked."""
-    sentry_init(
+    mytracelight_init(
         integrations=[PydanticAIIntegration()],
         traces_sample_rate=1.0,
     )
     items = capture_items("span")
 
-    span = sentry_sdk.start_span(
+    span = mytracelight_sdk.start_span(
         name="custom span", attributes={"sentry.op": "test_span"}
     )
     usage = RequestUsage(
@@ -2683,7 +2683,7 @@ async def test_set_usage_data_with_cache_tokens(
     _set_usage_data(span, usage)
     span.end()
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
 
     assert spans[0]["attributes"][SPANDATA.GEN_AI_USAGE_CACHE_READ_INPUT_TOKENS] == 80
@@ -2734,15 +2734,15 @@ async def test_set_usage_data_with_cache_tokens(
     ],
 )
 def test_image_url_base64_content_in_span(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     url,
     image_url_kwargs,
     expected_content,
 ):
-    from sentry_sdk.integrations.pydantic_ai.spans.ai_client import ai_client_context
+    from mytracelight_sdk.integrations.pydantic_ai.spans.ai_client import ai_client_context
 
-    sentry_init(
+    mytracelight_init(
         integrations=[PydanticAIIntegration()],
         traces_sample_rate=1.0,
         data_collection={
@@ -2765,7 +2765,7 @@ def test_image_url_base64_content_in_span(
     span = ai_client_context([mock_msg], None, None, None).span
     span.end()
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     chat_spans = [
         s for s in spans if s["attributes"].get("sentry.op", "") == "gen_ai.chat"
@@ -2815,13 +2815,13 @@ def test_image_url_base64_content_in_span(
     ],
 )
 async def test_invoke_agent_image_url(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     url,
     image_url_kwargs,
     expected_content,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[PydanticAIIntegration()],
         traces_sample_rate=1.0,
         data_collection={
@@ -2841,7 +2841,7 @@ async def test_invoke_agent_image_url(
 
     found_image = False
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     chat_spans = [
         s for s in spans if s["attributes"].get("sentry.op", "") == "gen_ai.chat"
@@ -2860,7 +2860,7 @@ async def test_invoke_agent_image_url(
 
 @pytest.mark.asyncio
 async def test_tool_description_in_execute_tool_span(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
     """
@@ -2877,7 +2877,7 @@ async def test_tool_description_in_execute_tool_span(
         """Multiply two numbers and return the product."""
         return a * b
 
-    sentry_init(
+    mytracelight_init(
         integrations=[PydanticAIIntegration()],
         traces_sample_rate=1.0,
         data_collection={
@@ -2892,7 +2892,7 @@ async def test_tool_description_in_execute_tool_span(
     result = await agent.run("What is 5 times 3?")
     assert result is not None
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
 
     tool_spans = [
@@ -2919,7 +2919,7 @@ def _spans_by_op(items):
     Works for both the span-streaming/gen-AI-span-streaming payloads and the
     classic transaction payload so data collection assertions can be shared.
     """
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     return [
         (
             item.payload["attributes"].get("sentry.op", ""),
@@ -2947,13 +2947,13 @@ def _spans_by_op(items):
 )
 @pytest.mark.asyncio
 async def test_data_collection_gen_ai_output_message_parts_follow_outputs_gate(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     get_test_agent,
     gen_ai,
     expect_outputs,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[PydanticAIIntegration()],
         traces_sample_rate=1.0,
         data_collection={"gen_ai": gen_ai},
@@ -3003,7 +3003,7 @@ async def test_data_collection_gen_ai_output_message_parts_follow_outputs_gate(
 
 @pytest.mark.asyncio
 async def test_data_collection_gen_ai_request_messages_keep_tool_returns_when_outputs_disabled(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     get_test_agent,
 ):
@@ -3014,7 +3014,7 @@ async def test_data_collection_gen_ai_request_messages_keep_tool_returns_when_ou
     `gen_ai.request.messages`. This is intended: the gates describe a value's
     position in the call being instrumented, not which party produced it.
     """
-    sentry_init(
+    mytracelight_init(
         integrations=[PydanticAIIntegration()],
         traces_sample_rate=1.0,
         data_collection={"gen_ai": {"inputs": True, "outputs": False}},

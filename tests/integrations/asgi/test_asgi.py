@@ -3,14 +3,14 @@ from collections import Counter
 import pytest
 from async_asgi_testclient import TestClient
 
-import sentry_sdk
-from sentry_sdk import capture_message
-from sentry_sdk.integrations._asgi_common import (
+import mytracelight_sdk
+from mytracelight_sdk import capture_message
+from mytracelight_sdk.integrations._asgi_common import (
     _get_headers,
     _get_ip,
 )
-from sentry_sdk.integrations.asgi import SentryAsgiMiddleware, _looks_like_asgi3
-from sentry_sdk.traces import SegmentNameSource
+from mytracelight_sdk.integrations.asgi import MyTraceLightAsgiMiddleware, _looks_like_asgi3
+from mytracelight_sdk.traces import SegmentNameSource
 from tests.integrations.utils import DATA_COLLECTION_USER_INFO_CASES
 
 
@@ -134,7 +134,7 @@ def asgi3_ws_app():
 @pytest.fixture
 def asgi3_custom_transaction_app():
     async def app(scope, receive, send):
-        sentry_sdk.get_current_scope().set_transaction_name(
+        mytracelight_sdk.get_current_scope().set_transaction_name(
             "foobar", source=SegmentNameSource.CUSTOM
         )
         await send(
@@ -169,7 +169,7 @@ def asgi3_app_with_span():
                     await send({"type": "lifespan.shutdown.complete"})
                     return
 
-        with sentry_sdk.start_span(name="child-span"):
+        with mytracelight_sdk.start_span(name="child-span"):
             pass
 
         await send(
@@ -186,20 +186,20 @@ def asgi3_app_with_span():
 
 @pytest.mark.asyncio
 async def test_capture_transaction(
-    sentry_init,
+    mytracelight_init,
     asgi3_app,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
     )
-    app = SentryAsgiMiddleware(asgi3_app)
+    app = MyTraceLightAsgiMiddleware(asgi3_app)
 
     async with TestClient(app) as client:
         items = capture_items("span")
         await client.get("/some_url?somevalue=123")
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     assert len(items) == 1
     span = items[0].payload
@@ -219,15 +219,15 @@ async def test_capture_transaction(
 
 @pytest.mark.asyncio
 async def test_capture_transaction_with_error(
-    sentry_init,
+    mytracelight_init,
     asgi3_app_with_error,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
     )
 
-    app = SentryAsgiMiddleware(asgi3_app_with_error)
+    app = MyTraceLightAsgiMiddleware(asgi3_app_with_error)
 
     items = capture_items("event", "span")
 
@@ -235,7 +235,7 @@ async def test_capture_transaction_with_error(
         async with TestClient(app) as client:
             await client.get("/some_url")
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     assert len(items) == 2
     assert items[0].type == "event"
@@ -262,21 +262,21 @@ async def test_capture_transaction_with_error(
 
 @pytest.mark.asyncio
 async def test_has_trace_if_performance_enabled(
-    sentry_init,
+    mytracelight_init,
     asgi3_app_with_error_and_msg,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
     )
-    app = SentryAsgiMiddleware(asgi3_app_with_error_and_msg)
+    app = MyTraceLightAsgiMiddleware(asgi3_app_with_error_and_msg)
 
     with pytest.raises(ZeroDivisionError):
         async with TestClient(app) as client:
             items = capture_items("event", "span")
             await client.get("/")
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     msg_event, error_event, span = items
 
@@ -303,12 +303,12 @@ async def test_has_trace_if_performance_enabled(
 
 @pytest.mark.asyncio
 async def test_has_trace_if_performance_disabled(
-    sentry_init,
+    mytracelight_init,
     asgi3_app_with_error_and_msg,
     capture_events,
 ):
-    sentry_init()
-    app = SentryAsgiMiddleware(asgi3_app_with_error_and_msg)
+    mytracelight_init()
+    app = MyTraceLightAsgiMiddleware(asgi3_app_with_error_and_msg)
 
     with pytest.raises(ZeroDivisionError):
         async with TestClient(app) as client:
@@ -326,24 +326,24 @@ async def test_has_trace_if_performance_disabled(
 
 @pytest.mark.asyncio
 async def test_trace_from_headers_if_performance_enabled(
-    sentry_init,
+    mytracelight_init,
     asgi3_app_with_error_and_msg,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
     )
-    app = SentryAsgiMiddleware(asgi3_app_with_error_and_msg)
+    app = MyTraceLightAsgiMiddleware(asgi3_app_with_error_and_msg)
 
     trace_id = "582b43a4192642f0b136d5159a501701"
-    sentry_trace_header = "{}-{}-{}".format(trace_id, "6e8f22c393e68f19", 1)
+    mytracelight_trace_header = "{}-{}-{}".format(trace_id, "6e8f22c393e68f19", 1)
 
     with pytest.raises(ZeroDivisionError):
         async with TestClient(app) as client:
             items = capture_items("event", "span")
-            await client.get("/", headers={"sentry-trace": sentry_trace_header})
+            await client.get("/", headers={"sentry-trace": mytracelight_trace_header})
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     msg_event, error_event, span = items
 
@@ -368,20 +368,20 @@ async def test_trace_from_headers_if_performance_enabled(
 
 @pytest.mark.asyncio
 async def test_trace_from_headers_if_performance_disabled(
-    sentry_init,
+    mytracelight_init,
     asgi3_app_with_error_and_msg,
     capture_events,
 ):
-    sentry_init()
-    app = SentryAsgiMiddleware(asgi3_app_with_error_and_msg)
+    mytracelight_init()
+    app = MyTraceLightAsgiMiddleware(asgi3_app_with_error_and_msg)
 
     trace_id = "582b43a4192642f0b136d5159a501701"
-    sentry_trace_header = "{}-{}-{}".format(trace_id, "6e8f22c393e68f19", 1)
+    mytracelight_trace_header = "{}-{}-{}".format(trace_id, "6e8f22c393e68f19", 1)
 
     with pytest.raises(ZeroDivisionError):
         async with TestClient(app) as client:
             events = capture_events()
-            await client.get("/", headers={"sentry-trace": sentry_trace_header})
+            await client.get("/", headers={"sentry-trace": mytracelight_trace_header})
 
     msg_event, error_event = events
 
@@ -396,15 +396,15 @@ async def test_trace_from_headers_if_performance_disabled(
 
 @pytest.mark.asyncio
 async def test_websocket(
-    sentry_init,
+    mytracelight_init,
     asgi3_ws_app,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
     )
 
-    asgi3_ws_app = SentryAsgiMiddleware(asgi3_ws_app)
+    asgi3_ws_app = MyTraceLightAsgiMiddleware(asgi3_ws_app)
 
     request_url = "/ws"
 
@@ -414,7 +414,7 @@ async def test_websocket(
         async with client.websocket_connect(request_url) as ws:
             await ws.receive_text()
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     msg_event, error_event, span = items
 
@@ -438,12 +438,12 @@ async def test_websocket(
 
 @pytest.mark.asyncio
 async def test_auto_session_tracking_with_aggregates(
-    sentry_init, asgi3_app, capture_envelopes
+    mytracelight_init, asgi3_app, capture_envelopes
 ):
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
     )
-    app = SentryAsgiMiddleware(asgi3_app)
+    app = MyTraceLightAsgiMiddleware(asgi3_app)
 
     scope = {
         "endpoint": asgi3_app,
@@ -459,7 +459,7 @@ async def test_auto_session_tracking_with_aggregates(
             scope["route"] = "/trigger/error"
             await client.get("/trigger/error")
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     count_item_types = Counter()
     for envelope in envelopes:
@@ -481,14 +481,14 @@ async def test_auto_session_tracking_with_aggregates(
 
 @pytest.mark.asyncio
 async def test_fallback_segment_name_and_source(
-    sentry_init,
+    mytracelight_init,
     asgi3_app,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
     )
-    app = SentryAsgiMiddleware(asgi3_app)
+    app = MyTraceLightAsgiMiddleware(asgi3_app)
 
     scope = {
         "endpoint": asgi3_app,
@@ -500,7 +500,7 @@ async def test_fallback_segment_name_and_source(
         items = capture_items("span")
         await client.get("/message")
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     assert len(items) == 1
     span = items[0].payload
@@ -691,13 +691,13 @@ def test_get_headers():
     ],
 )
 async def test_request_headers_data_collection(
-    sentry_init, asgi3_app, capture_items, data_collection, expected_headers
+    mytracelight_init, asgi3_app, capture_items, data_collection, expected_headers
 ):
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
         data_collection=data_collection,
     )
-    app = SentryAsgiMiddleware(asgi3_app)
+    app = MyTraceLightAsgiMiddleware(asgi3_app)
 
     items = capture_items("span")
     async with TestClient(app) as client:
@@ -710,7 +710,7 @@ async def test_request_headers_data_collection(
             },
         )
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     (span,) = [item.payload for item in items]
     attributes = span["attributes"]
@@ -724,9 +724,9 @@ async def test_request_headers_data_collection(
 
 @pytest.mark.asyncio
 async def test_request_headers_data_collection_cookie_always_redacted(
-    sentry_init, asgi3_app, capture_items
+    mytracelight_init, asgi3_app, capture_items
 ):
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
         data_collection={
             "http_headers": {
@@ -734,7 +734,7 @@ async def test_request_headers_data_collection_cookie_always_redacted(
             }
         },
     )
-    app = SentryAsgiMiddleware(asgi3_app)
+    app = MyTraceLightAsgiMiddleware(asgi3_app)
 
     items = capture_items("span")
     async with TestClient(app) as client:
@@ -746,7 +746,7 @@ async def test_request_headers_data_collection_cookie_always_redacted(
             },
         )
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     (span,) = [item.payload for item in items]
     attributes = span["attributes"]
@@ -757,25 +757,25 @@ async def test_request_headers_data_collection_cookie_always_redacted(
 
 @pytest.mark.asyncio
 async def test_get_request_attributes_url_with_filtered_host(
-    sentry_init, capture_items, asgi3_app
+    mytracelight_init, capture_items, asgi3_app
 ):
     # As with the request data, an allowlist mode that does not allow "host" scrubs
     # the host header value, but "url.full" must still resolve rather than embedding
     # the substituted value.
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
         data_collection={
             "http_headers": {"request": {"mode": "allowlist", "terms": []}}
         },
     )
-    app = SentryAsgiMiddleware(asgi3_app)
+    app = MyTraceLightAsgiMiddleware(asgi3_app)
 
     items = capture_items("span")
     scope = {"server": ("example.com", 80), "scheme": "http"}
     async with TestClient(app, scope=scope) as client:
         await client.get("/foo?somevalue=123", headers={"host": "example.com"})
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     assert len(items) == 1
     attributes = items[0].payload["attributes"]
@@ -786,22 +786,22 @@ async def test_get_request_attributes_url_with_filtered_host(
 
 @pytest.mark.asyncio
 async def test_get_request_attributes_url_with_headers_off(
-    sentry_init, capture_items, asgi3_app
+    mytracelight_init, capture_items, asgi3_app
 ):
     # "off" mode in data collection captures no headers at all, but "url.full" must
     # still resolve via the (uncaptured) host header rather than being dropped.
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
         data_collection={"http_headers": {"request": {"mode": "off"}}},
     )
-    app = SentryAsgiMiddleware(asgi3_app)
+    app = MyTraceLightAsgiMiddleware(asgi3_app)
 
     items = capture_items("span")
     scope = {"server": ("example.com", 80), "scheme": "http"}
     async with TestClient(app, scope=scope) as client:
         await client.get("/foo?somevalue=123", headers={"host": "example.com"})
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     assert len(items) == 1
     attributes = items[0].payload["attributes"]
@@ -856,7 +856,7 @@ def _http_scope():
     ],
 )
 async def test_get_request_attributes_query_data_collection(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     asgi3_app,
     init_kwargs,
@@ -864,17 +864,17 @@ async def test_get_request_attributes_query_data_collection(
     expected_query,
     expected_url_full,
 ):
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
         **init_kwargs,
     )
-    app = SentryAsgiMiddleware(asgi3_app)
+    app = MyTraceLightAsgiMiddleware(asgi3_app)
 
     items = capture_items("span")
     async with TestClient(app, scope=_http_scope()) as client:
         await client.get(request_url, headers={"host": "example.com"})
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     assert len(items) == 1
     attributes = items[0].payload["attributes"]
@@ -917,13 +917,13 @@ USER_INFO_CASES = [
 @pytest.mark.asyncio
 @pytest.mark.parametrize("init_kwargs, has_client, expect_ip", USER_INFO_CASES)
 async def test_get_request_attributes_client_address_user_info(
-    sentry_init, capture_items, asgi3_app, init_kwargs, has_client, expect_ip
+    mytracelight_init, capture_items, asgi3_app, init_kwargs, has_client, expect_ip
 ):
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
         **init_kwargs,
     )
-    app = SentryAsgiMiddleware(asgi3_app)
+    app = MyTraceLightAsgiMiddleware(asgi3_app)
 
     scope = _http_scope()
     if has_client:
@@ -933,7 +933,7 @@ async def test_get_request_attributes_client_address_user_info(
     async with TestClient(app, scope=scope) as client:
         await client.get("/foo", headers={"host": "example.com"})
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     assert len(items) == 1
     attributes = items[0].payload["attributes"]
@@ -946,25 +946,25 @@ async def test_get_request_attributes_client_address_user_info(
 
 @pytest.mark.asyncio
 async def test_segment_name_and_source(
-    sentry_init,
+    mytracelight_init,
     asgi3_app,
     capture_items,
 ):
     """
     Tests that the transaction name is something meaningful.
     """
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
     )
 
     items = capture_items("span")
 
-    app = SentryAsgiMiddleware(asgi3_app)
+    app = MyTraceLightAsgiMiddleware(asgi3_app)
 
     async with TestClient(app) as client:
         await client.get("/message/123456")
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     assert len(items) == 1
     span = items[0].payload
@@ -975,7 +975,7 @@ async def test_segment_name_and_source(
 
 @pytest.mark.asyncio
 async def test_transaction_name_in_traces_sampler(
-    sentry_init,
+    mytracelight_init,
     asgi3_app,
 ):
     """
@@ -987,12 +987,12 @@ async def test_transaction_name_in_traces_sampler(
         assert sampling_context["transaction_context"]["name"] == "/message/123456"
         assert sampling_context["transaction_context"]["source"] == "url"
 
-    sentry_init(
+    mytracelight_init(
         traces_sampler=dummy_traces_sampler,
         traces_sample_rate=1.0,
     )
 
-    app = SentryAsgiMiddleware(asgi3_app)
+    app = MyTraceLightAsgiMiddleware(asgi3_app)
 
     async with TestClient(app) as client:
         await client.get("/message/123456")
@@ -1000,20 +1000,20 @@ async def test_transaction_name_in_traces_sampler(
 
 @pytest.mark.asyncio
 async def test_custom_transaction_name(
-    sentry_init,
+    mytracelight_init,
     asgi3_custom_transaction_app,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
     )
-    app = SentryAsgiMiddleware(asgi3_custom_transaction_app)
+    app = MyTraceLightAsgiMiddleware(asgi3_custom_transaction_app)
 
     async with TestClient(app) as client:
         items = capture_items("span")
         await client.get("/test")
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     assert len(items) == 1
     span = items[0].payload
@@ -1026,18 +1026,18 @@ async def test_custom_transaction_name(
 @pytest.mark.asyncio
 @pytest.mark.parametrize("data_collection, expect_ip", DATA_COLLECTION_USER_INFO_CASES)
 async def test_user_ip_address_on_all_spans(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     data_collection,
     expect_ip,
     asgi3_app_with_span,
 ):
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
         data_collection=data_collection,
     )
 
-    app = SentryAsgiMiddleware(asgi3_app_with_span)
+    app = MyTraceLightAsgiMiddleware(asgi3_app_with_span)
 
     async def wrapped_app(scope, receive, send):
         scope["client"] = ("127.0.0.1", 0)
@@ -1047,7 +1047,7 @@ async def test_user_ip_address_on_all_spans(
         items = capture_items("span")
         await client.get("/some_url")
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     child_span, server_span = [item.payload for item in items]
 
@@ -1078,7 +1078,7 @@ async def test_user_ip_address_on_all_spans(
 )
 @pytest.mark.asyncio
 async def test_is_localhost_attribute(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     client_ip,
     server,
@@ -1086,11 +1086,11 @@ async def test_is_localhost_attribute(
     is_localhost,
     asgi3_app_with_span,
 ):
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
     )
 
-    app = SentryAsgiMiddleware(asgi3_app_with_span)
+    app = MyTraceLightAsgiMiddleware(asgi3_app_with_span)
 
     async def wrapped_app(scope, receive, send):
         if scope["type"] != "lifespan":
@@ -1106,7 +1106,7 @@ async def test_is_localhost_attribute(
         items = capture_items("span")
         await client.get("/some_url")
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     child_span, server_span = [item.payload for item in items]
 
@@ -1116,21 +1116,21 @@ async def test_is_localhost_attribute(
 
 @pytest.mark.asyncio
 async def test_user_agent_original_attribute(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     asgi3_app_with_span,
 ):
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
     )
 
-    app = SentryAsgiMiddleware(asgi3_app_with_span)
+    app = MyTraceLightAsgiMiddleware(asgi3_app_with_span)
 
     async with TestClient(app) as client:
         items = capture_items("span")
         await client.get("/some_url", headers={"User-Agent": "TestBrowser/1.0"})
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     child_span, server_span = [item.payload for item in items]
 
@@ -1140,22 +1140,22 @@ async def test_user_agent_original_attribute(
 
 @pytest.mark.asyncio
 async def test_ignore_spans_request_attributes(
-    sentry_init,
+    mytracelight_init,
     asgi3_app,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
         ignore_spans=[{"attributes": {"url.path": "/health"}}],
     )
-    app = SentryAsgiMiddleware(asgi3_app)
+    app = MyTraceLightAsgiMiddleware(asgi3_app)
 
     async with TestClient(app) as client:
         items = capture_items("span")
         await client.get("/health")
         await client.get("/some_url")
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     assert len(items) == 1
     assert items[0].payload["attributes"]["url.path"] == "/some_url"

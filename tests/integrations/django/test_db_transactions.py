@@ -12,9 +12,9 @@ except ImportError:
 
 from werkzeug.test import Client
 
-import sentry_sdk
-from sentry_sdk.consts import SPANDATA, SPANNAME
-from sentry_sdk.integrations.django import DjangoIntegration
+import mytracelight_sdk
+from mytracelight_sdk.consts import SPANDATA, SPANNAME
+from mytracelight_sdk.integrations.django import DjangoIntegration
 from tests.integrations.django.myapp.wsgi import application
 from tests.integrations.django.utils import pytest_mark_django_db_decorator
 
@@ -27,11 +27,11 @@ def client():
 @pytest.mark.forked
 @pytest_mark_django_db_decorator(transaction=True)
 def test_db_transaction_spans_disabled_no_autocommit(
-    sentry_init,
+    mytracelight_init,
     client,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[DjangoIntegration()],
         traces_sample_rate=1.0,
     )
@@ -47,7 +47,7 @@ def test_db_transaction_spans_disabled_no_autocommit(
     client.get(reverse("postgres_insert_orm_no_autocommit_rollback"))
     client.get(reverse("postgres_insert_orm_no_autocommit"))
 
-    with sentry_sdk.start_span(name="custom parent"):
+    with mytracelight_sdk.start_span(name="custom parent"):
         from django.db import connection, transaction
 
         cursor = connection.cursor()
@@ -87,7 +87,7 @@ VALUES ('password', false, %s, %s, %s, %s, false, true, %s);"""
         transaction.rollback()
         transaction.set_autocommit(True)
 
-    with sentry_sdk.start_span(name="custom parent"):
+    with mytracelight_sdk.start_span(name="custom parent"):
         from django.db import connection, transaction
 
         cursor = connection.cursor()
@@ -127,7 +127,7 @@ VALUES ('password', false, %s, %s, %s, %s, false, true, %s);"""
         transaction.commit()
         transaction.set_autocommit(True)
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
 
     postgres_rollback = spans[4]
@@ -159,11 +159,11 @@ VALUES ('password', false, %s, %s, %s, %s, false, true, %s);"""
 @pytest.mark.forked
 @pytest_mark_django_db_decorator(transaction=True)
 def test_db_transaction_spans_disabled_atomic(
-    sentry_init,
+    mytracelight_init,
     client,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[DjangoIntegration()],
         traces_sample_rate=1.0,
     )
@@ -179,7 +179,7 @@ def test_db_transaction_spans_disabled_atomic(
     client.get(reverse("postgres_insert_orm_atomic_rollback"))
     client.get(reverse("postgres_insert_orm_atomic"))
 
-    with sentry_sdk.start_span(name="custom parent"):
+    with mytracelight_sdk.start_span(name="custom parent"):
         from django.db import connection, transaction
 
         with transaction.atomic():
@@ -217,7 +217,7 @@ VALUES ('password', false, %s, %s, %s, %s, false, true, %s);"""
             cursor.executemany(query, query_list)
             transaction.set_rollback(True)
 
-    with sentry_sdk.start_span(name="custom parent"):
+    with mytracelight_sdk.start_span(name="custom parent"):
         from django.db import connection, transaction
 
         with transaction.atomic():
@@ -254,7 +254,7 @@ VALUES ('password', false, %s, %s, %s, %s, false, true, %s);"""
             )
             cursor.executemany(query, query_list)
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
 
     postgres_rollback = spans[4]
@@ -278,11 +278,11 @@ VALUES ('password', false, %s, %s, %s, %s, false, true, %s);"""
 @pytest.mark.forked
 @pytest_mark_django_db_decorator(transaction=True)
 def test_db_no_autocommit_execute(
-    sentry_init,
+    mytracelight_init,
     client,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[DjangoIntegration(db_transaction_spans=True)],
         traces_sample_rate=1.0,
     )
@@ -297,7 +297,7 @@ def test_db_no_autocommit_execute(
 
     client.get(reverse("postgres_insert_orm_no_autocommit"))
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
 
     # Ensure operation is persisted
@@ -324,10 +324,10 @@ def test_db_no_autocommit_execute(
         "database"
     ) or conn_params.get("dbname")
     assert commit_span["attributes"].get(SPANDATA.SERVER_ADDRESS) == os.environ.get(
-        "SENTRY_PYTHON_TEST_POSTGRES_HOST", "localhost"
+        "MYTRACELIGHT_PYTHON_TEST_POSTGRES_HOST", "localhost"
     )
     assert commit_span["attributes"].get(SPANDATA.SERVER_PORT) == os.environ.get(
-        "SENTRY_PYTHON_TEST_POSTGRES_PORT", "5432"
+        "MYTRACELIGHT_PYTHON_TEST_POSTGRES_PORT", "5432"
     )
 
     insert_spans = [span for span in spans if span["name"].startswith("INSERT INTO")]
@@ -341,16 +341,16 @@ def test_db_no_autocommit_execute(
 @pytest.mark.forked
 @pytest_mark_django_db_decorator(transaction=True)
 def test_db_no_autocommit_executemany(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[DjangoIntegration(db_transaction_spans=True)],
         traces_sample_rate=1.0,
     )
     items = capture_items("span")
 
-    with sentry_sdk.start_span(name="custom parent"):
+    with mytracelight_sdk.start_span(name="custom parent"):
         from django.db import connection, transaction
 
         cursor = connection.cursor()
@@ -390,7 +390,7 @@ VALUES ('password', false, %s, %s, %s, %s, false, true, %s);"""
         transaction.commit()
         transaction.set_autocommit(True)
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
 
     # Ensure operation is persisted
@@ -428,11 +428,11 @@ VALUES ('password', false, %s, %s, %s, %s, false, true, %s);"""
 @pytest.mark.forked
 @pytest_mark_django_db_decorator(transaction=True)
 def test_db_no_autocommit_rollback_execute(
-    sentry_init,
+    mytracelight_init,
     client,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[DjangoIntegration(db_transaction_spans=True)],
         traces_sample_rate=1.0,
     )
@@ -447,7 +447,7 @@ def test_db_no_autocommit_rollback_execute(
 
     client.get(reverse("postgres_insert_orm_no_autocommit_rollback"))
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
 
     # Ensure operation is rolled back
@@ -474,10 +474,10 @@ def test_db_no_autocommit_rollback_execute(
         "database"
     ) or conn_params.get("dbname")
     assert rollback_span["attributes"].get(SPANDATA.SERVER_ADDRESS) == os.environ.get(
-        "SENTRY_PYTHON_TEST_POSTGRES_HOST", "localhost"
+        "MYTRACELIGHT_PYTHON_TEST_POSTGRES_HOST", "localhost"
     )
     assert rollback_span["attributes"].get(SPANDATA.SERVER_PORT) == os.environ.get(
-        "SENTRY_PYTHON_TEST_POSTGRES_PORT", "5432"
+        "MYTRACELIGHT_PYTHON_TEST_POSTGRES_PORT", "5432"
     )
 
     insert_spans = [span for span in spans if span["name"].startswith("INSERT INTO")]
@@ -491,16 +491,16 @@ def test_db_no_autocommit_rollback_execute(
 @pytest.mark.forked
 @pytest_mark_django_db_decorator(transaction=True)
 def test_db_no_autocommit_rollback_executemany(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[DjangoIntegration(db_transaction_spans=True)],
         traces_sample_rate=1.0,
     )
     items = capture_items("span")
 
-    with sentry_sdk.start_span(name="custom parent"):
+    with mytracelight_sdk.start_span(name="custom parent"):
         from django.db import connection, transaction
 
         cursor = connection.cursor()
@@ -540,7 +540,7 @@ VALUES ('password', false, %s, %s, %s, %s, false, true, %s);"""
         transaction.rollback()
         transaction.set_autocommit(True)
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
 
     # Ensure operation is rolled back
@@ -577,11 +577,11 @@ VALUES ('password', false, %s, %s, %s, %s, false, true, %s);"""
 @pytest.mark.forked
 @pytest_mark_django_db_decorator(transaction=True)
 def test_db_atomic_execute(
-    sentry_init,
+    mytracelight_init,
     client,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[DjangoIntegration(db_transaction_spans=True)],
         traces_sample_rate=1.0,
     )
@@ -596,7 +596,7 @@ def test_db_atomic_execute(
 
     client.get(reverse("postgres_insert_orm_atomic"))
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
 
     # Ensure operation is persisted
@@ -623,10 +623,10 @@ def test_db_atomic_execute(
         "database"
     ) or conn_params.get("dbname")
     assert commit_span["attributes"].get(SPANDATA.SERVER_ADDRESS) == os.environ.get(
-        "SENTRY_PYTHON_TEST_POSTGRES_HOST", "localhost"
+        "MYTRACELIGHT_PYTHON_TEST_POSTGRES_HOST", "localhost"
     )
     assert commit_span["attributes"].get(SPANDATA.SERVER_PORT) == os.environ.get(
-        "SENTRY_PYTHON_TEST_POSTGRES_PORT", "5432"
+        "MYTRACELIGHT_PYTHON_TEST_POSTGRES_PORT", "5432"
     )
 
     insert_spans = [span for span in spans if span["name"].startswith("INSERT INTO")]
@@ -640,16 +640,16 @@ def test_db_atomic_execute(
 @pytest.mark.forked
 @pytest_mark_django_db_decorator(transaction=True)
 def test_db_atomic_executemany(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[DjangoIntegration(db_transaction_spans=True)],
         traces_sample_rate=1.0,
     )
     items = capture_items("span")
 
-    with sentry_sdk.start_span(name="custom parent"):
+    with mytracelight_sdk.start_span(name="custom parent"):
         from django.db import connection, transaction
 
         with transaction.atomic():
@@ -686,7 +686,7 @@ VALUES ('password', false, %s, %s, %s, %s, false, true, %s);"""
             )
             cursor.executemany(query, query_list)
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
 
     # Ensure operation is persisted
@@ -722,11 +722,11 @@ VALUES ('password', false, %s, %s, %s, %s, false, true, %s);"""
 @pytest.mark.forked
 @pytest_mark_django_db_decorator(transaction=True)
 def test_db_atomic_rollback_execute(
-    sentry_init,
+    mytracelight_init,
     client,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[DjangoIntegration(db_transaction_spans=True)],
         traces_sample_rate=1.0,
     )
@@ -741,7 +741,7 @@ def test_db_atomic_rollback_execute(
 
     client.get(reverse("postgres_insert_orm_atomic_rollback"))
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
 
     # Ensure operation is rolled back
@@ -768,10 +768,10 @@ def test_db_atomic_rollback_execute(
         "database"
     ) or conn_params.get("dbname")
     assert rollback_span["attributes"].get(SPANDATA.SERVER_ADDRESS) == os.environ.get(
-        "SENTRY_PYTHON_TEST_POSTGRES_HOST", "localhost"
+        "MYTRACELIGHT_PYTHON_TEST_POSTGRES_HOST", "localhost"
     )
     assert rollback_span["attributes"].get(SPANDATA.SERVER_PORT) == os.environ.get(
-        "SENTRY_PYTHON_TEST_POSTGRES_PORT", "5432"
+        "MYTRACELIGHT_PYTHON_TEST_POSTGRES_PORT", "5432"
     )
 
     insert_spans = [span for span in spans if span["name"].startswith("INSERT INTO")]
@@ -786,16 +786,16 @@ def test_db_atomic_rollback_execute(
 @pytest.mark.forked
 @pytest_mark_django_db_decorator(transaction=True)
 def test_db_atomic_rollback_executemany(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[DjangoIntegration(db_transaction_spans=True)],
         traces_sample_rate=1.0,
     )
     items = capture_items("span")
 
-    with sentry_sdk.start_span(name="custom parent"):
+    with mytracelight_sdk.start_span(name="custom parent"):
         from django.db import connection, transaction
 
         with transaction.atomic():
@@ -833,7 +833,7 @@ VALUES ('password', false, %s, %s, %s, %s, false, true, %s);"""
             cursor.executemany(query, query_list)
             transaction.set_rollback(True)
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
 
     # Ensure operation is rolled back
@@ -870,11 +870,11 @@ VALUES ('password', false, %s, %s, %s, %s, false, true, %s);"""
 @pytest.mark.forked
 @pytest_mark_django_db_decorator(transaction=True)
 def test_db_atomic_execute_exception(
-    sentry_init,
+    mytracelight_init,
     client,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[DjangoIntegration(db_transaction_spans=True)],
         traces_sample_rate=1.0,
     )
@@ -889,7 +889,7 @@ def test_db_atomic_execute_exception(
 
     client.get(reverse("postgres_insert_orm_atomic_exception"))
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
 
     # Ensure operation is rolled back
@@ -916,10 +916,10 @@ def test_db_atomic_execute_exception(
         "database"
     ) or conn_params.get("dbname")
     assert rollback_span["attributes"].get(SPANDATA.SERVER_ADDRESS) == os.environ.get(
-        "SENTRY_PYTHON_TEST_POSTGRES_HOST", "localhost"
+        "MYTRACELIGHT_PYTHON_TEST_POSTGRES_HOST", "localhost"
     )
     assert rollback_span["attributes"].get(SPANDATA.SERVER_PORT) == os.environ.get(
-        "SENTRY_PYTHON_TEST_POSTGRES_PORT", "5432"
+        "MYTRACELIGHT_PYTHON_TEST_POSTGRES_PORT", "5432"
     )
 
     insert_spans = [span for span in spans if span["name"].startswith("INSERT INTO")]
@@ -933,16 +933,16 @@ def test_db_atomic_execute_exception(
 @pytest.mark.forked
 @pytest_mark_django_db_decorator(transaction=True)
 def test_db_atomic_executemany_exception(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[DjangoIntegration(db_transaction_spans=True)],
         traces_sample_rate=1.0,
     )
     items = capture_items("span")
 
-    with sentry_sdk.start_span(name="custom parent"):
+    with mytracelight_sdk.start_span(name="custom parent"):
         from django.db import connection, transaction
 
         try:
@@ -983,7 +983,7 @@ VALUES ('password', false, %s, %s, %s, %s, false, true, %s);"""
         except ZeroDivisionError:
             pass
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
 
     # Ensure operation is rolled back

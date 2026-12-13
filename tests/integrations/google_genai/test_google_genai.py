@@ -6,11 +6,11 @@ from google import genai
 from google.genai import types as genai_types
 from google.genai.types import Content, Part
 
-import sentry_sdk
-from sentry_sdk._types import BLOB_DATA_SUBSTITUTE
-from sentry_sdk.consts import OP, SPANDATA
-from sentry_sdk.integrations.google_genai import GoogleGenAIIntegration
-from sentry_sdk.integrations.google_genai.utils import extract_contents_messages
+import mytracelight_sdk
+from mytracelight_sdk._types import BLOB_DATA_SUBSTITUTE
+from mytracelight_sdk.consts import OP, SPANDATA
+from mytracelight_sdk.integrations.google_genai import GoogleGenAIIntegration
+from mytracelight_sdk.integrations.google_genai.utils import extract_contents_messages
 
 
 @pytest.fixture
@@ -115,11 +115,11 @@ def create_test_config(
 
 
 def test_nonstreaming_generate_content(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     mock_genai_client,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[GoogleGenAIIntegration()],
         traces_sample_rate=1.0,
         data_collection={
@@ -149,7 +149,7 @@ def test_nonstreaming_generate_content(
             config=config,
         )
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     assert len(spans) == 1
     chat_span = next(item.payload for item in items if item.type == "span")
@@ -194,11 +194,11 @@ def test_nonstreaming_generate_content(
 
 
 def test_nonstreaming_generate_content_no_sensitive_data(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     mock_genai_client,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[GoogleGenAIIntegration()],
         traces_sample_rate=1.0,
         data_collection={
@@ -228,7 +228,7 @@ def test_nonstreaming_generate_content_no_sensitive_data(
             config=config,
         )
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     assert len(spans) == 1
     chat_span = next(item.payload for item in items if item.type == "span")
@@ -280,14 +280,14 @@ def test_nonstreaming_generate_content_no_sensitive_data(
     ],
 )
 def test_generate_content_with_system_instruction(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     mock_genai_client,
     generate_content_config,
     system_instructions,
     expected_texts,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[GoogleGenAIIntegration()],
         traces_sample_rate=1.0,
         data_collection={
@@ -318,7 +318,7 @@ def test_generate_content_with_system_instruction(
             config=config,
         )
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     invoke_span = next(item.payload for item in items)
 
     if expected_texts is None:
@@ -335,11 +335,11 @@ def test_generate_content_with_system_instruction(
 
 
 def test_generate_content_with_tools(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     mock_genai_client,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[GoogleGenAIIntegration()],
         traces_sample_rate=1.0,
         data_collection={
@@ -401,7 +401,7 @@ def test_generate_content_with_tools(
             model="gemini-1.5-flash", contents="What's the weather?", config=config
         )
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     invoke_span = next(item.payload for item in items)
 
     # Check that tools are recorded (data is serialized as a string)
@@ -425,10 +425,10 @@ def test_generate_content_with_tools(
 
 
 def test_tool_execution(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[GoogleGenAIIntegration()],
         traces_sample_rate=1.0,
         data_collection={
@@ -445,7 +445,7 @@ def test_tool_execution(
         return f"The weather in {location} is sunny"
 
     # Create wrapped version of the tool
-    from sentry_sdk.integrations.google_genai.utils import wrapped_tool
+    from mytracelight_sdk.integrations.google_genai.utils import wrapped_tool
 
     wrapped_weather = wrapped_tool(get_weather)
     items = capture_items("span")
@@ -455,10 +455,10 @@ def test_tool_execution(
 
     assert result == "The weather in San Francisco is sunny"
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     assert len(spans) == 1
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     tool_span = next(item.payload for item in items)
 
     assert tool_span["attributes"]["sentry.op"] == OP.GEN_AI_EXECUTE_TOOL
@@ -471,11 +471,11 @@ def test_tool_execution(
 
 
 def test_error_handling(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     mock_genai_client,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[GoogleGenAIIntegration()],
         traces_sample_rate=1.0,
     )
@@ -500,12 +500,12 @@ def test_error_handling(
 
 
 def test_streaming_generate_content(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     mock_genai_client,
 ):
     """Test streaming with generate_content_stream, verifying chunk accumulation."""
-    sentry_init(
+    mytracelight_init(
         integrations=[GoogleGenAIIntegration()],
         traces_sample_rate=1.0,
         data_collection={
@@ -601,10 +601,10 @@ def test_streaming_generate_content(
     assert collected_chunks[1].candidates[0].content.parts[0].text == "How can I "
     assert collected_chunks[2].candidates[0].content.parts[0].text == "help you today?"
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     assert len(spans) == 1
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     chat_span = next(item.payload for item in items)
 
     assert json.loads(chat_span["attributes"][SPANDATA.GEN_AI_REQUEST_MESSAGES]) == [
@@ -650,11 +650,11 @@ def test_streaming_generate_content(
 
 
 def test_span_origin(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     mock_genai_client,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[GoogleGenAIIntegration()],
         traces_sample_rate=1.0,
     )
@@ -670,19 +670,19 @@ def test_span_origin(
             model="gemini-1.5-flash", contents="Test origin", config=config
         )
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     for span in spans:
         assert span["attributes"]["sentry.origin"] == "auto.ai.google_genai"
 
 
 def test_response_without_usage_metadata(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     mock_genai_client,
 ):
     """Test handling of responses without usage metadata"""
-    sentry_init(
+    mytracelight_init(
         integrations=[GoogleGenAIIntegration()],
         traces_sample_rate=1.0,
     )
@@ -711,7 +711,7 @@ def test_response_without_usage_metadata(
             model="gemini-1.5-flash", contents="Test", config=config
         )
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     chat_span = next(item.payload for item in items)
 
     # Usage data should not be present
@@ -721,12 +721,12 @@ def test_response_without_usage_metadata(
 
 
 def test_multiple_candidates(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     mock_genai_client,
 ):
     """Test handling of multiple response candidates"""
-    sentry_init(
+    mytracelight_init(
         integrations=[GoogleGenAIIntegration()],
         traces_sample_rate=1.0,
         data_collection={
@@ -773,7 +773,7 @@ def test_multiple_candidates(
             model="gemini-1.5-flash", contents="Generate multiple", config=config
         )
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     chat_span = next(item.payload for item in items)
 
     # Should capture all responses
@@ -796,12 +796,12 @@ def test_multiple_candidates(
 
 
 def test_all_configuration_parameters(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     mock_genai_client,
 ):
     """Test that all configuration parameters are properly recorded"""
-    sentry_init(
+    mytracelight_init(
         integrations=[GoogleGenAIIntegration()],
         traces_sample_rate=1.0,
     )
@@ -825,7 +825,7 @@ def test_all_configuration_parameters(
             model="gemini-1.5-flash", contents="Test all params", config=config
         )
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     invoke_span = next(item.payload for item in items)
 
     # Check all parameters are recorded
@@ -839,12 +839,12 @@ def test_all_configuration_parameters(
 
 
 def test_empty_response(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     mock_genai_client,
 ):
     """Test handling of minimal response with no content"""
-    sentry_init(
+    mytracelight_init(
         integrations=[GoogleGenAIIntegration()],
         traces_sample_rate=1.0,
     )
@@ -866,18 +866,18 @@ def test_empty_response(
     assert len(response.candidates) == 0
 
     # Should still create spans even with empty candidates
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     assert len(spans) == 1
 
 
 def test_response_with_different_id_fields(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     mock_genai_client,
 ):
     """Test handling of different response ID field names"""
-    sentry_init(
+    mytracelight_init(
         integrations=[GoogleGenAIIntegration()],
         traces_sample_rate=1.0,
     )
@@ -907,7 +907,7 @@ def test_response_with_different_id_fields(
             model="gemini-1.5-flash", contents="Test", config=create_test_config()
         )
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     chat_span = next(item.payload for item in items)
 
     assert chat_span["attributes"][SPANDATA.GEN_AI_RESPONSE_ID] == "resp-456"
@@ -917,9 +917,9 @@ def test_response_with_different_id_fields(
     )
 
 
-def test_tool_with_async_function(sentry_init):
+def test_tool_with_async_function(mytracelight_init):
     """Test that async tool functions are properly wrapped"""
-    sentry_init(
+    mytracelight_init(
         integrations=[GoogleGenAIIntegration()],
         traces_sample_rate=1.0,
     )
@@ -930,7 +930,7 @@ def test_tool_with_async_function(sentry_init):
         return f"Async result: {param}"
 
     # Import is skipped in sync tests, but we can test the wrapping logic
-    from sentry_sdk.integrations.google_genai.utils import wrapped_tool
+    from mytracelight_sdk.integrations.google_genai.utils import wrapped_tool
 
     # The wrapper should handle async functions
     wrapped_async_tool = wrapped_tool(async_tool)
@@ -939,12 +939,12 @@ def test_tool_with_async_function(sentry_init):
 
 
 def test_contents_as_none(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     mock_genai_client,
 ):
     """Test handling when contents parameter is None"""
-    sentry_init(
+    mytracelight_init(
         integrations=[GoogleGenAIIntegration()],
         traces_sample_rate=1.0,
         data_collection={
@@ -965,7 +965,7 @@ def test_contents_as_none(
             model="gemini-1.5-flash", contents=None, config=create_test_config()
         )
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     invoke_span = next(item.payload for item in items)
 
     # Should handle None contents gracefully
@@ -976,12 +976,12 @@ def test_contents_as_none(
 
 
 def test_tool_calls_extraction(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     mock_genai_client,
 ):
     """Test extraction of tool/function calls from response"""
-    sentry_init(
+    mytracelight_init(
         integrations=[GoogleGenAIIntegration()],
         traces_sample_rate=1.0,
         data_collection={
@@ -1038,7 +1038,7 @@ def test_tool_calls_extraction(
             config=create_test_config(),
         )
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     chat_span = next(item.payload for item in items)  # The chat span
 
     # Check that tool calls are extracted and stored
@@ -1092,11 +1092,11 @@ EXAMPLE_EMBED_RESPONSE_JSON = {
 
 
 def test_embed_content(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     mock_genai_client,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[GoogleGenAIIntegration()],
         traces_sample_rate=1.0,
         data_collection={
@@ -1125,7 +1125,7 @@ def test_embed_content(
         )
 
     # Should have 1 span for embeddings
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     assert len(spans) == 1
     (embed_span,) = spans
@@ -1152,11 +1152,11 @@ def test_embed_content(
 
 
 def test_embed_content_no_sensitive_data(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     mock_genai_client,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[GoogleGenAIIntegration()],
         traces_sample_rate=1.0,
         data_collection={
@@ -1185,7 +1185,7 @@ def test_embed_content_no_sensitive_data(
         )
 
     # Should have 1 span for embeddings
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     assert len(spans) == 1
     (embed_span,) = spans
@@ -1208,12 +1208,12 @@ def test_embed_content_no_sensitive_data(
 
 
 def test_embed_content_string_input(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     mock_genai_client,
 ):
     """Test embed_content with a single string instead of list."""
-    sentry_init(
+    mytracelight_init(
         integrations=[GoogleGenAIIntegration()],
         traces_sample_rate=1.0,
         data_collection={
@@ -1250,7 +1250,7 @@ def test_embed_content_string_input(
             contents="Single text input",
         )
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     (embed_span,) = spans
 
@@ -1265,12 +1265,12 @@ def test_embed_content_string_input(
 
 
 def test_embed_content_error_handling(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     mock_genai_client,
 ):
     """Test error handling in embed_content."""
-    sentry_init(
+    mytracelight_init(
         integrations=[GoogleGenAIIntegration()],
         traces_sample_rate=1.0,
     )
@@ -1296,12 +1296,12 @@ def test_embed_content_error_handling(
 
 
 def test_embed_content_without_statistics(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     mock_genai_client,
 ):
     """Test embed_content response without statistics (older package versions)."""
-    sentry_init(
+    mytracelight_init(
         integrations=[GoogleGenAIIntegration()],
         traces_sample_rate=1.0,
     )
@@ -1329,7 +1329,7 @@ def test_embed_content_without_statistics(
             contents=["Test without statistics", "Another test"],
         )
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     (embed_span,) = spans
 
@@ -1339,12 +1339,12 @@ def test_embed_content_without_statistics(
 
 
 def test_embed_content_span_origin(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     mock_genai_client,
 ):
     """Test that embed_content spans have correct origin."""
-    sentry_init(
+    mytracelight_init(
         integrations=[GoogleGenAIIntegration()],
         traces_sample_rate=1.0,
     )
@@ -1359,7 +1359,7 @@ def test_embed_content_span_origin(
             contents=["Test origin"],
         )
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     for span in spans:
         assert span["attributes"]["sentry.origin"] == "auto.ai.google_genai"
@@ -1367,12 +1367,12 @@ def test_embed_content_span_origin(
 
 @pytest.mark.asyncio
 async def test_async_embed_content(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     mock_genai_client,
 ):
     """Test async embed_content method."""
-    sentry_init(
+    mytracelight_init(
         integrations=[GoogleGenAIIntegration()],
         traces_sample_rate=1.0,
         data_collection={
@@ -1401,7 +1401,7 @@ async def test_async_embed_content(
         )
 
     # Should have 1 span for embeddings
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     assert len(spans) == 1
     (embed_span,) = spans
@@ -1429,12 +1429,12 @@ async def test_async_embed_content(
 
 @pytest.mark.asyncio
 async def test_async_embed_content_no_sensitive_data(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     mock_genai_client,
 ):
     """Test async embed_content method."""
-    sentry_init(
+    mytracelight_init(
         integrations=[GoogleGenAIIntegration()],
         traces_sample_rate=1.0,
         data_collection={
@@ -1463,7 +1463,7 @@ async def test_async_embed_content_no_sensitive_data(
         )
 
     # Should have 1 span for embeddings
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     assert len(spans) == 1
     (embed_span,) = spans
@@ -1487,12 +1487,12 @@ async def test_async_embed_content_no_sensitive_data(
 
 @pytest.mark.asyncio
 async def test_async_embed_content_string_input(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     mock_genai_client,
 ):
     """Test async embed_content with a single string instead of list."""
-    sentry_init(
+    mytracelight_init(
         integrations=[GoogleGenAIIntegration()],
         traces_sample_rate=1.0,
         data_collection={
@@ -1531,7 +1531,7 @@ async def test_async_embed_content_string_input(
             contents="Single text input",
         )
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     (embed_span,) = spans
 
@@ -1546,12 +1546,12 @@ async def test_async_embed_content_string_input(
 
 @pytest.mark.asyncio
 async def test_async_embed_content_error_handling(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     mock_genai_client,
 ):
     """Test error handling in async embed_content."""
-    sentry_init(
+    mytracelight_init(
         integrations=[GoogleGenAIIntegration()],
         traces_sample_rate=1.0,
     )
@@ -1578,12 +1578,12 @@ async def test_async_embed_content_error_handling(
 
 @pytest.mark.asyncio
 async def test_async_embed_content_without_statistics(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     mock_genai_client,
 ):
     """Test async embed_content response without statistics (older package versions)."""
-    sentry_init(
+    mytracelight_init(
         integrations=[GoogleGenAIIntegration()],
         traces_sample_rate=1.0,
     )
@@ -1613,7 +1613,7 @@ async def test_async_embed_content_without_statistics(
             contents=["Test without statistics", "Another test"],
         )
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     (embed_span,) = spans
 
@@ -1624,12 +1624,12 @@ async def test_async_embed_content_without_statistics(
 
 @pytest.mark.asyncio
 async def test_async_embed_content_span_origin(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     mock_genai_client,
 ):
     """Test that async embed_content spans have correct origin."""
-    sentry_init(
+    mytracelight_init(
         integrations=[GoogleGenAIIntegration()],
         traces_sample_rate=1.0,
     )
@@ -1647,7 +1647,7 @@ async def test_async_embed_content_span_origin(
             contents=["Test origin"],
         )
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     for span in spans:
         assert span["attributes"]["sentry.origin"] == "auto.ai.google_genai"
@@ -1655,12 +1655,12 @@ async def test_async_embed_content_span_origin(
 
 # Integration tests for generate_content with different input message formats
 def test_generate_content_with_content_object(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     mock_genai_client,
 ):
     """Test generate_content with Content object input."""
-    sentry_init(
+    mytracelight_init(
         integrations=[GoogleGenAIIntegration()],
         traces_sample_rate=1.0,
         data_collection={
@@ -1686,7 +1686,7 @@ def test_generate_content_with_content_object(
             model="gemini-1.5-flash", contents=content, config=create_test_config()
         )
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     invoke_span = next(item.payload for item in items)
 
     messages = json.loads(invoke_span["attributes"][SPANDATA.GEN_AI_REQUEST_MESSAGES])
@@ -1699,12 +1699,12 @@ def test_generate_content_with_content_object(
 
 
 def test_generate_content_with_dict_format(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     mock_genai_client,
 ):
     """Test generate_content with dict format input (ContentDict)."""
-    sentry_init(
+    mytracelight_init(
         integrations=[GoogleGenAIIntegration()],
         traces_sample_rate=1.0,
         data_collection={
@@ -1728,7 +1728,7 @@ def test_generate_content_with_dict_format(
             model="gemini-1.5-flash", contents=contents, config=create_test_config()
         )
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     invoke_span = next(item.payload for item in items)
 
     messages = json.loads(invoke_span["attributes"][SPANDATA.GEN_AI_REQUEST_MESSAGES])
@@ -1741,12 +1741,12 @@ def test_generate_content_with_dict_format(
 
 
 def test_generate_content_with_file_data(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     mock_genai_client,
 ):
     """Test generate_content with file_data (external file reference)."""
-    sentry_init(
+    mytracelight_init(
         integrations=[GoogleGenAIIntegration()],
         traces_sample_rate=1.0,
         data_collection={
@@ -1779,7 +1779,7 @@ def test_generate_content_with_file_data(
             model="gemini-1.5-flash", contents=content, config=create_test_config()
         )
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     invoke_span = next(item.payload for item in items)
 
     messages = json.loads(invoke_span["attributes"][SPANDATA.GEN_AI_REQUEST_MESSAGES])
@@ -1798,12 +1798,12 @@ def test_generate_content_with_file_data(
 
 
 def test_generate_content_with_inline_data(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     mock_genai_client,
 ):
     """Test generate_content with inline_data (binary data)."""
-    sentry_init(
+    mytracelight_init(
         integrations=[GoogleGenAIIntegration()],
         traces_sample_rate=1.0,
         data_collection={
@@ -1835,7 +1835,7 @@ def test_generate_content_with_inline_data(
             model="gemini-1.5-flash", contents=content, config=create_test_config()
         )
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     invoke_span = next(item.payload for item in items)
 
     messages = json.loads(invoke_span["attributes"][SPANDATA.GEN_AI_REQUEST_MESSAGES])
@@ -1851,10 +1851,10 @@ def test_generate_content_with_inline_data(
 
 
 def test_generate_content_with_function_response(
-    sentry_init, capture_items, mock_genai_client
+    mytracelight_init, capture_items, mock_genai_client
 ):
     """Test generate_content with function_response (tool result)."""
-    sentry_init(
+    mytracelight_init(
         integrations=[GoogleGenAIIntegration()],
         traces_sample_rate=1.0,
         data_collection={
@@ -1898,7 +1898,7 @@ def test_generate_content_with_function_response(
             model="gemini-1.5-flash", contents=contents, config=create_test_config()
         )
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     invoke_span = spans[0]
 
@@ -1912,12 +1912,12 @@ def test_generate_content_with_function_response(
 
 
 def test_generate_content_with_mixed_string_and_content(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     mock_genai_client,
 ):
     """Test generate_content with mixed string and Content objects in list."""
-    sentry_init(
+    mytracelight_init(
         integrations=[GoogleGenAIIntegration()],
         traces_sample_rate=1.0,
         data_collection={
@@ -1952,7 +1952,7 @@ def test_generate_content_with_mixed_string_and_content(
             model="gemini-1.5-flash", contents=contents, config=create_test_config()
         )
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     invoke_span = spans[0]
 
@@ -1964,12 +1964,12 @@ def test_generate_content_with_mixed_string_and_content(
 
 
 def test_generate_content_with_part_object_directly(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     mock_genai_client,
 ):
     """Test generate_content with Part object directly (not wrapped in Content)."""
-    sentry_init(
+    mytracelight_init(
         integrations=[GoogleGenAIIntegration()],
         traces_sample_rate=1.0,
         data_collection={
@@ -1993,7 +1993,7 @@ def test_generate_content_with_part_object_directly(
             model="gemini-1.5-flash", contents=part, config=create_test_config()
         )
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     invoke_span = next(item.payload for item in items)
 
     messages = json.loads(invoke_span["attributes"][SPANDATA.GEN_AI_REQUEST_MESSAGES])
@@ -2004,7 +2004,7 @@ def test_generate_content_with_part_object_directly(
 
 
 def test_generate_content_with_list_of_dicts(
-    sentry_init, capture_items, mock_genai_client
+    mytracelight_init, capture_items, mock_genai_client
 ):
     """
     Test generate_content with list of dict format inputs.
@@ -2013,7 +2013,7 @@ def test_generate_content_with_list_of_dicts(
     message truncation to keep the span size within limits. If we were following OTEL conventions, all 3 dicts
     would be present.
     """
-    sentry_init(
+    mytracelight_init(
         integrations=[GoogleGenAIIntegration()],
         traces_sample_rate=1.0,
         data_collection={
@@ -2042,7 +2042,7 @@ def test_generate_content_with_list_of_dicts(
             model="gemini-1.5-flash", contents=contents, config=create_test_config()
         )
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     invoke_span = spans[0]
 
@@ -2053,12 +2053,12 @@ def test_generate_content_with_list_of_dicts(
 
 
 def test_generate_content_with_dict_inline_data(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     mock_genai_client,
 ):
     """Test generate_content with dict format containing inline_data."""
-    sentry_init(
+    mytracelight_init(
         integrations=[GoogleGenAIIntegration()],
         traces_sample_rate=1.0,
         data_collection={
@@ -2088,7 +2088,7 @@ def test_generate_content_with_dict_inline_data(
             model="gemini-1.5-flash", contents=contents, config=create_test_config()
         )
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     invoke_span = next(item.payload for item in items)
 
     messages = json.loads(invoke_span["attributes"][SPANDATA.GEN_AI_REQUEST_MESSAGES])
@@ -2106,11 +2106,11 @@ def test_generate_content_with_dict_inline_data(
 
 
 def test_generate_content_without_parts_property_inline_data(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     mock_genai_client,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[GoogleGenAIIntegration()],
         traces_sample_rate=1.0,
         data_collection={
@@ -2136,7 +2136,7 @@ def test_generate_content_without_parts_property_inline_data(
             model="gemini-1.5-flash", contents=contents, config=create_test_config()
         )
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     invoke_span = next(item.payload for item in items)
 
     messages = json.loads(invoke_span["attributes"][SPANDATA.GEN_AI_REQUEST_MESSAGES])
@@ -2156,11 +2156,11 @@ def test_generate_content_without_parts_property_inline_data(
 
 
 def test_generate_content_without_parts_property_inline_data_and_binary_data_within_string(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     mock_genai_client,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[GoogleGenAIIntegration()],
         traces_sample_rate=1.0,
         data_collection={
@@ -2191,7 +2191,7 @@ def test_generate_content_without_parts_property_inline_data_and_binary_data_wit
             model="gemini-1.5-flash", contents=contents, config=create_test_config()
         )
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     invoke_span = next(item.payload for item in items)
 
     messages = json.loads(invoke_span["attributes"][SPANDATA.GEN_AI_REQUEST_MESSAGES])
@@ -2575,21 +2575,21 @@ DATA_COLLECTION_EMBED_EXPECTED_VALUES = {
     ],
 )
 def test_generate_content_data_collection(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     mock_genai_client,
     data_collection,
     expected_present,
     expected_absent,
 ):
-    sentry_init_kwargs = dict(
+    mytracelight_init_kwargs = dict(
         integrations=[GoogleGenAIIntegration()],
         traces_sample_rate=1.0,
     )
     if data_collection is not None:
-        sentry_init_kwargs["data_collection"] = data_collection
+        mytracelight_init_kwargs["data_collection"] = data_collection
 
-    sentry_init(**sentry_init_kwargs)
+    mytracelight_init(**mytracelight_init_kwargs)
 
     mock_http_response = create_mock_http_response(EXAMPLE_API_RESPONSE_JSON)
     captured = capture_items("span")
@@ -2607,7 +2607,7 @@ def test_generate_content_data_collection(
             ),
         )
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in captured if item.type == "span"]
     (span,) = [s for s in spans if s["attributes"].get("sentry.op") == OP.GEN_AI_CHAT]
     span_data = span["attributes"]
@@ -2647,21 +2647,21 @@ def test_generate_content_data_collection(
     ],
 )
 def test_generate_content_data_collection_tools(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     mock_genai_client,
     data_collection,
     expected_present,
     expected_absent,
 ):
-    sentry_init_kwargs = dict(
+    mytracelight_init_kwargs = dict(
         integrations=[GoogleGenAIIntegration()],
         traces_sample_rate=1.0,
     )
     if data_collection is not None:
-        sentry_init_kwargs["data_collection"] = data_collection
+        mytracelight_init_kwargs["data_collection"] = data_collection
 
-    sentry_init(**sentry_init_kwargs)
+    mytracelight_init(**mytracelight_init_kwargs)
 
     # A declaration rather than a Python callable, so that the client does not
     # automatically call the function and issue a second request
@@ -2712,7 +2712,7 @@ def test_generate_content_data_collection_tools(
             config=create_test_config(tools=[weather_tool]),
         )
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in captured if item.type == "span"]
     (span,) = [s for s in spans if s["attributes"].get("sentry.op") == OP.GEN_AI_CHAT]
     span_data = span["attributes"]
@@ -2761,21 +2761,21 @@ def test_generate_content_data_collection_tools(
     ],
 )
 def test_streaming_generate_content_data_collection(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     mock_genai_client,
     data_collection,
     expected_present,
     expected_absent,
 ):
-    sentry_init_kwargs = dict(
+    mytracelight_init_kwargs = dict(
         integrations=[GoogleGenAIIntegration()],
         traces_sample_rate=1.0,
     )
     if data_collection is not None:
-        sentry_init_kwargs["data_collection"] = data_collection
+        mytracelight_init_kwargs["data_collection"] = data_collection
 
-    sentry_init(**sentry_init_kwargs)
+    mytracelight_init(**mytracelight_init_kwargs)
 
     mock_stream = create_mock_streaming_responses(
         [
@@ -2828,7 +2828,7 @@ def test_streaming_generate_content_data_collection(
         )
         list(stream)
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in captured if item.type == "span"]
     (span,) = [s for s in spans if s["attributes"].get("sentry.op") == OP.GEN_AI_CHAT]
     span_data = span["attributes"]
@@ -2865,21 +2865,21 @@ def test_streaming_generate_content_data_collection(
     ],
 )
 def test_streaming_generate_content_data_collection_tools(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     mock_genai_client,
     data_collection,
     expected_present,
     expected_absent,
 ):
-    sentry_init_kwargs = dict(
+    mytracelight_init_kwargs = dict(
         integrations=[GoogleGenAIIntegration()],
         traces_sample_rate=1.0,
     )
     if data_collection is not None:
-        sentry_init_kwargs["data_collection"] = data_collection
+        mytracelight_init_kwargs["data_collection"] = data_collection
 
-    sentry_init(**sentry_init_kwargs)
+    mytracelight_init(**mytracelight_init_kwargs)
 
     weather_tool = genai_types.Tool(
         function_declarations=[
@@ -2936,7 +2936,7 @@ def test_streaming_generate_content_data_collection_tools(
         )
         list(stream)
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in captured if item.type == "span"]
     (span,) = [s for s in spans if s["attributes"].get("sentry.op") == OP.GEN_AI_CHAT]
     span_data = span["attributes"]
@@ -2978,21 +2978,21 @@ def test_streaming_generate_content_data_collection_tools(
     ],
 )
 def test_embed_content_data_collection(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     mock_genai_client,
     data_collection,
     expected_present,
     expected_absent,
 ):
-    sentry_init_kwargs = dict(
+    mytracelight_init_kwargs = dict(
         integrations=[GoogleGenAIIntegration()],
         traces_sample_rate=1.0,
     )
     if data_collection is not None:
-        sentry_init_kwargs["data_collection"] = data_collection
+        mytracelight_init_kwargs["data_collection"] = data_collection
 
-    sentry_init(**sentry_init_kwargs)
+    mytracelight_init(**mytracelight_init_kwargs)
 
     mock_http_response = create_mock_http_response(EXAMPLE_EMBED_RESPONSE_JSON)
     captured = capture_items("span")
@@ -3005,7 +3005,7 @@ def test_embed_content_data_collection(
             contents=["What is your name?", "What is your favorite color?"],
         )
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in captured if item.type == "span"]
     (span,) = [
         s for s in spans if s["attributes"].get("sentry.op") == OP.GEN_AI_EMBEDDINGS
@@ -3052,21 +3052,21 @@ def test_embed_content_data_collection(
     ],
 )
 async def test_async_generate_content_data_collection(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     mock_genai_client,
     data_collection,
     expected_present,
     expected_absent,
 ):
-    sentry_init_kwargs = dict(
+    mytracelight_init_kwargs = dict(
         integrations=[GoogleGenAIIntegration()],
         traces_sample_rate=1.0,
     )
     if data_collection is not None:
-        sentry_init_kwargs["data_collection"] = data_collection
+        mytracelight_init_kwargs["data_collection"] = data_collection
 
-    sentry_init(**sentry_init_kwargs)
+    mytracelight_init(**mytracelight_init_kwargs)
 
     mock_http_response = create_mock_http_response(EXAMPLE_API_RESPONSE_JSON)
     captured = capture_items("span")
@@ -3082,7 +3082,7 @@ async def test_async_generate_content_data_collection(
             ),
         )
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in captured if item.type == "span"]
     (span,) = [s for s in spans if s["attributes"].get("sentry.op") == OP.GEN_AI_CHAT]
     span_data = span["attributes"]
@@ -3121,21 +3121,21 @@ async def test_async_generate_content_data_collection(
     ],
 )
 async def test_async_embed_content_data_collection(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     mock_genai_client,
     data_collection,
     expected_present,
     expected_absent,
 ):
-    sentry_init_kwargs = dict(
+    mytracelight_init_kwargs = dict(
         integrations=[GoogleGenAIIntegration()],
         traces_sample_rate=1.0,
     )
     if data_collection is not None:
-        sentry_init_kwargs["data_collection"] = data_collection
+        mytracelight_init_kwargs["data_collection"] = data_collection
 
-    sentry_init(**sentry_init_kwargs)
+    mytracelight_init(**mytracelight_init_kwargs)
 
     mock_http_response = create_mock_http_response(EXAMPLE_EMBED_RESPONSE_JSON)
     captured = capture_items("span")
@@ -3148,7 +3148,7 @@ async def test_async_embed_content_data_collection(
             contents=["What is your name?", "What is your favorite color?"],
         )
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in captured if item.type == "span"]
     (span,) = [
         s for s in spans if s["attributes"].get("sentry.op") == OP.GEN_AI_EMBEDDINGS

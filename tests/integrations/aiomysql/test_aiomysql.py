@@ -19,18 +19,18 @@ import aiomysql
 import pytest
 import pytest_asyncio
 
-import sentry_sdk
-from sentry_sdk import capture_message
-from sentry_sdk.consts import SPANDATA
-from sentry_sdk.integrations.aiomysql import AioMySQLIntegration
-from sentry_sdk.tracing_utils import record_sql_queries
+import mytracelight_sdk
+from mytracelight_sdk import capture_message
+from mytracelight_sdk.consts import SPANDATA
+from mytracelight_sdk.integrations.aiomysql import AioMySQLIntegration
+from mytracelight_sdk.tracing_utils import record_sql_queries
 from tests.conftest import ApproxDict
 
-MYSQL_HOST = os.getenv("SENTRY_PYTHON_TEST_MYSQL_HOST", "localhost")
-MYSQL_PORT = int(os.getenv("SENTRY_PYTHON_TEST_MYSQL_PORT", "3306"))
-MYSQL_USER = os.getenv("SENTRY_PYTHON_TEST_MYSQL_USER", "root")
-MYSQL_PASSWORD = os.getenv("SENTRY_PYTHON_TEST_MYSQL_PASSWORD", "root")
-MYSQL_DB_BASE = os.getenv("SENTRY_PYTHON_TEST_MYSQL_DB", "test")
+MYSQL_HOST = os.getenv("MYTRACELIGHT_PYTHON_TEST_MYSQL_HOST", "localhost")
+MYSQL_PORT = int(os.getenv("MYTRACELIGHT_PYTHON_TEST_MYSQL_PORT", "3306"))
+MYSQL_USER = os.getenv("MYTRACELIGHT_PYTHON_TEST_MYSQL_USER", "root")
+MYSQL_PASSWORD = os.getenv("MYTRACELIGHT_PYTHON_TEST_MYSQL_PASSWORD", "root")
+MYSQL_DB_BASE = os.getenv("MYTRACELIGHT_PYTHON_TEST_MYSQL_DB", "test")
 
 
 def _get_db_name():
@@ -99,8 +99,8 @@ def _connect_args():
 
 
 @pytest.mark.asyncio
-async def test_connect(sentry_init, capture_events) -> None:
-    sentry_init(
+async def test_connect(mytracelight_init, capture_events) -> None:
+    mytracelight_init(
         integrations=[AioMySQLIntegration()],
         data_collection={"database_query_data": True},
     )
@@ -120,8 +120,8 @@ async def test_connect(sentry_init, capture_events) -> None:
 
 
 @pytest.mark.asyncio
-async def test_execute(sentry_init, capture_events) -> None:
-    sentry_init(
+async def test_execute(mytracelight_init, capture_events) -> None:
+    mytracelight_init(
         integrations=[AioMySQLIntegration()],
         data_collection={"database_query_data": True},
     )
@@ -180,8 +180,8 @@ async def test_execute(sentry_init, capture_events) -> None:
 
 
 @pytest.mark.asyncio
-async def test_execute_many(sentry_init, capture_events) -> None:
-    sentry_init(
+async def test_execute_many(mytracelight_init, capture_events) -> None:
+    mytracelight_init(
         integrations=[AioMySQLIntegration()],
     )
     events = capture_events()
@@ -226,9 +226,9 @@ async def test_execute_many(sentry_init, capture_events) -> None:
 
 @pytest.mark.asyncio
 async def test_execute_many_record_params_with_data_collection_enabled(
-    sentry_init, capture_events
+    mytracelight_init, capture_events
 ) -> None:
-    sentry_init(
+    mytracelight_init(
         integrations=[AioMySQLIntegration()],
         data_collection={"database_query_data": True},
     )
@@ -273,9 +273,9 @@ async def test_execute_many_record_params_with_data_collection_enabled(
 
 
 @pytest.mark.asyncio
-async def test_execute_many_non_insert(sentry_init, capture_events) -> None:
+async def test_execute_many_non_insert(mytracelight_init, capture_events) -> None:
     """Test executemany with non-INSERT queries (falls back to row-by-row)."""
-    sentry_init(
+    mytracelight_init(
         integrations=[AioMySQLIntegration()],
         data_collection={"database_query_data": True},
     )
@@ -323,8 +323,8 @@ async def test_execute_many_non_insert(sentry_init, capture_events) -> None:
 
 
 @pytest.mark.asyncio
-async def test_execute_record_params(sentry_init, capture_events) -> None:
-    sentry_init(
+async def test_execute_record_params(mytracelight_init, capture_events) -> None:
+    mytracelight_init(
         integrations=[AioMySQLIntegration()],
         data_collection={"database_query_data": True},
     )
@@ -362,8 +362,8 @@ async def test_execute_record_params(sentry_init, capture_events) -> None:
 
 
 @pytest.mark.asyncio
-async def test_cursor_context_manager(sentry_init, capture_events) -> None:
-    sentry_init(
+async def test_cursor_context_manager(mytracelight_init, capture_events) -> None:
+    mytracelight_init(
         integrations=[AioMySQLIntegration()],
         data_collection={"database_query_data": True},
     )
@@ -404,8 +404,8 @@ async def test_cursor_context_manager(sentry_init, capture_events) -> None:
 
 
 @pytest.mark.asyncio
-async def test_cursor_async_iteration(sentry_init, capture_events) -> None:
-    sentry_init(
+async def test_cursor_async_iteration(mytracelight_init, capture_events) -> None:
+    mytracelight_init(
         integrations=[AioMySQLIntegration()],
         data_collection={"database_query_data": True},
     )
@@ -437,8 +437,8 @@ async def test_cursor_async_iteration(sentry_init, capture_events) -> None:
 
 
 @pytest.mark.asyncio
-async def test_connection_pool(sentry_init, capture_events) -> None:
-    sentry_init(
+async def test_connection_pool(mytracelight_init, capture_events) -> None:
+    mytracelight_init(
         integrations=[AioMySQLIntegration()],
         data_collection={"database_query_data": True},
     )
@@ -492,8 +492,8 @@ async def test_connection_pool(sentry_init, capture_events) -> None:
 
 
 @pytest.mark.asyncio
-async def test_query_source_disabled(sentry_init, capture_items):
-    sentry_init(
+async def test_query_source_disabled(mytracelight_init, capture_items):
+    mytracelight_init(
         integrations=[AioMySQLIntegration()],
         traces_sample_rate=1.0,
         enable_db_query_source=False,
@@ -502,7 +502,7 @@ async def test_query_source_disabled(sentry_init, capture_items):
 
     items = capture_items("span")
 
-    with sentry_sdk.start_span(name="test_segment"):
+    with mytracelight_sdk.start_span(name="test_segment"):
         conn = await aiomysql.connect(**_connect_args())
 
         async with conn.cursor() as cur:
@@ -512,7 +512,7 @@ async def test_query_source_disabled(sentry_init, capture_items):
 
         conn.close()
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     spans = [item.payload for item in items]
 
@@ -536,20 +536,20 @@ async def test_query_source_disabled(sentry_init, capture_items):
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("enable_db_query_source", [None, True])
-async def test_query_source_enabled(sentry_init, capture_items, enable_db_query_source):
-    sentry_options = {
+async def test_query_source_enabled(mytracelight_init, capture_items, enable_db_query_source):
+    mytracelight_options = {
         "integrations": [AioMySQLIntegration()],
         "traces_sample_rate": 1.0,
         "db_query_source_threshold_ms": 0,
     }
     if enable_db_query_source is not None:
-        sentry_options["enable_db_query_source"] = enable_db_query_source
+        mytracelight_options["enable_db_query_source"] = enable_db_query_source
 
-    sentry_init(**sentry_options)
+    mytracelight_init(**mytracelight_options)
 
     items = capture_items("span")
 
-    with sentry_sdk.start_span(name="test_segment"):
+    with mytracelight_sdk.start_span(name="test_segment"):
         conn = await aiomysql.connect(**_connect_args())
 
         async with conn.cursor() as cur:
@@ -559,7 +559,7 @@ async def test_query_source_enabled(sentry_init, capture_items, enable_db_query_
 
         conn.close()
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     spans = [item.payload for item in items]
 
@@ -582,8 +582,8 @@ async def test_query_source_enabled(sentry_init, capture_items, enable_db_query_
 
 
 @pytest.mark.asyncio
-async def test_query_source(sentry_init, capture_items):
-    sentry_init(
+async def test_query_source(mytracelight_init, capture_items):
+    mytracelight_init(
         integrations=[AioMySQLIntegration()],
         traces_sample_rate=1.0,
         enable_db_query_source=True,
@@ -592,7 +592,7 @@ async def test_query_source(sentry_init, capture_items):
 
     items = capture_items("span")
 
-    with sentry_sdk.start_span(name="test_segment"):
+    with mytracelight_sdk.start_span(name="test_segment"):
         conn = await aiomysql.connect(**_connect_args())
 
         async with conn.cursor() as cur:
@@ -602,7 +602,7 @@ async def test_query_source(sentry_init, capture_items):
 
         conn.close()
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     spans = [item.payload for item in items]
 
@@ -637,8 +637,8 @@ async def test_query_source(sentry_init, capture_items):
 
 
 @pytest.mark.asyncio
-async def test_no_query_source_if_duration_too_short(sentry_init, capture_items):
-    sentry_init(
+async def test_no_query_source_if_duration_too_short(mytracelight_init, capture_items):
+    mytracelight_init(
         integrations=[AioMySQLIntegration()],
         traces_sample_rate=1.0,
         enable_db_query_source=True,
@@ -655,12 +655,12 @@ async def test_no_query_source_if_duration_too_short(sentry_init, capture_items)
         span._end_timestamp = datetime.datetime(2024, 1, 1, microsecond=99999)
         yield span
 
-    with sentry_sdk.start_span(name="test_segment"):
+    with mytracelight_sdk.start_span(name="test_segment"):
         conn = await aiomysql.connect(**_connect_args())
 
         async with conn.cursor() as cur:
             with mock.patch(
-                "sentry_sdk.integrations.aiomysql.record_sql_queries",
+                "mytracelight_sdk.integrations.aiomysql.record_sql_queries",
                 fake_record_sql_queries_streaming,
             ):
                 await cur.execute(
@@ -669,7 +669,7 @@ async def test_no_query_source_if_duration_too_short(sentry_init, capture_items)
 
         conn.close()
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     spans = [item.payload for item in items]
 
@@ -691,8 +691,8 @@ async def test_no_query_source_if_duration_too_short(sentry_init, capture_items)
 
 
 @pytest.mark.asyncio
-async def test_query_source_if_duration_over_threshold(sentry_init, capture_items):
-    sentry_init(
+async def test_query_source_if_duration_over_threshold(mytracelight_init, capture_items):
+    mytracelight_init(
         integrations=[AioMySQLIntegration()],
         traces_sample_rate=1.0,
         enable_db_query_source=True,
@@ -709,12 +709,12 @@ async def test_query_source_if_duration_over_threshold(sentry_init, capture_item
             )
             yield span
 
-    with sentry_sdk.start_span(name="test_segment"):
+    with mytracelight_sdk.start_span(name="test_segment"):
         conn = await aiomysql.connect(**_connect_args())
 
         async with conn.cursor() as cur:
             with mock.patch(
-                "sentry_sdk.integrations.aiomysql.record_sql_queries",
+                "mytracelight_sdk.integrations.aiomysql.record_sql_queries",
                 fake_record_sql_queries_streaming,
             ):
                 await cur.execute(
@@ -723,7 +723,7 @@ async def test_query_source_if_duration_over_threshold(sentry_init, capture_item
 
         conn.close()
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     spans = [item.payload for item in items]
 
@@ -758,15 +758,15 @@ async def test_query_source_if_duration_over_threshold(sentry_init, capture_item
 
 
 @pytest.mark.asyncio
-async def test_span_origin(sentry_init, capture_items):
-    sentry_init(
+async def test_span_origin(mytracelight_init, capture_items):
+    mytracelight_init(
         integrations=[AioMySQLIntegration()],
         traces_sample_rate=1.0,
     )
 
     items = capture_items("span")
 
-    with sentry_sdk.start_span(name="test_segment"):
+    with mytracelight_sdk.start_span(name="test_segment"):
         conn = await aiomysql.connect(**_connect_args())
 
         async with conn.cursor() as cur:
@@ -775,7 +775,7 @@ async def test_span_origin(sentry_init, capture_items):
 
         conn.close()
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     spans = [item.payload for item in items]
 
@@ -791,15 +791,15 @@ async def test_span_origin(sentry_init, capture_items):
 
 
 @pytest.mark.asyncio
-async def test_multiline_query_description_normalized(sentry_init, capture_items):
-    sentry_init(
+async def test_multiline_query_description_normalized(mytracelight_init, capture_items):
+    mytracelight_init(
         integrations=[AioMySQLIntegration()],
         traces_sample_rate=1.0,
     )
 
     items = capture_items("span")
 
-    with sentry_sdk.start_span(name="test_segment"):
+    with mytracelight_sdk.start_span(name="test_segment"):
         conn = await aiomysql.connect(**_connect_args())
 
         async with conn.cursor() as cur:
@@ -817,7 +817,7 @@ async def test_multiline_query_description_normalized(sentry_init, capture_items
 
         conn.close()
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     spans = [item.payload for item in items]
 
@@ -829,16 +829,16 @@ async def test_multiline_query_description_normalized(sentry_init, capture_items
 
 
 @pytest.mark.asyncio
-async def test_db_data_on_spans(sentry_init, capture_items):
+async def test_db_data_on_spans(mytracelight_init, capture_items):
     """Test that database connection data is properly set on spans."""
-    sentry_init(
+    mytracelight_init(
         integrations=[AioMySQLIntegration()],
         traces_sample_rate=1.0,
     )
 
     items = capture_items("span")
 
-    with sentry_sdk.start_span(name="test_segment"):
+    with mytracelight_sdk.start_span(name="test_segment"):
         conn = await aiomysql.connect(**_connect_args())
 
         async with conn.cursor() as cur:
@@ -846,7 +846,7 @@ async def test_db_data_on_spans(sentry_init, capture_items):
 
         conn.close()
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     spans = [item.payload for item in items]
 

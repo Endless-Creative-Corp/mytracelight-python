@@ -4,56 +4,56 @@ from unittest import mock
 
 import pytest
 
-import sentry_sdk
-from sentry_sdk import capture_exception
-from sentry_sdk.utils import logger
+import mytracelight_sdk
+from mytracelight_sdk import capture_exception
+from mytracelight_sdk.utils import logger
 
 
-def test_sampling_decided_only_for_segments(sentry_init):
-    sentry_init(
+def test_sampling_decided_only_for_segments(mytracelight_init):
+    mytracelight_init(
         traces_sample_rate=0.5,
     )
 
-    with sentry_sdk.start_span(name="hi") as segment:
+    with mytracelight_sdk.start_span(name="hi") as segment:
         assert segment.sampled is not None
 
-        with sentry_sdk.start_span(name="hey") as span:
+        with mytracelight_sdk.start_span(name="hey") as span:
             assert span.sampled == segment.sampled
 
 
-def test_no_double_sampling(sentry_init, capture_items):
+def test_no_double_sampling(mytracelight_init, capture_items):
     # Segments should not be subject to the global/error sample rate.
     # Only the traces_sample_rate should apply.
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
         sample_rate=0.0,
     )
     items = capture_items()
 
-    with sentry_sdk.start_span(name="/"):
+    with mytracelight_sdk.start_span(name="/"):
         pass
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     assert len(items) == 1
 
 
 @pytest.mark.parametrize("sampling_decision", [True, False])
 def test_get_span_from_scope_regardless_of_sampling_decision(
-    sentry_init, sampling_decision
+    mytracelight_init, sampling_decision
 ):
-    sentry_init(traces_sample_rate=1.0)
+    mytracelight_init(traces_sample_rate=1.0)
 
-    sentry_sdk.continue_trace(
+    mytracelight_sdk.continue_trace(
         {
             "sentry-trace": f"0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-{int(sampling_decision)}"
         }
     )
 
-    with sentry_sdk.start_span(name="/"):
-        with sentry_sdk.start_span(name="child-span"):
-            with sentry_sdk.start_span(name="child-child-span"):
-                scope = sentry_sdk.get_current_scope()
+    with mytracelight_sdk.start_span(name="/"):
+        with mytracelight_sdk.start_span(name="child-span"):
+            with mytracelight_sdk.start_span(name="child-child-span"):
+                scope = mytracelight_sdk.get_current_scope()
                 if sampling_decision is True:
                     assert scope.span.name == "child-child-span"
                 else:
@@ -67,22 +67,22 @@ def test_get_span_from_scope_regardless_of_sampling_decision(
     [(0.0, False), (0.25, False), (0.75, True), (1.00, True)],
 )
 def test_uses_traces_sample_rate_correctly(
-    sentry_init,
+    mytracelight_init,
     traces_sample_rate,
     expected_decision,
 ):
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=traces_sample_rate,
     )
 
-    sentry_sdk.continue_trace(
+    mytracelight_sdk.continue_trace(
         {
             "sentry-trace": "0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331",
             "baggage": "sentry-sample_rand=0.500000",
         }
     )
 
-    with sentry_sdk.start_span(name="dogpark") as span:
+    with mytracelight_sdk.start_span(name="dogpark") as span:
         assert span.sampled is expected_decision
 
 
@@ -91,52 +91,52 @@ def test_uses_traces_sample_rate_correctly(
     [(0.0, False), (0.25, False), (0.75, True), (1.00, True)],
 )
 def test_uses_traces_sampler_return_value_correctly(
-    sentry_init,
+    mytracelight_init,
     traces_sampler_return_value,
     expected_decision,
 ):
-    sentry_init(
+    mytracelight_init(
         traces_sampler=mock.Mock(return_value=traces_sampler_return_value),
     )
 
-    sentry_sdk.continue_trace(
+    mytracelight_sdk.continue_trace(
         {
             "sentry-trace": "0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331",
             "baggage": "sentry-sample_rand=0.500000",
         }
     )
 
-    with sentry_sdk.start_span(name="dogpark") as span:
+    with mytracelight_sdk.start_span(name="dogpark") as span:
         assert span.sampled is expected_decision
 
 
 @pytest.mark.parametrize("traces_sampler_return_value", [True, False])
 def test_tolerates_traces_sampler_returning_a_boolean(
-    sentry_init, traces_sampler_return_value
+    mytracelight_init, traces_sampler_return_value
 ):
-    sentry_init(
+    mytracelight_init(
         traces_sampler=mock.Mock(return_value=traces_sampler_return_value),
     )
 
-    with sentry_sdk.start_span(name="dogpark") as span:
+    with mytracelight_sdk.start_span(name="dogpark") as span:
         assert span.sampled is traces_sampler_return_value
 
 
 @pytest.mark.parametrize("sampling_decision", [True, False])
 def test_only_captures_segment_when_sampled_is_true(
-    sentry_init, sampling_decision, capture_items
+    mytracelight_init, sampling_decision, capture_items
 ):
-    sentry_init(
+    mytracelight_init(
         traces_sampler=mock.Mock(
             return_value=sampling_decision,
         ),
     )
     items = capture_items()
 
-    span = sentry_sdk.start_span(name="dogpark")
+    span = mytracelight_sdk.start_span(name="dogpark")
     span.end()
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     assert len(items) == (1 if sampling_decision else 0)
 
@@ -145,52 +145,52 @@ def test_only_captures_segment_when_sampled_is_true(
     "traces_sample_rate,traces_sampler_return_value", [(0, True), (1, False)]
 )
 def test_prefers_traces_sampler_to_traces_sample_rate(
-    sentry_init,
+    mytracelight_init,
     traces_sample_rate,
     traces_sampler_return_value,
 ):
     # make traces_sample_rate imply the opposite of traces_sampler, to prove
     # that traces_sampler takes precedence
     traces_sampler = mock.Mock(return_value=traces_sampler_return_value)
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=traces_sample_rate,
         traces_sampler=traces_sampler,
     )
 
-    span = sentry_sdk.start_span(name="dogpark")
+    span = mytracelight_sdk.start_span(name="dogpark")
     assert traces_sampler.called is True
     assert span.sampled is traces_sampler_return_value
 
 
 @pytest.mark.parametrize("parent_sampling_decision", ["1", "0"])
 def test_ignores_inherited_sample_decision_when_traces_sampler_defined(
-    sentry_init, parent_sampling_decision
+    mytracelight_init, parent_sampling_decision
 ):
     # make traces_sampler pick the opposite of the inherited decision, to prove
     # that traces_sampler takes precedence
     traces_sampler = mock.Mock(return_value=not bool(int(parent_sampling_decision)))
-    sentry_init(
+    mytracelight_init(
         traces_sampler=traces_sampler,
     )
 
-    sentry_sdk.continue_trace(
+    mytracelight_sdk.continue_trace(
         {
             "sentry-trace": f"0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-{parent_sampling_decision}"
         }
     )
-    span = sentry_sdk.start_span(name="dogpark")
+    span = mytracelight_sdk.start_span(name="dogpark")
     assert span.sampled is not bool(int(parent_sampling_decision))
 
 
 @pytest.mark.parametrize("parent_sampling_decision", ["1", "0"])
 def test_inherits_parent_sampling_decision_when_traces_sampler_undefined(
-    sentry_init, parent_sampling_decision
+    mytracelight_init, parent_sampling_decision
 ):
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=0.5,
     )
 
-    sentry_sdk.continue_trace(
+    mytracelight_sdk.continue_trace(
         {
             "sentry-trace": f"0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-{parent_sampling_decision}"
         }
@@ -201,11 +201,11 @@ def test_inherits_parent_sampling_decision_when_traces_sampler_undefined(
     # precedence
     mock_random_value = 0.25 if parent_sampling_decision == "0" else 0.75
     with mock.patch.object(random, "random", return_value=mock_random_value):
-        span = sentry_sdk.start_span(name="dogpark")
+        span = mytracelight_sdk.start_span(name="dogpark")
         assert span.sampled is bool(int(parent_sampling_decision))
 
 
-def test_custom_sampling_context(sentry_init):
+def test_custom_sampling_context(mytracelight_init):
     class MyClass: ...
 
     my_class = MyClass()
@@ -217,22 +217,22 @@ def test_custom_sampling_context(sentry_init):
         assert sampling_context["string"] == "my string"
         return 1.0
 
-    sentry_init(
+    mytracelight_init(
         traces_sampler=traces_sampler,
     )
 
-    sentry_sdk.get_current_scope().set_custom_sampling_context(
+    mytracelight_sdk.get_current_scope().set_custom_sampling_context(
         {
             "class": my_class,
             "string": "my string",
         }
     )
 
-    with sentry_sdk.start_span(name="span"):
+    with mytracelight_sdk.start_span(name="span"):
         ...
 
 
-def test_custom_sampling_context_update_to_context_value_persists(sentry_init):
+def test_custom_sampling_context_update_to_context_value_persists(mytracelight_init):
     def traces_sampler(sampling_context):
         if sampling_context["transaction_context"]["data"]["first"] is True:
             assert sampling_context["custom_value"] == 1
@@ -240,27 +240,27 @@ def test_custom_sampling_context_update_to_context_value_persists(sentry_init):
             assert sampling_context["custom_value"] == 2
         return 1.0
 
-    sentry_init(
+    mytracelight_init(
         traces_sampler=traces_sampler,
     )
 
-    sentry_sdk.new_trace()
+    mytracelight_sdk.new_trace()
 
-    sentry_sdk.get_current_scope().set_custom_sampling_context({"custom_value": 1})
+    mytracelight_sdk.get_current_scope().set_custom_sampling_context({"custom_value": 1})
 
-    with sentry_sdk.start_span(name="span", attributes={"first": True}):
+    with mytracelight_sdk.start_span(name="span", attributes={"first": True}):
         ...
 
-    sentry_sdk.new_trace()
+    mytracelight_sdk.new_trace()
 
-    sentry_sdk.get_current_scope().set_custom_sampling_context({"custom_value": 2})
+    mytracelight_sdk.get_current_scope().set_custom_sampling_context({"custom_value": 2})
 
-    with sentry_sdk.start_span(name="span", attributes={"first": False}):
+    with mytracelight_sdk.start_span(name="span", attributes={"first": False}):
         ...
 
 
-def test_sample_rate_affects_errors(sentry_init, capture_events):
-    sentry_init(sample_rate=0)
+def test_sample_rate_affects_errors(mytracelight_init, capture_events):
+    mytracelight_init(sample_rate=0)
     events = capture_events()
 
     try:
@@ -282,16 +282,16 @@ def test_sample_rate_affects_errors(sentry_init, capture_events):
     ],
 )
 def test_warns_and_sets_sampled_to_false_on_invalid_traces_sampler_return_value(
-    sentry_init,
+    mytracelight_init,
     traces_sampler_return_value,
     StringContaining,
 ):
-    sentry_init(
+    mytracelight_init(
         traces_sampler=mock.Mock(return_value=traces_sampler_return_value),
     )
 
     with mock.patch.object(logger, "warning", mock.Mock()):
-        span = sentry_sdk.start_span(name="dogpark")
+        span = mytracelight_sdk.start_span(name="dogpark")
         logger.warning.assert_any_call(StringContaining("Given sample rate is invalid"))
         assert span.sampled is False
 
@@ -309,16 +309,16 @@ def test_warns_and_sets_sampled_to_false_on_invalid_traces_sampler_return_value(
     ],
 )
 def test_records_lost_event_only_if_traces_sample_rate_enabled(
-    sentry_init,
+    mytracelight_init,
     capture_record_lost_event_calls,
     traces_sample_rate,
     sampled_output,
     expected_record_lost_event_calls,
 ):
-    sentry_init(traces_sample_rate=traces_sample_rate)
+    mytracelight_init(traces_sample_rate=traces_sample_rate)
     record_lost_event_calls = capture_record_lost_event_calls()
 
-    span = sentry_sdk.start_span(name="dogpark")
+    span = mytracelight_sdk.start_span(name="dogpark")
     assert span.sampled is sampled_output
     span.end()
 
@@ -339,16 +339,16 @@ def test_records_lost_event_only_if_traces_sample_rate_enabled(
     ],
 )
 def test_records_lost_event_only_if_traces_sampler_enabled(
-    sentry_init,
+    mytracelight_init,
     capture_record_lost_event_calls,
     traces_sampler,
     sampled_output,
     expected_record_lost_event_calls,
 ):
-    sentry_init(traces_sampler=traces_sampler)
+    mytracelight_init(traces_sampler=traces_sampler)
     record_lost_event_calls = capture_record_lost_event_calls()
 
-    segment = sentry_sdk.start_span(name="dogpark")
+    segment = mytracelight_sdk.start_span(name="dogpark")
     assert segment.sampled is sampled_output
     segment.end()
 
@@ -357,22 +357,22 @@ def test_records_lost_event_only_if_traces_sampler_enabled(
 
 
 def test_unsampled_spans_produce_client_report_if_traces_sample_rate_defined(
-    sentry_init, capture_items, capture_record_lost_event_calls
+    mytracelight_init, capture_items, capture_record_lost_event_calls
 ):
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=0.0,
     )
 
     items = capture_items("span")
     record_lost_event_calls = capture_record_lost_event_calls()
 
-    with sentry_sdk.start_span(name="segment"):
-        with sentry_sdk.start_span(name="child1"):
+    with mytracelight_sdk.start_span(name="segment"):
+        with mytracelight_sdk.start_span(name="child1"):
             pass
-        with sentry_sdk.start_span(name="child2"):
+        with mytracelight_sdk.start_span(name="child2"):
             pass
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     spans = [item.payload for item in items]
     assert not spans
@@ -385,22 +385,22 @@ def test_unsampled_spans_produce_client_report_if_traces_sample_rate_defined(
 
 
 def test_unsampled_spans_produce_client_report_if_traces_sampler_defined(
-    sentry_init, capture_items, capture_record_lost_event_calls
+    mytracelight_init, capture_items, capture_record_lost_event_calls
 ):
-    sentry_init(
+    mytracelight_init(
         traces_sampler=lambda _: 0.0,
     )
 
     items = capture_items("span")
     record_lost_event_calls = capture_record_lost_event_calls()
 
-    with sentry_sdk.start_span(name="segment"):
-        with sentry_sdk.start_span(name="child1"):
+    with mytracelight_sdk.start_span(name="segment"):
+        with mytracelight_sdk.start_span(name="child1"):
             pass
-        with sentry_sdk.start_span(name="child2"):
+        with mytracelight_sdk.start_span(name="child2"):
             pass
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     spans = [item.payload for item in items]
     assert not spans
@@ -413,22 +413,22 @@ def test_unsampled_spans_produce_client_report_if_traces_sampler_defined(
 
 
 def test_no_client_reports_if_tracing_is_off(
-    sentry_init, capture_items, capture_record_lost_event_calls
+    mytracelight_init, capture_items, capture_record_lost_event_calls
 ):
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=None,
     )
 
     items = capture_items("span")
     record_lost_event_calls = capture_record_lost_event_calls()
 
-    with sentry_sdk.start_span(name="segment"):
-        with sentry_sdk.start_span(name="child1"):
+    with mytracelight_sdk.start_span(name="segment"):
+        with mytracelight_sdk.start_span(name="child1"):
             pass
-        with sentry_sdk.start_span(name="child2"):
+        with mytracelight_sdk.start_span(name="child2"):
             pass
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     spans = [item.payload for item in items]
     assert not spans

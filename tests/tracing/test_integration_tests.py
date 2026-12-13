@@ -6,26 +6,26 @@ from unittest import mock
 
 import pytest
 
-import sentry_sdk
-from sentry_sdk import capture_message
-from sentry_sdk.transport import Transport
+import mytracelight_sdk
+from mytracelight_sdk import capture_message
+from mytracelight_sdk.transport import Transport
 from tests.conftest import TestTransportWithOptions
 
 
 @pytest.mark.parametrize("sample_rate", [0.0, 1.0])
-def test_basic(sentry_init, capture_items, sample_rate):
-    sentry_init(traces_sample_rate=sample_rate)
+def test_basic(mytracelight_init, capture_items, sample_rate):
+    mytracelight_init(traces_sample_rate=sample_rate)
     items = capture_items()
 
-    with sentry_sdk.start_span(name="hi"):
+    with mytracelight_sdk.start_span(name="hi"):
         with pytest.raises(ZeroDivisionError):
-            with sentry_sdk.start_span(name="foo"):
+            with mytracelight_sdk.start_span(name="foo"):
                 1 / 0
 
-        with sentry_sdk.start_span(name="bar"):
+        with mytracelight_sdk.start_span(name="bar"):
             pass
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     if sample_rate:
         assert len(items) == 3
@@ -47,17 +47,17 @@ def test_basic(sentry_init, capture_items, sample_rate):
         assert not items
 
 
-def test_error_event_linked_without_performance(sentry_init, capture_items):
-    sentry_init(traces_sample_rate=None)
+def test_error_event_linked_without_performance(mytracelight_init, capture_items):
+    mytracelight_init(traces_sample_rate=None)
     items = capture_items("event")
 
-    with sentry_sdk.start_span(
+    with mytracelight_sdk.start_span(
         name="no-op span",
         attributes={"sentry.segment.name.source": "custom segment source"},
     ):
-        sentry_sdk.capture_message("hi")
+        mytracelight_sdk.capture_message("hi")
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     (event,) = (item.payload for item in items)
     assert event["transaction"] == "no-op span"
@@ -66,12 +66,12 @@ def test_error_event_linked_without_performance(sentry_init, capture_items):
 
 @pytest.mark.parametrize("parent_sampled", [True, False, None])
 @pytest.mark.parametrize("sample_rate", [0.0, 1.0])
-def test_continue_trace(sentry_init, capture_items, parent_sampled, sample_rate):
+def test_continue_trace(mytracelight_init, capture_items, parent_sampled, sample_rate):
     """
     Ensure data is actually passed along via headers, and that they are read
     correctly.
     """
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=sample_rate,
     )
     items = capture_items()
@@ -103,10 +103,10 @@ def test_continue_trace(sentry_init, capture_items, parent_sampled, sample_rate)
         ),
     }
 
-    sentry_sdk.continue_trace(headers)
+    mytracelight_sdk.continue_trace(headers)
 
     # child segment, to prove that we can read 'sentry-trace' header data correctly
-    with sentry_sdk.start_span(name="WRONG") as child_segment:
+    with mytracelight_sdk.start_span(name="WRONG") as child_segment:
         assert child_segment is not None
         assert child_segment._parent_sampled == parent_sampled
         assert child_segment.trace_id == trace_id
@@ -125,7 +125,7 @@ def test_continue_trace(sentry_init, capture_items, parent_sampled, sample_rate)
             else:
                 expected_sample_rate = str(sample_rate)
 
-        assert baggage.sentry_items == {
+        assert baggage.mytracelight_items == {
             "public_key": "49d0f7386ad645858ae85020e393bef3",
             "trace_id": trace_id,
             "user_id": "Amelie",
@@ -138,7 +138,7 @@ def test_continue_trace(sentry_init, capture_items, parent_sampled, sample_rate)
         child_segment.name = "ho"
         capture_message("hello")
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     child_sampled = parent_sampled is True or (
         parent_sampled is None and sample_rate > 0
@@ -188,25 +188,25 @@ def test_continue_trace(sentry_init, capture_items, parent_sampled, sample_rate)
 
 @pytest.mark.parametrize("sample_rate", [0.5, 1.0])
 def test_dynamic_sampling_head_sdk_creates_dsc(
-    sentry_init, capture_envelopes, sample_rate
+    mytracelight_init, capture_envelopes, sample_rate
 ):
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=sample_rate,
         release="foo",
     )
     envelopes = capture_envelopes()
 
     # make sure segment is sampled for both cases
-    with mock.patch("sentry_sdk.tracing_utils.Random.randrange", return_value=250000):
-        sentry_sdk.new_trace()
-        with sentry_sdk.start_span(name="Head SDK segment") as segment:
+    with mock.patch("mytracelight_sdk.tracing_utils.Random.randrange", return_value=250000):
+        mytracelight_sdk.new_trace()
+        with mytracelight_sdk.start_span(name="Head SDK segment") as segment:
             baggage = segment._baggage
             assert baggage is None
 
-            with sentry_sdk.start_span(name="foo"):
+            with mytracelight_sdk.start_span(name="foo"):
                 pass
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     baggage = segment._baggage
     trace_id = segment.trace_id
@@ -214,7 +214,7 @@ def test_dynamic_sampling_head_sdk_creates_dsc(
     assert baggage
     assert not baggage.mutable
     assert baggage.third_party_items == ""
-    assert baggage.sentry_items == {
+    assert baggage.mytracelight_items == {
         "environment": "production",
         "release": "foo",
         "sample_rate": str(sample_rate),
@@ -252,14 +252,14 @@ def test_dynamic_sampling_head_sdk_creates_dsc(
     "args",
     [{"traces_sample_rate": 1.0}, {"traces_sample_rate": 0.0}],
 )
-def test_memory_usage(sentry_init, args):
-    sentry_init(**args)
+def test_memory_usage(mytracelight_init, args):
+    mytracelight_init(**args)
 
     references = weakref.WeakSet()
 
-    with sentry_sdk.start_span(name="hi"):
+    with mytracelight_sdk.start_span(name="hi"):
         for i in range(100):
-            with sentry_sdk.start_span(name=f"hi {i}") as span:
+            with mytracelight_sdk.start_span(name=f"hi {i}") as span:
 
                 def foo():
                     pass
@@ -267,7 +267,7 @@ def test_memory_usage(sentry_init, args):
                 references.add(foo)
                 span.set_attribute("foo", foo)
 
-        sentry_sdk.flush()
+        mytracelight_sdk.flush()
 
         del foo
         del span
@@ -278,72 +278,72 @@ def test_memory_usage(sentry_init, args):
         assert len(references) == 0
 
 
-def test_segments_do_not_go_through_before_send(sentry_init, capture_items):
+def test_segments_do_not_go_through_before_send(mytracelight_init, capture_items):
     def before_send(event, hint):
         raise RuntimeError("should not be called")
 
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
         before_send=before_send,
     )
     items = capture_items()
 
-    with sentry_sdk.start_span(name="/"):
+    with mytracelight_sdk.start_span(name="/"):
         pass
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     assert len(items) == 1
 
 
-def test_start_span_after_finish(sentry_init, capture_items):
+def test_start_span_after_finish(mytracelight_init, capture_items):
     class CustomTransport(Transport):
         def capture_envelope(self, envelope):
-            with sentry_sdk.start_span(name="toolate"):
+            with mytracelight_sdk.start_span(name="toolate"):
                 pass
-            sentry_sdk.flush()
+            mytracelight_sdk.flush()
 
         def capture_event(self, event):
-            with sentry_sdk.start_span(name="justdont"):
+            with mytracelight_sdk.start_span(name="justdont"):
                 pass
-            sentry_sdk.flush()
+            mytracelight_sdk.flush()
 
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1,
         transport=CustomTransport(),
     )
     items = capture_items()
 
-    with sentry_sdk.start_span(name="hi"):
+    with mytracelight_sdk.start_span(name="hi"):
         pass
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     assert len(items) == 1
 
 
-def test_trace_propagation_meta_head_sdk(sentry_init):
-    sentry_init(
+def test_trace_propagation_meta_head_sdk(mytracelight_init):
+    mytracelight_init(
         traces_sample_rate=1.0,
         release="foo",
     )
 
-    sentry_sdk.new_trace()
+    mytracelight_sdk.new_trace()
 
     meta = None
     span = None
 
-    with sentry_sdk.start_span(name="Head SDK segment") as segment:
-        with sentry_sdk.start_span(name="foo") as current_span:
+    with mytracelight_sdk.start_span(name="Head SDK segment") as segment:
+        with mytracelight_sdk.start_span(name="foo") as current_span:
             span = current_span
-            meta = sentry_sdk.get_current_scope().trace_propagation_meta()
+            meta = mytracelight_sdk.get_current_scope().trace_propagation_meta()
 
     ind = meta.find(">") + 1
-    sentry_trace, baggage = meta[:ind], meta[ind:]
+    mytracelight_trace, baggage = meta[:ind], meta[ind:]
 
-    assert 'meta name="sentry-trace"' in sentry_trace
-    sentry_trace_content = re.findall('content="([^"]*)"', sentry_trace)[0]
-    assert sentry_trace_content == span._to_traceparent()
+    assert 'meta name="sentry-trace"' in mytracelight_trace
+    mytracelight_trace_content = re.findall('content="([^"]*)"', mytracelight_trace)[0]
+    assert mytracelight_trace_content == span._to_traceparent()
 
     assert 'meta name="baggage"' in baggage
     baggage_content = re.findall('content="([^"]*)"', baggage)[0]
@@ -357,17 +357,17 @@ def test_trace_propagation_meta_head_sdk(sentry_init):
     ],
 )
 def test_non_error_exceptions(
-    sentry_init, capture_items, exception_cls, exception_value
+    mytracelight_init, capture_items, exception_cls, exception_value
 ):
-    sentry_init(traces_sample_rate=1.0)
+    mytracelight_init(traces_sample_rate=1.0)
     items = capture_items()
 
-    with sentry_sdk.start_span(name="hi"):
+    with mytracelight_sdk.start_span(name="hi"):
         with pytest.raises(exception_cls):
-            with sentry_sdk.start_span(name="foo"):
+            with mytracelight_sdk.start_span(name="foo"):
                 raise exception_cls(exception_value)
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     assert len(items) == 2
     span1, span2 = [i.payload for i in items]
@@ -377,19 +377,19 @@ def test_non_error_exceptions(
 
 
 @pytest.mark.parametrize("exception_value", [None, 0, False])
-def test_good_sysexit_doesnt_fail_segment(sentry_init, capture_items, exception_value):
-    sentry_init(traces_sample_rate=1.0)
+def test_good_sysexit_doesnt_fail_segment(mytracelight_init, capture_items, exception_value):
+    mytracelight_init(traces_sample_rate=1.0)
     items = capture_items()
 
-    with sentry_sdk.start_span(name="hi"):
+    with mytracelight_sdk.start_span(name="hi"):
         with pytest.raises(SystemExit):
-            with sentry_sdk.start_span(name="foo"):
+            with mytracelight_sdk.start_span(name="foo"):
                 if exception_value is not False:
                     sys.exit(exception_value)
                 else:
                     sys.exit()
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     assert len(items) == 2
 
@@ -412,14 +412,14 @@ def test_good_sysexit_doesnt_fail_segment(sentry_init, capture_items, exception_
     ),
 )
 def test_continue_trace_strict_trace_continuation(
-    sentry_init,
+    mytracelight_init,
     strict_trace_continuation,
     baggage_org_id,
     dsn_org_id,
     should_continue_trace,
 ):
-    sentry_init(
-        dsn=f"https://mysecret@{dsn_org_id}.ingest.sentry.io/12312012",
+    mytracelight_init(
+        dsn=f"https://mysecret@{dsn_org_id}.ingest.mytracelight.my.id/12312012",
         strict_trace_continuation=strict_trace_continuation,
         traces_sample_rate=1.0,
         transport=TestTransportWithOptions,
@@ -438,10 +438,10 @@ def test_continue_trace_strict_trace_continuation(
         ),
     }
 
-    sentry_sdk.continue_trace(headers)
+    mytracelight_sdk.continue_trace(headers)
 
-    with sentry_sdk.start_span(name="strict trace") as segment:
-        headers = sentry_sdk.get_current_scope().iter_trace_propagation_headers(segment)
+    with mytracelight_sdk.start_span(name="strict trace") as segment:
+        headers = mytracelight_sdk.get_current_scope().iter_trace_propagation_headers(segment)
 
         if should_continue_trace:
             assert segment.trace_id == "771a43a4192642f0b136d5159a501700"
@@ -455,34 +455,34 @@ def test_continue_trace_strict_trace_continuation(
 
 
 def test_continue_trace_forces_new_traces_when_no_propagation(
-    sentry_init,
+    mytracelight_init,
 ):
     """This is to make sure we don't have a long running trace because of TWP logic for the no propagation case."""
 
-    sentry_init(traces_sample_rate=1.0)
+    mytracelight_init(traces_sample_rate=1.0)
 
-    sentry_sdk.continue_trace({})
-    with sentry_sdk.start_span(name="segment1") as segment1:
+    mytracelight_sdk.continue_trace({})
+    with mytracelight_sdk.start_span(name="segment1") as segment1:
         pass
 
-    sentry_sdk.continue_trace({})
-    with sentry_sdk.start_span(name="segment2") as segment2:
+    mytracelight_sdk.continue_trace({})
+    with mytracelight_sdk.start_span(name="segment2") as segment2:
         pass
 
     assert segment1.trace_id != segment2.trace_id
 
 
 def test_continue_trace_forces_new_traces_when_no_propagation_with_new_trace(
-    sentry_init,
+    mytracelight_init,
 ):
-    sentry_init(traces_sample_rate=1.0)
+    mytracelight_init(traces_sample_rate=1.0)
 
-    sentry_sdk.new_trace()
-    with sentry_sdk.start_span(name="segment1") as segment1:
+    mytracelight_sdk.new_trace()
+    with mytracelight_sdk.start_span(name="segment1") as segment1:
         pass
 
-    sentry_sdk.new_trace()
-    with sentry_sdk.start_span(name="segment2") as segment2:
+    mytracelight_sdk.new_trace()
+    with mytracelight_sdk.start_span(name="segment2") as segment2:
         pass
 
     assert segment1.trace_id != segment2.trace_id

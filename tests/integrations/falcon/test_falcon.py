@@ -5,11 +5,11 @@ import falcon
 import falcon.testing
 import pytest
 
-import sentry_sdk
-from sentry_sdk.consts import SPANDATA
-from sentry_sdk.integrations.falcon import FalconIntegration
-from sentry_sdk.integrations.logging import LoggingIntegration
-from sentry_sdk.utils import parse_version
+import mytracelight_sdk
+from mytracelight_sdk.consts import SPANDATA
+from mytracelight_sdk.integrations.falcon import FalconIntegration
+from mytracelight_sdk.integrations.logging import LoggingIntegration
+from mytracelight_sdk.utils import parse_version
 
 try:
     import falcon.asgi
@@ -23,16 +23,16 @@ FALCON_VERSION = parse_version(falcon.__version__)
 
 
 @pytest.fixture
-def make_app(sentry_init):
+def make_app(mytracelight_init):
     def inner():
         class MessageResource:
             def on_get(self, req, resp):
-                sentry_sdk.capture_message("hi")
+                mytracelight_sdk.capture_message("hi")
                 resp.media = "hi"
 
         class MessageByIdResource:
             def on_get(self, req, resp, message_id):
-                sentry_sdk.capture_message("hi")
+                mytracelight_sdk.capture_message("hi")
                 resp.media = "hi"
 
         class CustomError(Exception):
@@ -67,11 +67,11 @@ def make_client(make_app):
 
 
 def test_has_context(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     make_client,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[FalconIntegration()],
     )
 
@@ -96,7 +96,7 @@ def test_has_context(
     ],
 )
 def test_segment_name_and_source(
-    sentry_init,
+    mytracelight_init,
     make_client,
     capture_items,
     url,
@@ -104,7 +104,7 @@ def test_segment_name_and_source(
     expected_source,
 ):
     integration = FalconIntegration()
-    sentry_init(
+    mytracelight_init(
         integrations=[integration],
         traces_sample_rate=1.0,
     )
@@ -117,7 +117,7 @@ def test_segment_name_and_source(
 
     (event,) = (item.payload for item in items if item.type == "event")
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     spans = [item.payload for item in items if item.type == "span"]
     spans = [span for span in spans if span["name"] == expected_transaction]
@@ -129,11 +129,11 @@ def test_segment_name_and_source(
 
 
 def test_http_route(
-    sentry_init,
+    mytracelight_init,
     make_client,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[FalconIntegration()],
         traces_sample_rate=1.0,
     )
@@ -143,17 +143,17 @@ def test_http_route(
 
     client.simulate_get("/message/123456")
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     (segment,) = [item.payload for item in items if item.payload.get("is_segment")]
     assert segment["attributes"][SPANDATA.HTTP_ROUTE] == "/message/{message_id:int}"
 
 
 def test_unhandled_errors(
-    sentry_init,
+    mytracelight_init,
     capture_exceptions,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[FalconIntegration()],
     )
 
@@ -205,13 +205,13 @@ def test_unhandled_errors(
     ],
 )
 def test_raised_5xx_errors(
-    sentry_init,
+    mytracelight_init,
     capture_exceptions,
     capture_items,
     status,
 ):
     """String, integer, and http.HTTPStatus 5xx HTTPError statuses should be captured."""
-    sentry_init(
+    mytracelight_init(
         integrations=[FalconIntegration()],
     )
 
@@ -260,13 +260,13 @@ def test_raised_5xx_errors(
     ],
 )
 def test_raised_4xx_errors(
-    sentry_init,
+    mytracelight_init,
     capture_exceptions,
     capture_items,
     status,
 ):
     """String, integer, and http.HTTPStatus 4xx HTTPError statuses should not be captured."""
-    sentry_init(
+    mytracelight_init(
         integrations=[FalconIntegration()],
     )
 
@@ -309,13 +309,13 @@ def test_raised_4xx_errors(
     ],
 )
 def test_http_status(
-    sentry_init,
+    mytracelight_init,
     capture_exceptions,
     capture_items,
     status,
 ):
     """String, integer, and http.HTTPStatus 5xx falcon.HTTPStatus exceptions are not captured."""
-    sentry_init(
+    mytracelight_init(
         integrations=[FalconIntegration()],
     )
 
@@ -351,9 +351,9 @@ def test_http_status(
         600,
     ],
 )
-def test_integer_response_status(sentry_init, capture_items, status):
+def test_integer_response_status(mytracelight_init, capture_items, status):
     """A handler's integer or HTTPStatus response status should capture only 5xx errors."""
-    sentry_init(
+    mytracelight_init(
         integrations=[FalconIntegration()],
     )
 
@@ -386,11 +386,11 @@ def test_integer_response_status(sentry_init, capture_items, status):
 
 @pytest.mark.parametrize("max_value_length", [1024, None])
 def test_falcon_large_json_request(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     max_value_length,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[FalconIntegration()],
         max_request_body_size="always",
         max_value_length=max_value_length,
@@ -401,7 +401,7 @@ def test_falcon_large_json_request(
     class Resource:
         def on_post(self, req, resp):
             assert req.media == data
-            sentry_sdk.capture_message("hi")
+            mytracelight_sdk.capture_message("hi")
             resp.media = "ok"
 
     app = falcon.API()
@@ -436,13 +436,13 @@ def test_falcon_large_json_request(
     ],
 )
 def test_falcon_empty_json_request(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     data,
     data_collection,
     expect_body,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[FalconIntegration()],
         data_collection=data_collection,
     )
@@ -450,7 +450,7 @@ def test_falcon_empty_json_request(
     class Resource:
         def on_post(self, req, resp):
             assert req.media == data
-            sentry_sdk.capture_message("hi")
+            mytracelight_sdk.capture_message("hi")
             resp.media = "ok"
 
     app = falcon.API()
@@ -471,16 +471,16 @@ def test_falcon_empty_json_request(
 
 
 def test_falcon_raw_data_request(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[FalconIntegration()],
     )
 
     class Resource:
         def on_post(self, req, resp):
-            sentry_sdk.capture_message("hi")
+            mytracelight_sdk.capture_message("hi")
             resp.media = "ok"
 
     app = falcon.API()
@@ -499,10 +499,10 @@ def test_falcon_raw_data_request(
 
 
 def test_logging(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[FalconIntegration(), LoggingIntegration(event_level="ERROR")],
     )
 
@@ -527,8 +527,8 @@ def test_logging(
     assert event["level"] == "error"
 
 
-def test_500(sentry_init):
-    sentry_init(integrations=[FalconIntegration()])
+def test_500(mytracelight_init):
+    mytracelight_init(integrations=[FalconIntegration()])
 
     app = falcon.API()
 
@@ -539,22 +539,22 @@ def test_500(sentry_init):
     app.add_route("/", Resource())
 
     def http500_handler(ex, req, resp, params):
-        sentry_sdk.capture_exception(ex)
-        resp.media = {"message": "Sentry error."}
+        mytracelight_sdk.capture_exception(ex)
+        resp.media = {"message": "MyTraceLight error."}
 
     app.add_error_handler(Exception, http500_handler)
 
     client = falcon.testing.TestClient(app)
     response = client.simulate_get("/")
 
-    assert response.json == {"message": "Sentry error."}
+    assert response.json == {"message": "MyTraceLight error."}
 
 
 def test_error_in_errorhandler(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[FalconIntegration()],
     )
 
@@ -585,10 +585,10 @@ def test_error_in_errorhandler(
 
 
 def test_bad_request_not_captured(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[FalconIntegration()],
     )
 
@@ -610,10 +610,10 @@ def test_bad_request_not_captured(
 
 
 def test_does_not_leak_scope(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[FalconIntegration()],
     )
 
@@ -621,11 +621,11 @@ def test_does_not_leak_scope(
 
     class Resource:
         def on_get(self, req, resp):
-            sentry_sdk.get_isolation_scope().set_tag("request_data", True)
+            mytracelight_sdk.get_isolation_scope().set_tag("request_data", True)
 
             def generator():
                 for row in range(1000):
-                    assert sentry_sdk.get_isolation_scope()._tags["request_data"]
+                    assert mytracelight_sdk.get_isolation_scope()._tags["request_data"]
 
                     yield (str(row) + "\n").encode()
 
@@ -637,17 +637,17 @@ def test_does_not_leak_scope(
 
     events = capture_items("event")
 
-    sentry_sdk.get_isolation_scope().set_tag("request_data", False)
+    mytracelight_sdk.get_isolation_scope().set_tag("request_data", False)
 
     response = client.simulate_get("/")
 
     expected_response = "".join(str(row) + "\n" for row in range(1000))
     assert response.text == expected_response
     assert not events
-    assert not sentry_sdk.get_isolation_scope()._tags["request_data"]
+    assert not mytracelight_sdk.get_isolation_scope()._tags["request_data"]
 
 
-def test_falcon_not_breaking_asgi(sentry_init):
+def test_falcon_not_breaking_asgi(mytracelight_init):
     """
     This test simply verifies that the Falcon integration does not break ASGI
     Falcon apps.
@@ -655,7 +655,7 @@ def test_falcon_not_breaking_asgi(sentry_init):
     The test does not verify ASGI Falcon support, since our Falcon integration
     currently lacks support for ASGI Falcon apps.
     """
-    sentry_init(
+    mytracelight_init(
         integrations=[FalconIntegration()],
     )
 
@@ -668,15 +668,15 @@ def test_falcon_not_breaking_asgi(sentry_init):
 
 
 def test_falcon_custom_error_handler(
-    sentry_init,
+    mytracelight_init,
     make_app,
     capture_items,
 ):
     """
     When a custom error handler handles what otherwise would have resulted in a 5xx error,
-    changing the HTTP status to a non-5xx status, no error event should be sent to Sentry.
+    changing the HTTP status to a non-5xx status, no error event should be sent to MyTraceLight.
     """
-    sentry_init(
+    mytracelight_init(
         integrations=[FalconIntegration()],
     )
 
@@ -691,11 +691,11 @@ def test_falcon_custom_error_handler(
 
 
 def test_span_origin(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     make_client,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[FalconIntegration()],
         traces_sample_rate=1.0,
     )
@@ -706,13 +706,13 @@ def test_span_origin(
 
     client.simulate_get("/message")
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
 
     assert spans[0]["attributes"]["sentry.origin"] == "auto.http.falcon"
 
 
-def test_falcon_request_media(sentry_init):
+def test_falcon_request_media(mytracelight_init):
     # test_passed stores whether the test has passed.
     test_passed = False
 
@@ -721,11 +721,11 @@ def test_falcon_request_media(sentry_init):
     # test_passed is True.
     test_failure_reason = "test endpoint did not get called"
 
-    class SentryCaptureMiddleware:
+    class MyTraceLightCaptureMiddleware:
         def process_request(self, _req, _resp):
             # This capture message forces Falcon event processors to run
             # before the request handler runs
-            sentry_sdk.capture_message("Processing request")
+            mytracelight_sdk.capture_message("Processing request")
 
     class RequestMediaResource:
         def on_post(self, req, _):
@@ -738,7 +738,7 @@ def test_falcon_request_media(sentry_init):
             test_passed = raw_data != b""
             test_failure_reason = "request body has been read"
 
-    sentry_init(
+    mytracelight_init(
         integrations=[FalconIntegration()],
     )
 
@@ -747,7 +747,7 @@ def test_falcon_request_media(sentry_init):
     except AttributeError:
         app_class = falcon.API  # Falcon <3.0
 
-    app = app_class(middleware=[SentryCaptureMiddleware()])
+    app = app_class(middleware=[MyTraceLightCaptureMiddleware()])
     app.add_route("/read_body", RequestMediaResource())
 
     client = falcon.testing.TestClient(app)

@@ -8,24 +8,24 @@ from celery import VERSION, Celery
 from celery.bin import worker
 from celery.exceptions import Ignore, Reject, Retry
 
-import sentry_sdk
-from sentry_sdk.consts import OP
-from sentry_sdk.integrations.celery import (
+import mytracelight_sdk
+from mytracelight_sdk.consts import OP
+from mytracelight_sdk.integrations.celery import (
     CeleryIntegration,
     _wrap_task_run,
 )
-from sentry_sdk.integrations.celery.beat import _get_headers
+from mytracelight_sdk.integrations.celery.beat import _get_headers
 
 
 @pytest.fixture
-def init_celery(sentry_init, request):
+def init_celery(mytracelight_init, request):
     def inner(
         propagate_traces=True,
         backend="always_eager",
         monitor_beat_tasks=False,
         **kwargs,
     ):
-        sentry_init(
+        mytracelight_init(
             integrations=[
                 CeleryIntegration(
                     propagate_traces=propagate_traces,
@@ -48,7 +48,7 @@ def init_celery(sentry_init, request):
 
             celery.conf.worker_max_tasks_per_child = 1
             celery.conf.worker_concurrency = 1
-            redis_url = f"redis://{os.environ.get('SENTRY_PYTHON_TEST_REDIS_HOST', '127.0.0.1')}:6379"
+            redis_url = f"redis://{os.environ.get('MYTRACELIGHT_PYTHON_TEST_REDIS_HOST', '127.0.0.1')}:6379"
             celery.conf.broker_url = redis_url
             celery.conf.result_backend = redis_url
             celery.conf.task_always_eager = False
@@ -125,11 +125,11 @@ def test_simple_with_performance(
 
     items = capture_items("event", "span")
 
-    with sentry_sdk.start_span(name="span") as span:
+    with mytracelight_sdk.start_span(name="span") as span:
         celery_invocation(dummy_task, 1, 2)
         _, expected_context = celery_invocation(dummy_task, 1, 0)
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     error_event = next(item.payload for item in items if item.type == "event")
 
@@ -159,7 +159,7 @@ def test_simple_without_performance(capture_events, init_celery, celery_invocati
         foo = 42  # noqa
         return x / y
 
-    scope = sentry_sdk.get_isolation_scope()
+    scope = mytracelight_sdk.get_isolation_scope()
 
     celery_invocation(dummy_task, 1, 2)
     _, expected_context = celery_invocation(dummy_task, 1, 0)
@@ -239,7 +239,7 @@ def test_task_args_kwargs_data_collection(
 
     items = capture_items("event")
     invoke()
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     (error_event,) = (item.payload for item in items)
 
     celery_job = error_event["extra"]["celery-job"]
@@ -269,14 +269,14 @@ def test_transaction_events(
 
     # XXX: For some reason the first call does not get instrumented properly.
     celery_invocation(dummy_task, 1, 1)
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     items = capture_items("event", "span")
 
-    with sentry_sdk.start_span(name="submission") as span:
+    with mytracelight_sdk.start_span(name="submission") as span:
         celery_invocation(dummy_task, 1, 0 if task_fails else 1)
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     if task_fails:
         error_event = items.pop(0).payload
@@ -317,7 +317,7 @@ def test_no_double_patching(celery):
     We used to have a bug in the Celery integration where its monkeypatching
     was repeated for every task invocation, leading to stackoverflows.
 
-    See https://github.com/getsentry/sentry-python/issues/265
+    See https://github.com/enrichoalkalas01/mytracelight-python/issues/265
     """
 
     @celery.task(name="dummy_task")
@@ -325,12 +325,12 @@ def test_no_double_patching(celery):
         return 42
 
     # Initially, the task should not be marked as patched
-    assert not hasattr(dummy_task, "_sentry_is_patched")
+    assert not hasattr(dummy_task, "_mytracelight_is_patched")
 
     # First invocation should trigger patching
     result1 = dummy_task.delay()
     assert result1.get() == 42
-    assert getattr(dummy_task, "_sentry_is_patched", False) is True
+    assert getattr(dummy_task, "_mytracelight_is_patched", False) is True
 
     patched_run = dummy_task.run
 
@@ -338,7 +338,7 @@ def test_no_double_patching(celery):
     result2 = dummy_task.delay()
     assert result2.get() == 42
     assert dummy_task.run is patched_run
-    assert getattr(dummy_task, "_sentry_is_patched", False) is True
+    assert getattr(dummy_task, "_mytracelight_is_patched", False) is True
 
 
 def test_simple_no_propagation(capture_events, init_celery):
@@ -349,7 +349,7 @@ def test_simple_no_propagation(capture_events, init_celery):
     def dummy_task():
         1 / 0
 
-    with sentry_sdk.start_span(name="segment") as segment:
+    with mytracelight_sdk.start_span(name="segment") as segment:
         dummy_task.delay()
 
     (event,) = events
@@ -424,13 +424,13 @@ def test_control_flow_exceptions_not_errors(init_celery, capture_items, exceptio
 
     # XXX: For some reason the first call does not get instrumented properly.
     dummy_task.delay()
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     items = capture_items("event", "span")
     should_raise[0] = True
 
     dummy_task.delay()
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     assert not [item for item in items if item.type == "event"]
 
@@ -442,7 +442,7 @@ def test_control_flow_exceptions_not_errors(init_celery, capture_items, exceptio
 
 
 @pytest.mark.forked
-@pytest.mark.parametrize("newrelic_order", ["sentry_first", "sentry_last"])
+@pytest.mark.parametrize("newrelic_order", ["mytracelight_first", "mytracelight_last"])
 def test_newrelic_interference(init_celery, newrelic_order, celery_invocation):
     def instrument_newrelic():
         try:
@@ -464,10 +464,10 @@ def test_newrelic_interference(init_celery, newrelic_order, celery_invocation):
             assert hasattr(celery_app_module.Celery, "send_task")
             instrument_celery_app_base(celery_app_module)
 
-    if newrelic_order == "sentry_first":
+    if newrelic_order == "mytracelight_first":
         celery = init_celery()
         instrument_newrelic()
-    elif newrelic_order == "sentry_last":
+    elif newrelic_order == "mytracelight_last":
         instrument_newrelic()
         celery = init_celery()
     else:
@@ -524,7 +524,7 @@ def test_abstract_task(init_celery, capture_events, celery, celery_invocation):
     def dummy_task(x, y):
         return x / y
 
-    with sentry_sdk.start_span(name="task"):
+    with mytracelight_sdk.start_span(name="task"):
         celery_invocation(dummy_task, 1, 0)
 
     assert not events
@@ -534,10 +534,10 @@ def test_task_headers(celery):
     """
     Test that the headers set in the Celery Beat auto-instrumentation are passed to the celery signal handlers
     """
-    sentry_crons_setup = {
-        "sentry-monitor-slug": "some-slug",
-        "sentry-monitor-config": {"some": "config"},
-        "sentry-monitor-check-in-id": "123abc",
+    mytracelight_crons_setup = {
+        "mytracelight-monitor-slug": "some-slug",
+        "mytracelight-monitor-config": {"some": "config"},
+        "mytracelight-monitor-check-in-id": "123abc",
     }
 
     @celery.task(name="dummy_task", bind=True)
@@ -546,14 +546,14 @@ def test_task_headers(celery):
 
     # This is how the Celery Beat auto-instrumentation starts a task
     # in the monkey patched version of `apply_async`
-    # in `sentry_sdk/integrations/celery.py::_wrap_apply_async()`
-    result = dummy_task.apply_async(args=(1, 0), headers=sentry_crons_setup)
+    # in `mytracelight_sdk/integrations/celery.py::_wrap_apply_async()`
+    result = dummy_task.apply_async(args=(1, 0), headers=mytracelight_crons_setup)
 
-    expected_headers = sentry_crons_setup.copy()
+    expected_headers = mytracelight_crons_setup.copy()
     # Newly added headers
     expected_headers["sentry-trace"] = mock.ANY
     expected_headers["baggage"] = mock.ANY
-    expected_headers["sentry-task-enqueued-time"] = mock.ANY
+    expected_headers["mytracelight-task-enqueued-time"] = mock.ANY
 
     assert result.get() == expected_headers
 
@@ -566,8 +566,8 @@ def test_baggage_propagation(init_celery):
         return _get_headers(self)
 
     # patch random.randrange to return a predictable sample_rand value
-    with mock.patch("sentry_sdk.tracing_utils.Random.randrange", return_value=500000):
-        with sentry_sdk.start_span(name="segment") as segment:
+    with mock.patch("mytracelight_sdk.tracing_utils.Random.randrange", return_value=500000):
+        with mytracelight_sdk.start_span(name="segment") as segment:
             result = dummy_task.apply_async(
                 args=(1, 0),
                 headers={"baggage": "custom=value"},
@@ -587,9 +587,9 @@ def test_baggage_propagation(init_celery):
             )
 
 
-def test_sentry_propagate_traces_override(init_celery):
+def test_mytracelight_propagate_traces_override(init_celery):
     """
-    Test if the `sentry-propagate-traces` header given to `apply_async`
+    Test if the `mytracelight-propagate-traces` header given to `apply_async`
     overrides the `propagate_traces` parameter in the integration constructor.
     """
     celery = init_celery(
@@ -600,10 +600,10 @@ def test_sentry_propagate_traces_override(init_celery):
 
     @celery.task(name="dummy_task", bind=True)
     def dummy_task(self, message):
-        trace_id = sentry_sdk.get_current_span().trace_id
+        trace_id = mytracelight_sdk.get_current_span().trace_id
         return trace_id
 
-    with sentry_sdk.start_span(name="parent") as span:
+    with mytracelight_sdk.start_span(name="parent") as span:
         parent_trace_id = span.trace_id
 
         # should propagate trace
@@ -615,13 +615,13 @@ def test_sentry_propagate_traces_override(init_celery):
         # should NOT propagate trace
         task_trace_id = dummy_task.apply_async(
             args=("another message",),
-            headers={"sentry-propagate-traces": False},
+            headers={"mytracelight-propagate-traces": False},
         ).get()
         assert parent_trace_id != task_trace_id
 
 
-def test_apply_async_manually_span(sentry_init):
-    sentry_init(
+def test_apply_async_manually_span(mytracelight_init):
+    mytracelight_init(
         integrations=[CeleryIntegration()],
     )
 
@@ -668,7 +668,7 @@ def test_messaging_destination_name_default_exchange(
     items = capture_items("span")
     task.apply_async()
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     process_span, _execution_span = items
     assert (
@@ -698,7 +698,7 @@ def test_messaging_destination_name_nondefault_exchange(
 
     task.apply_async()
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     process_span, _execution_span = items
     assert "messaging.destination.name" not in process_span.payload["attributes"]
@@ -716,7 +716,7 @@ def test_messaging_id(init_celery, capture_items):
 
     example_task.apply_async()
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     process_span, _execution_span = items
     assert "messaging.message.id" in process_span.payload["attributes"]
@@ -734,7 +734,7 @@ def test_retry_count_zero(init_celery, capture_items):
 
     task.apply_async()
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     process_span, _execution_span = items
     assert process_span.payload["attributes"]["messaging.message.retry.count"] == 0
@@ -755,7 +755,7 @@ def test_retry_count_nonzero(mock_request, init_celery, capture_items):
 
     task.apply_async()
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     process_span, _execution_span = items
     assert process_span.payload["attributes"]["messaging.message.retry.count"] == 3
@@ -777,14 +777,14 @@ def test_messaging_system(system, init_celery, capture_items):
 
     task.apply_async()
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     process_span, _execution_span = items
     assert process_span.payload["attributes"]["messaging.system"] == system
 
 
 @pytest.mark.parametrize("system", ("amqp", "redis"))
-def test_producer_span_data(system, monkeypatch, sentry_init, capture_items):
+def test_producer_span_data(system, monkeypatch, mytracelight_init, capture_items):
     old_publish = kombu.messaging.Producer._publish
 
     def publish(*args, **kwargs):
@@ -792,7 +792,7 @@ def test_producer_span_data(system, monkeypatch, sentry_init, capture_items):
 
     monkeypatch.setattr(kombu.messaging.Producer, "_publish", publish)
 
-    sentry_init(
+    mytracelight_init(
         integrations=[CeleryIntegration()],
         traces_sample_rate=1.0,
     )
@@ -803,10 +803,10 @@ def test_producer_span_data(system, monkeypatch, sentry_init, capture_items):
 
     items = capture_items("span")
 
-    with sentry_sdk.start_span(name="producer test"):
+    with mytracelight_sdk.start_span(name="producer test"):
         task.apply_async()
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     span_items = [item.payload for item in items]
     publish_span = next(
@@ -833,7 +833,7 @@ def test_receive_latency(init_celery, capture_items):
 
     task.apply_async()
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     process_span, _execution_span = items
     assert "messaging.message.receive.latency" in process_span.payload["attributes"]
@@ -853,14 +853,14 @@ def tests_span_origin_consumer(init_celery, capture_items):
 
     task.apply_async()
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     process_span, execution_span = items
     assert execution_span.payload["attributes"]["sentry.origin"] == "auto.queue.celery"
     assert process_span.payload["attributes"]["sentry.origin"] == "auto.queue.celery"
 
 
-def tests_span_origin_producer(monkeypatch, sentry_init, capture_items):
+def tests_span_origin_producer(monkeypatch, mytracelight_init, capture_items):
     old_publish = kombu.messaging.Producer._publish
 
     def publish(*args, **kwargs):
@@ -868,7 +868,7 @@ def tests_span_origin_producer(monkeypatch, sentry_init, capture_items):
 
     monkeypatch.setattr(kombu.messaging.Producer, "_publish", publish)
 
-    sentry_init(
+    mytracelight_init(
         integrations=[CeleryIntegration()],
         traces_sample_rate=1.0,
     )
@@ -879,10 +879,10 @@ def tests_span_origin_producer(monkeypatch, sentry_init, capture_items):
 
     items = capture_items("span")
 
-    with sentry_sdk.start_span(name="custom parent"):
+    with mytracelight_sdk.start_span(name="custom parent"):
         task.apply_async()
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     parent = items.pop(-1).payload
     assert parent["name"] == "custom parent"
@@ -898,21 +898,21 @@ def tests_span_origin_producer(monkeypatch, sentry_init, capture_items):
 @mock.patch("celery.Celery.send_task")
 def test_send_task_wrapped(
     patched_send_task,
-    sentry_init,
+    mytracelight_init,
     capture_items,
     reset_integrations,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[CeleryIntegration()],
         traces_sample_rate=1.0,
     )
     celery = Celery(__name__, broker="redis://example.com")
 
     items = capture_items("span")
-    with sentry_sdk.start_span(name="custom parent") as outer_span:
+    with mytracelight_sdk.start_span(name="custom parent") as outer_span:
         celery.send_task("very_creative_task_name", args=(1, 2), kwargs={"foo": "bar"})
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     (call,) = patched_send_task.call_args_list  # We should have exactly one call
     (args, kwargs) = call
@@ -921,7 +921,7 @@ def test_send_task_wrapped(
     assert kwargs["args"] == (1, 2)
     assert kwargs["kwargs"] == {"foo": "bar"}
     assert set(kwargs["headers"].keys()) == {
-        "sentry-task-enqueued-time",
+        "mytracelight-task-enqueued-time",
         "sentry-trace",
         "baggage",
         "headers",
@@ -929,7 +929,7 @@ def test_send_task_wrapped(
     assert set(kwargs["headers"]["headers"].keys()) == {
         "sentry-trace",
         "baggage",
-        "sentry-task-enqueued-time",
+        "mytracelight-task-enqueued-time",
     }
     assert (
         kwargs["headers"]["sentry-trace"]
@@ -949,7 +949,7 @@ def test_send_task_wrapped(
 
 def test_user_custom_headers_accessible_in_task(init_celery):
     """
-    Regression test for https://github.com/getsentry/sentry-python/issues/5566
+    Regression test for https://github.com/enrichoalkalas01/mytracelight-python/issues/5566
 
     User-provided custom headers passed to apply_async() must be accessible
     via task.request.headers on the worker side.
@@ -968,7 +968,7 @@ def test_user_custom_headers_accessible_in_task(init_celery):
         "tenant_id": "tenant-42",
     }
 
-    with sentry_sdk.start_span(name="test"):
+    with mytracelight_sdk.start_span(name="test"):
         result = custom_headers_task.apply_async(headers=custom_headers)
 
     received_headers = result.get()

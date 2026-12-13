@@ -2,13 +2,13 @@ from types import SimpleNamespace
 
 import pytest
 
-from sentry_sdk import capture_exception, serializer
-from sentry_sdk.integrations.pure_eval import PureEvalIntegration
+from mytracelight_sdk import capture_exception, serializer
+from mytracelight_sdk.integrations.pure_eval import PureEvalIntegration
 
 
 @pytest.mark.parametrize("integrations", [[], [PureEvalIntegration()]])
-def test_stack_frame_variables_enabled(sentry_init, capture_events, integrations):
-    sentry_init(
+def test_stack_frame_variables_enabled(mytracelight_init, capture_events, integrations):
+    mytracelight_init(
         data_collection={"stack_frame_variables": True}, integrations=integrations
     )
     events = capture_events()

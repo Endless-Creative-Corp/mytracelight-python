@@ -4,7 +4,7 @@
 *.db
 *.pid
 .coverage
-.coverage-sentry*
+.coverage-mytracelight*
 coverage.xml
 .junitxml*
 .DS_Store
@@ -14,7 +14,7 @@ pip-log.txt
 /build
 /dist
 /dist-serverless
-sentry-python-serverless*.zip
+mytracelight-python-serverless*.zip
 .cache
 .idea
 .eggs

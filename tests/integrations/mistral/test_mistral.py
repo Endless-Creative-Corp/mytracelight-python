@@ -14,9 +14,9 @@ from mistralai.client.models import (
     UserMessage,
 )
 
-import sentry_sdk
-from sentry_sdk.consts import OP, SPANDATA
-from sentry_sdk.integrations.mistral import MistralIntegration
+import mytracelight_sdk
+from mytracelight_sdk.consts import OP, SPANDATA
+from mytracelight_sdk.integrations.mistral import MistralIntegration
 
 
 @pytest.fixture
@@ -52,12 +52,12 @@ def mistral_response():
 
 
 def test_nonstreaming_chat(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     get_model_response,
     mistral_response,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[MistralIntegration()],
         traces_sample_rate=1.0,
         data_collection={
@@ -92,7 +92,7 @@ def test_nonstreaming_chat(
             top_p=0.9,
             reasoning_effort="high",
         )
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     (span,) = (
         span for span in spans if span["attributes"].get("sentry.op") == OP.GEN_AI_CHAT
@@ -119,12 +119,12 @@ def test_nonstreaming_chat(
 
 @pytest.mark.asyncio
 async def test_nonstreaming_chat_async(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     get_model_response,
     mistral_response,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[MistralIntegration()],
         traces_sample_rate=1.0,
         data_collection={
@@ -160,7 +160,7 @@ async def test_nonstreaming_chat_async(
             reasoning_effort="high",
         )
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     (span,) = (
         span for span in spans if span["attributes"].get("sentry.op") == OP.GEN_AI_CHAT
@@ -378,7 +378,7 @@ async def test_nonstreaming_chat_async(
     ),
 )
 def test_input_attributes_nonstreaming_chat(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     get_model_response,
     mistral_response,
@@ -386,7 +386,7 @@ def test_input_attributes_nonstreaming_chat(
     expected_system_instructions,
     expected_input_messages,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[MistralIntegration()],
         traces_sample_rate=1.0,
         data_collection={
@@ -416,7 +416,7 @@ def test_input_attributes_nonstreaming_chat(
             messages=messages,
         )
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     (span,) = (
         span for span in spans if span["attributes"].get("sentry.op") == OP.GEN_AI_CHAT
@@ -627,7 +627,7 @@ def test_input_attributes_nonstreaming_chat(
 )
 @pytest.mark.asyncio
 async def test_input_attributes_nonstreaming_chat_async(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     get_model_response,
     mistral_response,
@@ -635,7 +635,7 @@ async def test_input_attributes_nonstreaming_chat_async(
     expected_system_instructions,
     expected_input_messages,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[MistralIntegration()],
         traces_sample_rate=1.0,
         data_collection={
@@ -665,7 +665,7 @@ async def test_input_attributes_nonstreaming_chat_async(
             messages=messages,
         )
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     (span,) = (
         span for span in spans if span["attributes"].get("sentry.op") == OP.GEN_AI_CHAT
@@ -683,12 +683,12 @@ async def test_input_attributes_nonstreaming_chat_async(
 
 
 def test_output_attributes_nonstreaming_chat(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     get_model_response,
     mistral_response,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[MistralIntegration()],
         traces_sample_rate=1.0,
         data_collection={
@@ -718,7 +718,7 @@ def test_output_attributes_nonstreaming_chat(
             messages=[{"role": "user", "content": "What is the best French cheese?"}],
         )
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     (span,) = (
         span for span in spans if span["attributes"].get("sentry.op") == OP.GEN_AI_CHAT
@@ -744,12 +744,12 @@ def test_output_attributes_nonstreaming_chat(
 
 @pytest.mark.asyncio
 async def test_output_attributes_nonstreaming_chat_async(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     get_model_response,
     mistral_response,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[MistralIntegration()],
         traces_sample_rate=1.0,
         data_collection={
@@ -779,7 +779,7 @@ async def test_output_attributes_nonstreaming_chat_async(
             messages=[{"role": "user", "content": "What is the best French cheese?"}],
         )
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     (span,) = (
         span for span in spans if span["attributes"].get("sentry.op") == OP.GEN_AI_CHAT

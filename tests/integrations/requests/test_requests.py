@@ -3,16 +3,16 @@ from unittest import mock
 import pytest
 import requests
 
-from sentry_sdk import capture_message
-from sentry_sdk.consts import SPANDATA
-from sentry_sdk.integrations.stdlib import StdlibIntegration
+from mytracelight_sdk import capture_message
+from mytracelight_sdk.consts import SPANDATA
+from mytracelight_sdk.integrations.stdlib import StdlibIntegration
 from tests.conftest import ApproxDict, create_mock_http_server
 
 PORT = create_mock_http_server()
 
 
-def test_crumb_capture(sentry_init, capture_events):
-    sentry_init(
+def test_crumb_capture(mytracelight_init, capture_events):
+    mytracelight_init(
         integrations=[StdlibIntegration()],
     )
     events = capture_events()
@@ -45,8 +45,8 @@ def test_crumb_capture(sentry_init, capture_events):
         (500, "error"),
     ],
 )
-def test_crumb_capture_client_error(sentry_init, capture_events, status_code, level):
-    sentry_init(
+def test_crumb_capture_client_error(mytracelight_init, capture_events, status_code, level):
+    mytracelight_init(
         integrations=[StdlibIntegration()],
     )
 
@@ -79,8 +79,8 @@ def test_crumb_capture_client_error(sentry_init, capture_events, status_code, le
 
 
 @pytest.mark.tests_internal_exceptions
-def test_omit_url_data_if_parsing_fails(sentry_init, capture_events):
-    sentry_init(
+def test_omit_url_data_if_parsing_fails(mytracelight_init, capture_events):
+    mytracelight_init(
         integrations=[StdlibIntegration()],
     )
 
@@ -89,7 +89,7 @@ def test_omit_url_data_if_parsing_fails(sentry_init, capture_events):
     url = f"http://localhost:{PORT}/ok"
 
     with mock.patch(
-        "sentry_sdk.integrations.stdlib.parse_url",
+        "mytracelight_sdk.integrations.stdlib.parse_url",
         side_effect=ValueError,
     ):
         response = requests.get(url)

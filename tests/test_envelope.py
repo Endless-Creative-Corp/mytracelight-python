@@ -1,7 +1,7 @@
-import sentry_sdk.client
-from sentry_sdk import capture_event
-from sentry_sdk.envelope import Envelope, Item, PayloadRef
-from sentry_sdk.session import Session
+import mytracelight_sdk.client
+from mytracelight_sdk import capture_event
+from mytracelight_sdk.envelope import Envelope, Item, PayloadRef
+from mytracelight_sdk.session import Session
 
 
 def generate_event_item():
@@ -44,15 +44,15 @@ def test_add_and_get_session():
     assert item.payload.json == expected.to_json()
 
 
-def test_envelope_headers(sentry_init, capture_envelopes, monkeypatch):
+def test_envelope_headers(mytracelight_init, capture_envelopes, monkeypatch):
     monkeypatch.setattr(
-        sentry_sdk.client,
+        mytracelight_sdk.client,
         "format_timestamp",
         lambda x: "2012-11-21T12:31:12.415908Z",
     )
 
-    sentry_init(
-        dsn="https://dogsarebadatkeepingsecrets@squirrelchasers.ingest.sentry.io/12312012",
+    mytracelight_init(
+        dsn="https://dogsarebadatkeepingsecrets@squirrelchasers.ingest.mytracelight.my.id/12312012",
     )
     envelopes = capture_envelopes()
 
@@ -150,7 +150,7 @@ def test_envelope_with_two_attachments():
     Test that items are correctly parsed in an envelope with to size specified items
     """
     two_attachments = (
-        b'{"event_id":"9ec79c33ec9942ab8353589fcb2e04dc","dsn":"https://e12d836b15bb49d7bbf99e64295d995b:@sentry.io/42"}\n'
+        b'{"event_id":"9ec79c33ec9942ab8353589fcb2e04dc","dsn":"https://e12d836b15bb49d7bbf99e64295d995b:@mytracelight.my.id/42"}\n'
         + b'{"type":"attachment","length":10,"content_type":"text/plain","filename":"hello.txt"}\n'
         + b"\xef\xbb\xbfHello\r\n\n"
         + b'{"type":"event","length":41,"content_type":"application/json","filename":"application.log"}\n'

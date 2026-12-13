@@ -5,7 +5,7 @@ from unittest.mock import Mock, patch
 
 import pytest
 
-from sentry_sdk.consts import SPANDATA
+from mytracelight_sdk.consts import SPANDATA
 
 try:
     # Langchain >= 0.2
@@ -28,15 +28,15 @@ except ImportError:
     ChatGoogleGenerativeAI = None
     google = None  # type: ignore[assignment]
 
-import sentry_sdk
-from sentry_sdk.integrations.langchain import (
+import mytracelight_sdk
+from mytracelight_sdk.integrations.langchain import (
     LangchainIntegration,
-    SentryLangchainCallback,
+    MyTraceLightLangchainCallback,
     _transform_langchain_content_block,
     _transform_langchain_message_content,
 )
-from sentry_sdk.integrations.stdlib import StdlibIntegration
-from sentry_sdk.utils import package_version
+from mytracelight_sdk.integrations.stdlib import StdlibIntegration
+from mytracelight_sdk.utils import package_version
 
 try:
     # langchain v1+
@@ -284,11 +284,11 @@ def get_word_length(word: str) -> int:
 
 
 def test_langchain_text_completion(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     get_model_response,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[LangchainIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -338,7 +338,7 @@ def test_langchain_text_completion(
         input_text = "What is the capital of France?"
         model.invoke(input_text, config={"run_name": "my-snazzy-pipeline"})
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     llm_spans = [
         span
@@ -362,12 +362,12 @@ def test_langchain_text_completion(
 
 
 def test_langchain_chat_with_run_name(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     get_model_response,
     nonstreaming_chat_completions_model_response,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[LangchainIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -417,7 +417,7 @@ def test_langchain_chat_with_run_name(
             config={"run_name": "my-snazzy-pipeline"},
         )
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     chat_spans = list(x for x in spans if x["attributes"]["sentry.op"] == "gen_ai.chat")
     assert len(chat_spans) == 1
@@ -431,12 +431,12 @@ def test_langchain_chat_with_run_name(
     reason="Requires langchain-google-genai.",
 )
 def test_langchain_multi_choice_response(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     get_model_response,
     nonstreaming_multi_candidate_google_genai_model_response,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[LangchainIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -469,7 +469,7 @@ def test_langchain_multi_choice_response(
             "How many letters in the word eudca",
         )
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     chat_spans = list(x for x in spans if x["attributes"]["sentry.op"] == "gen_ai.chat")
     assert len(chat_spans) == 1
@@ -484,10 +484,10 @@ def test_langchain_multi_choice_response(
 
 
 def test_langchain_tool_call_with_run_name(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[LangchainIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -505,7 +505,7 @@ def test_langchain_tool_call_with_run_name(
         config={"run_name": "my-snazzy-pipeline"},
     )
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     tool_spans = list(
         x for x in spans if x["attributes"]["sentry.op"] == "gen_ai.execute_tool"
@@ -551,14 +551,14 @@ def test_langchain_tool_call_with_run_name(
     ],
 )
 def test_langchain_create_agent(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     system_instructions_content,
     expected_system_instructions,
     get_model_response,
     nonstreaming_responses_model_response,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[LangchainIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -622,7 +622,7 @@ def test_langchain_create_agent(
             },
         )
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     chat_spans = list(
         x for x in spans if x["attributes"].get("sentry.op") == "gen_ai.chat"
@@ -680,12 +680,12 @@ def test_langchain_create_agent(
     reason="LangChain 1.0+ required (ONE AGENT refactor)",
 )
 def test_langchain_create_agent_no_sensitive_data(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     get_model_response,
     nonstreaming_responses_model_response,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[LangchainIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -748,7 +748,7 @@ def test_langchain_create_agent_no_sensitive_data(
             },
         )
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     chat_spans = list(
         x for x in spans if x["attributes"].get("sentry.op") == "gen_ai.chat"
@@ -790,12 +790,12 @@ def test_langchain_create_agent_no_sensitive_data(
     reason="LangChain 1.0+ required (ONE AGENT refactor)",
 )
 def test_tool_execution_span(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     get_model_response,
     nonstreaming_responses_tool_call_model_responses,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[LangchainIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -883,7 +883,7 @@ def test_tool_execution_span(
             },
         )
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     chat_spans = list(
         x for x in spans if x["attributes"].get("sentry.op") == "gen_ai.chat"
@@ -961,12 +961,12 @@ def test_tool_execution_span(
     reason="LangChain 1.0+ required (ONE AGENT refactor)",
 )
 def test_tool_execution_span_no_sensitive_data(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     get_model_response,
     nonstreaming_responses_tool_call_model_responses,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[LangchainIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -1054,7 +1054,7 @@ def test_tool_execution_span_no_sensitive_data(
             },
         )
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     chat_spans = list(
         x for x in spans if x["attributes"].get("sentry.op") == "gen_ai.chat"
@@ -1174,7 +1174,7 @@ def test_tool_execution_span_no_sensitive_data(
     ],
 )
 def test_langchain_openai_tools_agent(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     system_instructions_content,
     expected_system_instructions,
@@ -1182,7 +1182,7 @@ def test_langchain_openai_tools_agent(
     server_side_event_chunks,
     streaming_chat_completions_model_responses,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[LangchainIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -1247,7 +1247,7 @@ def test_langchain_openai_tools_agent(
             )
         )
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     invoke_agent_span = next(
         x for x in spans if x["attributes"].get("sentry.op") == "gen_ai.invoke_agent"
@@ -1339,13 +1339,13 @@ def test_langchain_openai_tools_agent(
 
 
 def test_langchain_openai_tools_agent_no_sensitive_data(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     get_model_response,
     server_side_event_chunks,
     streaming_chat_completions_model_responses,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[LangchainIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -1406,7 +1406,7 @@ def test_langchain_openai_tools_agent_no_sensitive_data(
             )
         )
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     invoke_agent_span = next(
         x for x in spans if x["attributes"].get("sentry.op") == "gen_ai.invoke_agent"
@@ -1487,13 +1487,13 @@ def test_langchain_openai_tools_agent_no_sensitive_data(
 
 
 def test_langchain_openai_tools_agent_with_config(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     get_model_response,
     server_side_event_chunks,
     streaming_chat_completions_model_responses,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[LangchainIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -1555,7 +1555,7 @@ def test_langchain_openai_tools_agent_with_config(
             )
         )
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     invoke_agent_span = next(
         x for x in spans if x["attributes"].get("sentry.op") == "gen_ai.invoke_agent"
@@ -1564,13 +1564,13 @@ def test_langchain_openai_tools_agent_with_config(
 
 
 def test_langchain_openai_tools_agent_stream_no_sensitive_data(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     get_model_response,
     server_side_event_chunks,
     streaming_chat_completions_model_responses,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[LangchainIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -1631,7 +1631,7 @@ def test_langchain_openai_tools_agent_stream_no_sensitive_data(
             )
         )
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     invoke_agent_span = next(
         x for x in spans if x["attributes"].get("sentry.op") == "gen_ai.invoke_agent"
@@ -1652,7 +1652,7 @@ def test_langchain_openai_tools_agent_stream_no_sensitive_data(
 
     assert invoke_agent_span["attributes"]["gen_ai.function_id"] == "my-snazzy-pipeline"
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     # We can't guarantee anything about the "shape" of the langchain execution graph
     assert (
@@ -1758,7 +1758,7 @@ def test_langchain_openai_tools_agent_stream_no_sensitive_data(
     ids=["string", "list", "blocks"],
 )
 def test_langchain_openai_tools_agent_stream(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     system_instructions_content,
     expected_system_instructions,
@@ -1766,7 +1766,7 @@ def test_langchain_openai_tools_agent_stream(
     server_side_event_chunks,
     streaming_chat_completions_model_responses,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[LangchainIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -1832,7 +1832,7 @@ def test_langchain_openai_tools_agent_stream(
             )
         )
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     invoke_agent_span = next(
         x for x in spans if x["attributes"].get("sentry.op") == "gen_ai.invoke_agent"
@@ -1926,13 +1926,13 @@ def test_langchain_openai_tools_agent_stream(
 
 
 def test_langchain_openai_tools_agent_stream_with_config(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     get_model_response,
     server_side_event_chunks,
     streaming_chat_completions_model_responses,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[LangchainIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -1994,7 +1994,7 @@ def test_langchain_openai_tools_agent_stream_with_config(
             )
         )
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     invoke_agent_span = next(
         x for x in spans if x["attributes"]["sentry.op"] == "gen_ai.invoke_agent"
@@ -2003,7 +2003,7 @@ def test_langchain_openai_tools_agent_stream_with_config(
 
 
 def test_langchain_error(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
     class MockOpenAI(ChatOpenAI):
@@ -2023,7 +2023,7 @@ def test_langchain_error(
         def _llm_type(self) -> str:
             return "acme-llm"
 
-    sentry_init(
+    mytracelight_init(
         integrations=[LangchainIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -2065,7 +2065,7 @@ def test_langchain_error(
 
 
 def test_span_status_error(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
     class MockOpenAI(ChatOpenAI):
@@ -2085,7 +2085,7 @@ def test_span_status_error(
         def _llm_type(self) -> str:
             return "acme-llm"
 
-    sentry_init(
+    mytracelight_init(
         integrations=[LangchainIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -2118,7 +2118,7 @@ def test_span_status_error(
     assert error["level"] == "error"
     assert error["exception"]["values"][0]["mechanism"]["type"] == "langchain"
     assert not error["exception"]["values"][0]["mechanism"]["handled"]
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items if item.type == "span"]
     assert spans[0]["status"] == "error"
 
@@ -2134,12 +2134,12 @@ def failing_tool(word: str) -> int:
     reason="LangChain 1.0+ required (ONE AGENT refactor)",
 )
 def test_langchain_tool_error(
-    sentry_init,
+    mytracelight_init,
     capture_events,
     get_model_response,
     nonstreaming_responses_tool_call_model_responses,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[LangchainIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -2198,9 +2198,9 @@ def test_langchain_tool_error(
     assert not error_events[0]["exception"]["values"][0]["mechanism"]["handled"]
 
 
-def test_manual_callback_no_duplication(sentry_init):
+def test_manual_callback_no_duplication(mytracelight_init):
     """
-    Test that when a user manually provides a SentryLangchainCallback,
+    Test that when a user manually provides a MyTraceLightLangchainCallback,
     the integration doesn't create a duplicate callback.
     """
 
@@ -2217,14 +2217,14 @@ def test_manual_callback_no_duplication(sentry_init):
             run_manager=None,
             **kwargs,
         ):
-            # Track all SentryLangchainCallback instances
+            # Track all MyTraceLightLangchainCallback instances
             if run_manager:
                 for handler in run_manager.handlers:
-                    if isinstance(handler, SentryLangchainCallback):
+                    if isinstance(handler, MyTraceLightLangchainCallback):
                         tracked_callback_instances.add(id(handler))
 
                 for handler in run_manager.inheritable_handlers:
-                    if isinstance(handler, SentryLangchainCallback):
+                    if isinstance(handler, MyTraceLightLangchainCallback):
                         tracked_callback_instances.add(id(handler))
 
             return ChatResult(
@@ -2242,13 +2242,13 @@ def test_manual_callback_no_duplication(sentry_init):
         def _identifying_params(self):
             return {}
 
-    sentry_init(
+    mytracelight_init(
         integrations=[LangchainIntegration()],
         disabled_integrations=[StdlibIntegration],
     )
 
-    # Create a manual SentryLangchainCallback
-    manual_callback = SentryLangchainCallback()
+    # Create a manual MyTraceLightLangchainCallback
+    manual_callback = MyTraceLightLangchainCallback()
 
     # Create RunnableConfig with the manual callback
     config = RunnableConfig(callbacks=[manual_callback])
@@ -2257,9 +2257,9 @@ def test_manual_callback_no_duplication(sentry_init):
     llm = CallbackTrackingModel()
     llm.invoke("Hello", config)
 
-    # Verify that only ONE SentryLangchainCallback instance was used
+    # Verify that only ONE MyTraceLightLangchainCallback instance was used
     assert len(tracked_callback_instances) == 1, (
-        f"Expected exactly 1 SentryLangchainCallback instance, "
+        f"Expected exactly 1 MyTraceLightLangchainCallback instance, "
         f"but found {len(tracked_callback_instances)}. "
         f"This indicates callback duplication occurred."
     )
@@ -2269,10 +2269,10 @@ def test_manual_callback_no_duplication(sentry_init):
 
 
 def test_span_map_is_instance_variable():
-    """Test that each SentryLangchainCallback instance has its own span_map."""
+    """Test that each MyTraceLightLangchainCallback instance has its own span_map."""
     # Create two separate callback instances
-    callback1 = SentryLangchainCallback()
-    callback2 = SentryLangchainCallback()
+    callback1 = MyTraceLightLangchainCallback()
+    callback2 = MyTraceLightLangchainCallback()
 
     # Verify they have different span_map instances
     assert callback1.span_map is not callback2.span_map, (
@@ -2280,15 +2280,15 @@ def test_span_map_is_instance_variable():
     )
 
 
-def test_langchain_callback_manager(sentry_init):
-    sentry_init(
+def test_langchain_callback_manager(mytracelight_init):
+    mytracelight_init(
         integrations=[LangchainIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
     )
     local_manager = BaseCallbackManager(handlers=[])
 
-    with mock.patch("sentry_sdk.integrations.langchain.manager") as mock_manager_module:
+    with mock.patch("mytracelight_sdk.integrations.langchain.manager") as mock_manager_module:
         mock_configure = mock_manager_module._configure
 
         # Explicitly re-run setup_once, so that mock_manager_module._configure gets patched
@@ -2310,19 +2310,19 @@ def test_langchain_callback_manager(sentry_init):
         assert local_manager.handlers == []
 
         [handler] = passed_manager.handlers
-        assert isinstance(handler, SentryLangchainCallback)
+        assert isinstance(handler, MyTraceLightLangchainCallback)
 
 
-def test_langchain_callback_manager_with_sentry_callback(sentry_init):
-    sentry_init(
+def test_langchain_callback_manager_with_mytracelight_callback(mytracelight_init):
+    mytracelight_init(
         integrations=[LangchainIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
     )
-    sentry_callback = SentryLangchainCallback()
-    local_manager = BaseCallbackManager(handlers=[sentry_callback])
+    mytracelight_callback = MyTraceLightLangchainCallback()
+    local_manager = BaseCallbackManager(handlers=[mytracelight_callback])
 
-    with mock.patch("sentry_sdk.integrations.langchain.manager") as mock_manager_module:
+    with mock.patch("mytracelight_sdk.integrations.langchain.manager") as mock_manager_module:
         mock_configure = mock_manager_module._configure
 
         # Explicitly re-run setup_once, so that mock_manager_module._configure gets patched
@@ -2343,18 +2343,18 @@ def test_langchain_callback_manager_with_sentry_callback(sentry_init):
         assert passed_manager is local_manager
 
         [handler] = passed_manager.handlers
-        assert handler is sentry_callback
+        assert handler is mytracelight_callback
 
 
-def test_langchain_callback_list(sentry_init):
-    sentry_init(
+def test_langchain_callback_list(mytracelight_init):
+    mytracelight_init(
         integrations=[LangchainIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
     )
     local_callbacks = []
 
-    with mock.patch("sentry_sdk.integrations.langchain.manager") as mock_manager_module:
+    with mock.patch("mytracelight_sdk.integrations.langchain.manager") as mock_manager_module:
         mock_configure = mock_manager_module._configure
 
         # Explicitly re-run setup_once, so that mock_manager_module._configure gets patched
@@ -2376,19 +2376,19 @@ def test_langchain_callback_list(sentry_init):
         assert local_callbacks == []
 
         [handler] = passed_callbacks
-        assert isinstance(handler, SentryLangchainCallback)
+        assert isinstance(handler, MyTraceLightLangchainCallback)
 
 
-def test_langchain_callback_list_existing_callback(sentry_init):
-    sentry_init(
+def test_langchain_callback_list_existing_callback(mytracelight_init):
+    mytracelight_init(
         integrations=[LangchainIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
     )
-    sentry_callback = SentryLangchainCallback()
-    local_callbacks = [sentry_callback]
+    mytracelight_callback = MyTraceLightLangchainCallback()
+    local_callbacks = [mytracelight_callback]
 
-    with mock.patch("sentry_sdk.integrations.langchain.manager") as mock_manager_module:
+    with mock.patch("mytracelight_sdk.integrations.langchain.manager") as mock_manager_module:
         mock_configure = mock_manager_module._configure
 
         # Explicitly re-run setup_once, so that mock_manager_module._configure gets patched
@@ -2409,11 +2409,11 @@ def test_langchain_callback_list_existing_callback(sentry_init):
         assert passed_callbacks is local_callbacks
 
         [handler] = passed_callbacks
-        assert handler is sentry_callback
+        assert handler is mytracelight_callback
 
 
 def test_langchain_message_role_mapping(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
     """Test that message roles are properly normalized in langchain integration."""
@@ -2444,7 +2444,7 @@ def test_langchain_message_role_mapping(
         def _llm_type(self) -> str:
             return "openai-chat"
 
-    sentry_init(
+    mytracelight_init(
         integrations=[LangchainIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -2480,7 +2480,7 @@ def test_langchain_message_role_mapping(
 
     list(agent_executor.stream({"input": test_input}))
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     # Find spans with gen_ai operation that should have message data
     gen_ai_spans = [
@@ -2533,7 +2533,7 @@ def test_langchain_message_role_mapping(
 
 def test_langchain_message_role_normalization_units():
     """Test the message role normalization functions directly."""
-    from sentry_sdk.ai.utils import normalize_message_role, normalize_message_roles
+    from mytracelight_sdk.ai.utils import normalize_message_role, normalize_message_roles
 
     # Test individual role normalization
     assert normalize_message_role("ai") == "assistant"
@@ -2828,18 +2828,18 @@ class TestTransformLangchainContentBlock:
     ],
 )
 def test_langchain_ai_system_detection(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     ai_type,
     expected_system,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[LangchainIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
     )
 
-    callback = SentryLangchainCallback()
+    callback = MyTraceLightLangchainCallback()
 
     run_id = "test-ai-system-uuid"
     serialized = {"_type": ai_type} if ai_type is not None else {}
@@ -2857,7 +2857,7 @@ def test_langchain_ai_system_detection(
     response = Mock(generations=[[generation]])
     callback.on_llm_end(response=response, run_id=run_id)
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     llm_spans = [
         span
@@ -3018,7 +3018,7 @@ class TestTransformLangchainMessageContent:
     ],
 )
 def test_langchain_chat_data_collection(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     get_model_response,
     nonstreaming_chat_completions_model_response,
@@ -3026,15 +3026,15 @@ def test_langchain_chat_data_collection(
     expected_present,
     expected_absent,
 ):
-    sentry_init_kwargs = dict(
+    mytracelight_init_kwargs = dict(
         integrations=[LangchainIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
     )
     if data_collection is not None:
-        sentry_init_kwargs["data_collection"] = data_collection
+        mytracelight_init_kwargs["data_collection"] = data_collection
 
-    sentry_init(**sentry_init_kwargs)
+    mytracelight_init(**mytracelight_init_kwargs)
 
     request_headers = {}
     # Changed in https://github.com/langchain-ai/langchain/pull/32655
@@ -3077,7 +3077,7 @@ def test_langchain_chat_data_collection(
             ]
         )
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in captured]
     (span,) = [s for s in spans if s["attributes"].get("sentry.op") == "gen_ai.chat"]
     span_data = span["attributes"]
@@ -3125,22 +3125,22 @@ def test_langchain_chat_data_collection(
     ],
 )
 def test_langchain_text_completion_data_collection(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     get_model_response,
     data_collection,
     expected_present,
     expected_absent,
 ):
-    sentry_init_kwargs = dict(
+    mytracelight_init_kwargs = dict(
         integrations=[LangchainIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
     )
     if data_collection is not None:
-        sentry_init_kwargs["data_collection"] = data_collection
+        mytracelight_init_kwargs["data_collection"] = data_collection
 
-    sentry_init(**sentry_init_kwargs)
+    mytracelight_init(**mytracelight_init_kwargs)
 
     model_response = get_model_response(
         Completion(
@@ -3180,7 +3180,7 @@ def test_langchain_text_completion_data_collection(
     ):
         model.invoke("What is the capital of France?")
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in captured]
     (span,) = [
         s for s in spans if s["attributes"].get("sentry.op") == "gen_ai.text_completion"
@@ -3228,7 +3228,7 @@ def test_langchain_text_completion_data_collection(
     ],
 )
 def test_langchain_data_collection_tools(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     get_model_response,
     server_side_event_chunks,
@@ -3237,15 +3237,15 @@ def test_langchain_data_collection_tools(
     expected_present,
     expected_absent,
 ):
-    sentry_init_kwargs = dict(
+    mytracelight_init_kwargs = dict(
         integrations=[LangchainIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
     )
     if data_collection is not None:
-        sentry_init_kwargs["data_collection"] = data_collection
+        mytracelight_init_kwargs["data_collection"] = data_collection
 
-    sentry_init(**sentry_init_kwargs)
+    mytracelight_init(**mytracelight_init_kwargs)
 
     prompt = ChatPromptTemplate.from_messages(
         [
@@ -3284,7 +3284,7 @@ def test_langchain_data_collection_tools(
     ):
         agent_executor.invoke({"input": "How many letters in the word eudca"})
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in captured]
     chat_spans = [
         s["attributes"]
@@ -3327,22 +3327,22 @@ def test_langchain_data_collection_tools(
     ],
 )
 def test_langchain_data_collection_request_tool_call_params(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     data_collection,
     tool_calls_collected,
 ):
-    sentry_init_kwargs = dict(
+    mytracelight_init_kwargs = dict(
         integrations=[LangchainIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
     )
     if data_collection is not None:
-        sentry_init_kwargs["data_collection"] = data_collection
+        mytracelight_init_kwargs["data_collection"] = data_collection
 
-    sentry_init(**sentry_init_kwargs)
+    mytracelight_init(**mytracelight_init_kwargs)
 
-    callback = SentryLangchainCallback()
+    callback = MyTraceLightLangchainCallback()
 
     captured = capture_items("span")
 
@@ -3360,7 +3360,7 @@ def test_langchain_data_collection_request_tool_call_params(
         run_id="test-request-tool-calls-uuid",
     )
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in captured]
     (span_data,) = [
         s["attributes"]
@@ -3394,7 +3394,7 @@ def test_langchain_data_collection_request_tool_call_params(
     ],
 )
 def test_langchain_tool_execution_data_collection(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     get_model_response,
     server_side_event_chunks,
@@ -3403,15 +3403,15 @@ def test_langchain_tool_execution_data_collection(
     expected_present,
     expected_absent,
 ):
-    sentry_init_kwargs = dict(
+    mytracelight_init_kwargs = dict(
         integrations=[LangchainIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
     )
     if data_collection is not None:
-        sentry_init_kwargs["data_collection"] = data_collection
+        mytracelight_init_kwargs["data_collection"] = data_collection
 
-    sentry_init(**sentry_init_kwargs)
+    mytracelight_init(**mytracelight_init_kwargs)
 
     prompt = ChatPromptTemplate.from_messages(
         [
@@ -3450,7 +3450,7 @@ def test_langchain_tool_execution_data_collection(
     ):
         agent_executor.invoke({"input": "How many letters in the word eudca"})
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in captured]
     span_data = next(
         s["attributes"]
@@ -3491,7 +3491,7 @@ def test_langchain_tool_execution_data_collection(
     ],
 )
 def test_langchain_agent_executor_data_collection(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     get_model_response,
     server_side_event_chunks,
@@ -3501,15 +3501,15 @@ def test_langchain_agent_executor_data_collection(
     expected_absent,
     agent_method,
 ):
-    sentry_init_kwargs = dict(
+    mytracelight_init_kwargs = dict(
         integrations=[LangchainIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
     )
     if data_collection is not None:
-        sentry_init_kwargs["data_collection"] = data_collection
+        mytracelight_init_kwargs["data_collection"] = data_collection
 
-    sentry_init(**sentry_init_kwargs)
+    mytracelight_init(**mytracelight_init_kwargs)
 
     prompt = ChatPromptTemplate.from_messages(
         [
@@ -3551,7 +3551,7 @@ def test_langchain_agent_executor_data_collection(
         else:
             list(agent_executor.stream({"input": "How many letters in the word eudca"}))
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in captured]
     span_data = next(
         s["attributes"]

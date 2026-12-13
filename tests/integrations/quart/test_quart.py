@@ -5,16 +5,16 @@ import threading
 
 import pytest
 
-import sentry_sdk
-import sentry_sdk.integrations.quart as quart_sentry
-from sentry_sdk import (
+import mytracelight_sdk
+import mytracelight_sdk.integrations.quart as quart_mytracelight
+from mytracelight_sdk import (
     capture_exception,
     capture_message,
     set_tag,
 )
-from sentry_sdk.consts import SPANDATA
-from sentry_sdk.integrations.logging import LoggingIntegration
-from sentry_sdk.utils import parse_version
+from mytracelight_sdk.consts import SPANDATA
+from mytracelight_sdk.integrations.logging import LoggingIntegration
+from mytracelight_sdk.utils import parse_version
 from tests.integrations.utils import DATA_COLLECTION_USER_INFO_CASES
 
 try:
@@ -84,7 +84,7 @@ QUART_USER_INFO_CASES = [
 @pytest.fixture(params=("manual",))
 def integration_enabled_params(request):
     if request.param == "manual":
-        return {"integrations": [quart_sentry.QuartIntegration()]}
+        return {"integrations": [quart_mytracelight.QuartIntegration()]}
     else:
         raise ValueError(request.param)
 
@@ -103,7 +103,7 @@ def integration_enabled_params(request):
     QUART_VERSION >= (0, 23),
     reason="quart_flask_patch is incompatible with quart>=0.23 RequestContext changes",
 )
-async def test_quart_flask_patch(sentry_init, capture_events, reset_integrations):
+async def test_quart_flask_patch(mytracelight_init, capture_events, reset_integrations):
     # This testcase is forked because `import quart_flask_patch` needs to run
     # before anything else Quart-related is imported (since it monkeypatches
     # some things) and we don't want this to affect other testcases.
@@ -113,8 +113,8 @@ async def test_quart_flask_patch(sentry_init, capture_events, reset_integrations
     import quart_flask_patch  # noqa: F401
 
     app = quart_app_factory()
-    sentry_init(
-        integrations=[quart_sentry.QuartIntegration()],
+    mytracelight_init(
+        integrations=[quart_mytracelight.QuartIntegration()],
     )
 
     @app.route("/")
@@ -134,8 +134,8 @@ async def test_quart_flask_patch(sentry_init, capture_events, reset_integrations
 
 
 @pytest.mark.asyncio
-async def test_has_context(sentry_init, capture_events):
-    sentry_init(integrations=[quart_sentry.QuartIntegration()])
+async def test_has_context(mytracelight_init, capture_events):
+    mytracelight_init(integrations=[quart_mytracelight.QuartIntegration()])
     app = quart_app_factory()
     events = capture_events()
 
@@ -151,11 +151,11 @@ async def test_has_context(sentry_init, capture_events):
 
 @pytest.mark.asyncio
 async def test_http_route(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
-    sentry_init(
-        integrations=[quart_sentry.QuartIntegration()],
+    mytracelight_init(
+        integrations=[quart_mytracelight.QuartIntegration()],
         traces_sample_rate=1.0,
     )
 
@@ -165,7 +165,7 @@ async def test_http_route(
     client = app.test_client()
     await client.get("/message/123456")
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     (segment,) = [item.payload for item in items if item.payload.get("is_segment")]
     assert segment["attributes"][SPANDATA.HTTP_ROUTE] == "/message/<message_id>"
@@ -173,12 +173,12 @@ async def test_http_route(
 
 @pytest.mark.asyncio
 async def test_errors(
-    sentry_init,
+    mytracelight_init,
     capture_exceptions,
     capture_events,
     integration_enabled_params,
 ):
-    sentry_init(**integration_enabled_params)
+    mytracelight_init(**integration_enabled_params)
     app = quart_app_factory()
 
     @app.route("/")
@@ -203,12 +203,12 @@ async def test_errors(
 
 @pytest.mark.asyncio
 async def test_quart_auth_not_installed(
-    sentry_init, capture_events, monkeypatch, integration_enabled_params
+    mytracelight_init, capture_events, monkeypatch, integration_enabled_params
 ):
-    sentry_init(**integration_enabled_params)
+    mytracelight_init(**integration_enabled_params)
     app = quart_app_factory()
 
-    monkeypatch.setattr(quart_sentry, "quart_auth", None)
+    monkeypatch.setattr(quart_mytracelight, "quart_auth", None)
 
     events = capture_events()
 
@@ -225,14 +225,14 @@ async def test_quart_auth_not_installed(
 async def test_quart_auth_configured(
     data_collection,
     expect_user_info,
-    sentry_init,
+    mytracelight_init,
     user_id,
     capture_events,
     integration_enabled_params,
 ):
     from quart_auth import AuthUser, login_user
 
-    sentry_init(data_collection=data_collection, **integration_enabled_params)
+    mytracelight_init(data_collection=data_collection, **integration_enabled_params)
     app = quart_app_factory()
 
     @app.route("/login")
@@ -265,15 +265,15 @@ async def test_quart_auth_configured(
 @pytest.mark.parametrize(
     "integrations",
     [
-        [quart_sentry.QuartIntegration()],
+        [quart_mytracelight.QuartIntegration()],
         [
-            quart_sentry.QuartIntegration(),
+            quart_mytracelight.QuartIntegration(),
             LoggingIntegration(event_level=logging.ERROR),
         ],
     ],
 )
-async def test_errors_not_reported_twice(sentry_init, integrations, capture_events):
-    sentry_init(integrations=integrations)
+async def test_errors_not_reported_twice(mytracelight_init, integrations, capture_events):
+    mytracelight_init(integrations=integrations)
     app = quart_app_factory()
 
     @app.route("/")
@@ -294,11 +294,11 @@ async def test_errors_not_reported_twice(sentry_init, integrations, capture_even
 
 
 @pytest.mark.asyncio
-async def test_logging(sentry_init, capture_events):
+async def test_logging(mytracelight_init, capture_events):
     # ensure that Quart's logger magic doesn't break ours
-    sentry_init(
+    mytracelight_init(
         integrations=[
-            quart_sentry.QuartIntegration(),
+            quart_mytracelight.QuartIntegration(),
             LoggingIntegration(event_level=logging.ERROR),
         ],
     )
@@ -319,8 +319,8 @@ async def test_logging(sentry_init, capture_events):
 
 
 @pytest.mark.asyncio
-async def test_no_errors_without_request(sentry_init):
-    sentry_init(integrations=[quart_sentry.QuartIntegration()])
+async def test_no_errors_without_request(mytracelight_init):
+    mytracelight_init(integrations=[quart_mytracelight.QuartIntegration()])
     app = quart_app_factory()
 
     async with app.app_context():
@@ -346,8 +346,8 @@ def test_cli_commands_raise():
 
 
 @pytest.mark.asyncio
-async def test_500(sentry_init):
-    sentry_init(integrations=[quart_sentry.QuartIntegration()])
+async def test_500(mytracelight_init):
+    mytracelight_init(integrations=[quart_mytracelight.QuartIntegration()])
     app = quart_app_factory()
 
     @app.route("/")
@@ -356,17 +356,17 @@ async def test_500(sentry_init):
 
     @app.errorhandler(500)
     async def error_handler(err):
-        return "Sentry error."
+        return "MyTraceLight error."
 
     client = app.test_client()
     response = await client.get("/")
 
-    assert (await response.get_data(as_text=True)) == "Sentry error."
+    assert (await response.get_data(as_text=True)) == "MyTraceLight error."
 
 
 @pytest.mark.asyncio
-async def test_error_in_errorhandler(sentry_init, capture_events):
-    sentry_init(integrations=[quart_sentry.QuartIntegration()])
+async def test_error_in_errorhandler(mytracelight_init, capture_events):
+    mytracelight_init(integrations=[quart_mytracelight.QuartIntegration()])
     app = quart_app_factory()
 
     @app.route("/")
@@ -427,10 +427,10 @@ async def test_error_in_errorhandler(sentry_init, capture_events):
 
 
 @pytest.mark.asyncio
-async def test_bad_request_not_captured(sentry_init, capture_events):
+async def test_bad_request_not_captured(mytracelight_init, capture_events):
     from quart import abort
 
-    sentry_init(integrations=[quart_sentry.QuartIntegration()])
+    mytracelight_init(integrations=[quart_mytracelight.QuartIntegration()])
     app = quart_app_factory()
     events = capture_events()
 
@@ -446,22 +446,22 @@ async def test_bad_request_not_captured(sentry_init, capture_events):
 
 
 @pytest.mark.asyncio
-async def test_does_not_leak_scope(sentry_init, capture_events):
+async def test_does_not_leak_scope(mytracelight_init, capture_events):
     from quart import Response, stream_with_context
 
-    sentry_init(integrations=[quart_sentry.QuartIntegration()])
+    mytracelight_init(integrations=[quart_mytracelight.QuartIntegration()])
     app = quart_app_factory()
     events = capture_events()
 
-    sentry_sdk.get_isolation_scope().set_tag("request_data", False)
+    mytracelight_sdk.get_isolation_scope().set_tag("request_data", False)
 
     @app.route("/")
     async def index():
-        sentry_sdk.get_isolation_scope().set_tag("request_data", True)
+        mytracelight_sdk.get_isolation_scope().set_tag("request_data", True)
 
         async def generate():
             for row in range(1000):
-                assert sentry_sdk.get_isolation_scope()._tags["request_data"]
+                assert mytracelight_sdk.get_isolation_scope()._tags["request_data"]
 
                 yield str(row) + "\n"
 
@@ -473,12 +473,12 @@ async def test_does_not_leak_scope(sentry_init, capture_events):
         str(row) + "\n" for row in range(1000)
     )
     assert not events
-    assert not sentry_sdk.get_isolation_scope()._tags["request_data"]
+    assert not mytracelight_sdk.get_isolation_scope()._tags["request_data"]
 
 
 @pytest.mark.asyncio
-async def test_scoped_test_client(sentry_init):
-    sentry_init(integrations=[quart_sentry.QuartIntegration()])
+async def test_scoped_test_client(mytracelight_init):
+    mytracelight_init(integrations=[quart_mytracelight.QuartIntegration()])
     app = quart_app_factory()
 
     @app.route("/")
@@ -493,12 +493,12 @@ async def test_scoped_test_client(sentry_init):
 @pytest.mark.asyncio
 @pytest.mark.parametrize("exc_cls", [ZeroDivisionError, Exception])
 async def test_errorhandler_for_exception_swallows_exception(
-    sentry_init, capture_events, exc_cls
+    mytracelight_init, capture_events, exc_cls
 ):
     # In contrast to error handlers for a status code, error
     # handlers for exceptions can swallow the exception (this is
     # just how the Quart signal works)
-    sentry_init(integrations=[quart_sentry.QuartIntegration()])
+    mytracelight_init(integrations=[quart_mytracelight.QuartIntegration()])
     app = quart_app_factory()
     events = capture_events()
 
@@ -518,10 +518,10 @@ async def test_errorhandler_for_exception_swallows_exception(
 
 
 @pytest.mark.asyncio
-async def test_tracing_success(sentry_init, capture_items):
-    sentry_init(
+async def test_tracing_success(mytracelight_init, capture_items):
+    mytracelight_init(
         traces_sample_rate=1.0,
-        integrations=[quart_sentry.QuartIntegration()],
+        integrations=[quart_mytracelight.QuartIntegration()],
     )
     app = quart_app_factory()
 
@@ -541,7 +541,7 @@ async def test_tracing_success(sentry_init, capture_items):
         response = await client.get("/message_tx")
         assert response.status_code == 200
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     message, span = [item.payload for item in items]
 
@@ -554,10 +554,10 @@ async def test_tracing_success(sentry_init, capture_items):
 
 
 @pytest.mark.asyncio
-async def test_tracing_error(sentry_init, capture_items):
-    sentry_init(
+async def test_tracing_error(mytracelight_init, capture_items):
+    mytracelight_init(
         traces_sample_rate=1.0,
-        integrations=[quart_sentry.QuartIntegration()],
+        integrations=[quart_mytracelight.QuartIntegration()],
     )
     app = quart_app_factory()
 
@@ -571,7 +571,7 @@ async def test_tracing_error(sentry_init, capture_items):
         response = await client.get("/error")
         assert response.status_code == 500
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     error_event, span = [item.payload for item in items]
 
@@ -583,10 +583,10 @@ async def test_tracing_error(sentry_init, capture_items):
 
 
 @pytest.mark.asyncio
-async def test_class_based_views(sentry_init, capture_events):
+async def test_class_based_views(mytracelight_init, capture_events):
     from quart.views import View
 
-    sentry_init(integrations=[quart_sentry.QuartIntegration()])
+    mytracelight_init(integrations=[quart_mytracelight.QuartIntegration()])
     app = quart_app_factory()
     events = capture_events()
 
@@ -611,9 +611,9 @@ async def test_class_based_views(sentry_init, capture_events):
 
 
 @pytest.mark.asyncio
-async def test_span_origin(sentry_init, capture_items):
-    sentry_init(
-        integrations=[quart_sentry.QuartIntegration()],
+async def test_span_origin(mytracelight_init, capture_items):
+    mytracelight_init(
+        integrations=[quart_mytracelight.QuartIntegration()],
         traces_sample_rate=1.0,
     )
     app = quart_app_factory()
@@ -622,7 +622,7 @@ async def test_span_origin(sentry_init, capture_items):
     client = app.test_client()
     await client.get("/message")
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     (span,) = [item.payload for item in items]
 
@@ -630,9 +630,9 @@ async def test_span_origin(sentry_init, capture_items):
 
 
 @pytest.mark.asyncio
-async def test_basic(sentry_init, capture_items):
-    sentry_init(
-        integrations=[quart_sentry.QuartIntegration()],
+async def test_basic(mytracelight_init, capture_items):
+    mytracelight_init(
+        integrations=[quart_mytracelight.QuartIntegration()],
         traces_sample_rate=1.0,
     )
     items = capture_items("span")
@@ -642,7 +642,7 @@ async def test_basic(sentry_init, capture_items):
     response = await client.get("/message")
     assert response.status_code == 200
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     spans = [item.payload for item in items]
     assert len(spans) == 1
@@ -666,14 +666,14 @@ async def test_basic(sentry_init, capture_items):
     ],
 )
 async def test_segment_name_and_source(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     url,
     expected_name,
     expected_source,
 ):
-    sentry_init(
-        integrations=[quart_sentry.QuartIntegration()],
+    mytracelight_init(
+        integrations=[quart_mytracelight.QuartIntegration()],
         traces_sample_rate=1.0,
     )
     items = capture_items("span")
@@ -683,7 +683,7 @@ async def test_segment_name_and_source(
     response = await client.get(url)
     assert response.status_code == 200
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     spans = [item.payload for item in items]
     assert len(spans) == 1
@@ -695,9 +695,9 @@ async def test_segment_name_and_source(
 
 
 @pytest.mark.asyncio
-async def test_with_error(sentry_init, capture_items):
-    sentry_init(
-        integrations=[quart_sentry.QuartIntegration()],
+async def test_with_error(mytracelight_init, capture_items):
+    mytracelight_init(
+        integrations=[quart_mytracelight.QuartIntegration()],
         traces_sample_rate=1.0,
     )
     items = capture_items("event", "span")
@@ -714,7 +714,7 @@ async def test_with_error(sentry_init, capture_items):
     except ZeroDivisionError:
         pass
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     events = [item.payload for item in items if item.type == "event"]
     spans = [item.payload for item in items if item.type == "span"]
@@ -739,10 +739,10 @@ async def test_with_error(sentry_init, capture_items):
 @pytest.mark.asyncio
 @pytest.mark.parametrize("data_collection, expect_user_info", QUART_USER_INFO_CASES)
 async def test_request_attributes(
-    sentry_init, capture_items, data_collection, expect_user_info
+    mytracelight_init, capture_items, data_collection, expect_user_info
 ):
-    sentry_init(
-        integrations=[quart_sentry.QuartIntegration()],
+    mytracelight_init(
+        integrations=[quart_mytracelight.QuartIntegration()],
         traces_sample_rate=1.0,
         data_collection=data_collection,
     )
@@ -753,7 +753,7 @@ async def test_request_attributes(
     response = await client.get("/message?foo=bar&baz=qux")
     assert response.status_code == 200
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     spans = [item.payload for item in items]
     assert len(spans) == 1
@@ -846,10 +846,10 @@ async def test_request_attributes(
 )
 @pytest.mark.asyncio
 async def test_sensitive_header_scrubbing(
-    sentry_init, capture_items, data_collection, expected
+    mytracelight_init, capture_items, data_collection, expected
 ):
-    sentry_init(
-        integrations=[quart_sentry.QuartIntegration()],
+    mytracelight_init(
+        integrations=[quart_mytracelight.QuartIntegration()],
         traces_sample_rate=1.0,
         data_collection=data_collection,
     )
@@ -867,7 +867,7 @@ async def test_sensitive_header_scrubbing(
     )
     assert response.status_code == 200
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     spans = [item.payload for item in items]
     assert len(spans) == 1
@@ -894,14 +894,14 @@ async def test_sensitive_header_scrubbing(
 async def test_quart_auth_user_id(
     data_collection,
     expect_user_info,
-    sentry_init,
+    mytracelight_init,
     user_id,
     capture_items,
 ):
     from quart_auth import AuthUser, login_user
 
-    sentry_init(
-        integrations=[quart_sentry.QuartIntegration()],
+    mytracelight_init(
+        integrations=[quart_mytracelight.QuartIntegration()],
         traces_sample_rate=1.0,
         data_collection=data_collection,
     )
@@ -919,7 +919,7 @@ async def test_quart_auth_user_id(
     assert (await client.get("/login")).status_code == 200
     assert (await client.get("/message")).status_code == 200
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     spans = [item.payload for item in items]
     assert len(spans) == 2
@@ -964,9 +964,9 @@ _QUERY_PARAM_DATA_COLLECTION_CASES = [
 @pytest.mark.parametrize(
     "data_collection, expected_query", _QUERY_PARAM_DATA_COLLECTION_CASES
 )
-async def test_url_query(sentry_init, capture_items, data_collection, expected_query):
-    sentry_init(
-        integrations=[quart_sentry.QuartIntegration()],
+async def test_url_query(mytracelight_init, capture_items, data_collection, expected_query):
+    mytracelight_init(
+        integrations=[quart_mytracelight.QuartIntegration()],
         traces_sample_rate=1.0,
         data_collection=data_collection,
     )
@@ -977,7 +977,7 @@ async def test_url_query(sentry_init, capture_items, data_collection, expected_q
     response = await client.get("/message?toy=tennisball&color=red&auth=secret")
     assert response.status_code == 200
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     spans = [item.payload for item in items]
     assert len(spans) == 1
@@ -997,9 +997,9 @@ async def test_url_query(sentry_init, capture_items, data_collection, expected_q
 
 
 @pytest.mark.asyncio
-async def test_url_query_multi_and_blank_values(sentry_init, capture_items):
-    sentry_init(
-        integrations=[quart_sentry.QuartIntegration()],
+async def test_url_query_multi_and_blank_values(mytracelight_init, capture_items):
+    mytracelight_init(
+        integrations=[quart_mytracelight.QuartIntegration()],
         traces_sample_rate=1.0,
     )
     items = capture_items("span")
@@ -1009,7 +1009,7 @@ async def test_url_query_multi_and_blank_values(sentry_init, capture_items):
     response = await client.get("/message?foo=1&foo=2&empty=")
     assert response.status_code == 200
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     spans = [item.payload for item in items]
     assert len(spans) == 1

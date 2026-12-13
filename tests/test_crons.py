@@ -3,39 +3,39 @@ from unittest import mock
 
 import pytest
 
-import sentry_sdk
-from sentry_sdk.crons import capture_checkin
-from sentry_sdk.crons.utils import _get_interval_schedule
+import mytracelight_sdk
+from mytracelight_sdk.crons import capture_checkin
+from mytracelight_sdk.crons.utils import _get_interval_schedule
 
 
-@sentry_sdk.monitor(monitor_slug="abc123")
+@mytracelight_sdk.monitor(monitor_slug="abc123")
 def _hello_world(name):
     return "Hello, {}".format(name)
 
 
-@sentry_sdk.monitor(monitor_slug="def456")
+@mytracelight_sdk.monitor(monitor_slug="def456")
 def _break_world(name):
     1 / 0
     return "Hello, {}".format(name)
 
 
 def _hello_world_contextmanager(name):
-    with sentry_sdk.monitor(monitor_slug="abc123"):
+    with mytracelight_sdk.monitor(monitor_slug="abc123"):
         return "Hello, {}".format(name)
 
 
 def _break_world_contextmanager(name):
-    with sentry_sdk.monitor(monitor_slug="def456"):
+    with mytracelight_sdk.monitor(monitor_slug="def456"):
         1 / 0
         return "Hello, {}".format(name)
 
 
-@sentry_sdk.monitor(monitor_slug="abc123")
+@mytracelight_sdk.monitor(monitor_slug="abc123")
 async def _hello_world_async(name):
     return "Hello, {}".format(name)
 
 
-@sentry_sdk.monitor(monitor_slug="def456")
+@mytracelight_sdk.monitor(monitor_slug="def456")
 async def _break_world_async(name):
     1 / 0
     return "Hello, {}".format(name)
@@ -46,24 +46,24 @@ async def my_coroutine():
 
 
 async def _hello_world_contextmanager_async(name):
-    with sentry_sdk.monitor(monitor_slug="abc123"):
+    with mytracelight_sdk.monitor(monitor_slug="abc123"):
         await my_coroutine()
         return "Hello, {}".format(name)
 
 
 async def _break_world_contextmanager_async(name):
-    with sentry_sdk.monitor(monitor_slug="def456"):
+    with mytracelight_sdk.monitor(monitor_slug="def456"):
         await my_coroutine()
         1 / 0
         return "Hello, {}".format(name)
 
 
-@sentry_sdk.monitor(monitor_slug="ghi789", monitor_config=None)
+@mytracelight_sdk.monitor(monitor_slug="ghi789", monitor_config=None)
 def _no_monitor_config():
     return
 
 
-@sentry_sdk.monitor(
+@mytracelight_sdk.monitor(
     monitor_slug="ghi789",
     monitor_config={
         "schedule": {"type": "crontab", "value": "0 0 * * *"},
@@ -74,11 +74,11 @@ def _with_monitor_config():
     return
 
 
-def test_decorator(sentry_init):
-    sentry_init()
+def test_decorator(mytracelight_init):
+    mytracelight_init()
 
     with mock.patch(
-        "sentry_sdk.crons.decorator.capture_checkin"
+        "mytracelight_sdk.crons.decorator.capture_checkin"
     ) as fake_capture_checkin:
         result = _hello_world("Grace")
         assert result == "Hello, Grace"
@@ -99,11 +99,11 @@ def test_decorator(sentry_init):
         assert fake_capture_checkin.call_args[1]["check_in_id"]
 
 
-def test_decorator_error(sentry_init):
-    sentry_init()
+def test_decorator_error(mytracelight_init):
+    mytracelight_init()
 
     with mock.patch(
-        "sentry_sdk.crons.decorator.capture_checkin"
+        "mytracelight_sdk.crons.decorator.capture_checkin"
     ) as fake_capture_checkin:
         with pytest.raises(ZeroDivisionError):
             result = _break_world("Grace")
@@ -126,11 +126,11 @@ def test_decorator_error(sentry_init):
         assert fake_capture_checkin.call_args[1]["check_in_id"]
 
 
-def test_contextmanager(sentry_init):
-    sentry_init()
+def test_contextmanager(mytracelight_init):
+    mytracelight_init()
 
     with mock.patch(
-        "sentry_sdk.crons.decorator.capture_checkin"
+        "mytracelight_sdk.crons.decorator.capture_checkin"
     ) as fake_capture_checkin:
         result = _hello_world_contextmanager("Grace")
         assert result == "Hello, Grace"
@@ -151,11 +151,11 @@ def test_contextmanager(sentry_init):
         assert fake_capture_checkin.call_args[1]["check_in_id"]
 
 
-def test_contextmanager_error(sentry_init):
-    sentry_init()
+def test_contextmanager_error(mytracelight_init):
+    mytracelight_init()
 
     with mock.patch(
-        "sentry_sdk.crons.decorator.capture_checkin"
+        "mytracelight_sdk.crons.decorator.capture_checkin"
     ) as fake_capture_checkin:
         with pytest.raises(ZeroDivisionError):
             result = _break_world_contextmanager("Grace")
@@ -178,8 +178,8 @@ def test_contextmanager_error(sentry_init):
         assert fake_capture_checkin.call_args[1]["check_in_id"]
 
 
-def test_capture_checkin_simple(sentry_init):
-    sentry_init()
+def test_capture_checkin_simple(mytracelight_init):
+    mytracelight_init()
 
     check_in_id = capture_checkin(
         monitor_slug="abc123",
@@ -190,8 +190,8 @@ def test_capture_checkin_simple(sentry_init):
     assert check_in_id == "112233"
 
 
-def test_sample_rate_doesnt_affect_crons(sentry_init, capture_envelopes):
-    sentry_init(sample_rate=0)
+def test_sample_rate_doesnt_affect_crons(mytracelight_init, capture_envelopes):
+    mytracelight_init(sample_rate=0)
     envelopes = capture_envelopes()
 
     capture_checkin(check_in_id="112233")
@@ -202,8 +202,8 @@ def test_sample_rate_doesnt_affect_crons(sentry_init, capture_envelopes):
     assert check_in["check_in_id"] == "112233"
 
 
-def test_capture_checkin_new_id(sentry_init):
-    sentry_init()
+def test_capture_checkin_new_id(mytracelight_init):
+    mytracelight_init()
 
     with mock.patch("uuid.uuid4") as mock_uuid:
         mock_uuid.return_value = uuid.UUID("a8098c1a-f86e-11da-bd1a-00112444be1e")
@@ -217,8 +217,8 @@ def test_capture_checkin_new_id(sentry_init):
         assert check_in_id == "a8098c1af86e11dabd1a00112444be1e"
 
 
-def test_end_to_end(sentry_init, capture_envelopes):
-    sentry_init()
+def test_end_to_end(mytracelight_init, capture_envelopes):
+    mytracelight_init()
     envelopes = capture_envelopes()
 
     capture_checkin(
@@ -237,8 +237,8 @@ def test_end_to_end(sentry_init, capture_envelopes):
     assert check_in["duration"] == 123
 
 
-def test_monitor_config(sentry_init, capture_envelopes):
-    sentry_init()
+def test_monitor_config(mytracelight_init, capture_envelopes):
+    mytracelight_init()
     envelopes = capture_envelopes()
 
     monitor_config = {
@@ -262,8 +262,8 @@ def test_monitor_config(sentry_init, capture_envelopes):
     assert "monitor_config" not in check_in
 
 
-def test_monitor_config_with_owner(sentry_init, capture_envelopes):
-    sentry_init()
+def test_monitor_config_with_owner(mytracelight_init, capture_envelopes):
+    mytracelight_init()
     envelopes = capture_envelopes()
 
     monitor_config = {
@@ -278,8 +278,8 @@ def test_monitor_config_with_owner(sentry_init, capture_envelopes):
     assert check_in["monitor_config"]["owner"] == "team:6"
 
 
-def test_decorator_monitor_config(sentry_init, capture_envelopes):
-    sentry_init()
+def test_decorator_monitor_config(mytracelight_init, capture_envelopes):
+    mytracelight_init()
     envelopes = capture_envelopes()
 
     _with_monitor_config()
@@ -297,8 +297,8 @@ def test_decorator_monitor_config(sentry_init, capture_envelopes):
         }
 
 
-def test_decorator_no_monitor_config(sentry_init, capture_envelopes):
-    sentry_init()
+def test_decorator_no_monitor_config(mytracelight_init, capture_envelopes):
+    mytracelight_init()
     envelopes = capture_envelopes()
 
     _no_monitor_config()
@@ -314,8 +314,8 @@ def test_decorator_no_monitor_config(sentry_init, capture_envelopes):
 
 
 def test_capture_checkin_sdk_not_initialized():
-    # Tests that the capture_checkin does not raise an error when Sentry SDK is not initialized.
-    # sentry_init() is intentionally omitted.
+    # Tests that the capture_checkin does not raise an error when MyTraceLight SDK is not initialized.
+    # mytracelight_init() is intentionally omitted.
     check_in_id = capture_checkin(
         monitor_slug="abc123",
         check_in_id="112233",
@@ -326,9 +326,9 @@ def test_capture_checkin_sdk_not_initialized():
 
 
 def test_capture_checkin_dropped_by_before_send_check_in(
-    sentry_init, capture_envelopes, capture_record_lost_event_calls
+    mytracelight_init, capture_envelopes, capture_record_lost_event_calls
 ):
-    sentry_init(before_send_check_in=lambda check_in, hint: None)
+    mytracelight_init(before_send_check_in=lambda check_in, hint: None)
     envelopes = capture_envelopes()
     record_lost_event_calls = capture_record_lost_event_calls()
 
@@ -339,7 +339,7 @@ def test_capture_checkin_dropped_by_before_send_check_in(
     assert record_lost_event_calls == [("before_send", "monitor", None, 1)]
 
 
-def test_before_send_check_in_only_applies_to_check_ins(sentry_init, capture_envelopes):
+def test_before_send_check_in_only_applies_to_check_ins(mytracelight_init, capture_envelopes):
     def before_send(event, hint):
         event["extra"] = {"before_send_called": True}
         return event
@@ -348,11 +348,11 @@ def test_before_send_check_in_only_applies_to_check_ins(sentry_init, capture_env
         check_in["environment"] = "from_before_send_check_in"
         return check_in
 
-    sentry_init(before_send=before_send, before_send_check_in=before_send_check_in)
+    mytracelight_init(before_send=before_send, before_send_check_in=before_send_check_in)
     envelopes = capture_envelopes()
 
     capture_checkin(monitor_slug="abc123", status="ok")
-    sentry_sdk.capture_message("hello")
+    mytracelight_sdk.capture_message("hello")
 
     check_in_envelope, event_envelope = envelopes
 
@@ -367,13 +367,13 @@ def test_before_send_check_in_only_applies_to_check_ins(sentry_init, capture_env
     assert event["environment"] != "from_before_send_check_in"
 
 
-def test_event_processors_not_applied_to_check_ins(sentry_init, capture_envelopes):
+def test_event_processors_not_applied_to_check_ins(mytracelight_init, capture_envelopes):
     def event_processor(event, hint):
         event["extra"] = {"event_processor_called": True}
         return event
 
-    sentry_init()
-    sentry_sdk.get_isolation_scope().add_event_processor(event_processor)
+    mytracelight_init()
+    mytracelight_sdk.get_isolation_scope().add_event_processor(event_processor)
     envelopes = capture_envelopes()
 
     capture_checkin(monitor_slug="abc123", status="ok")
@@ -383,16 +383,16 @@ def test_event_processors_not_applied_to_check_ins(sentry_init, capture_envelope
 
 
 def test_context_monitor_exit_successfully_sends_checkin_when_enter_checkin_dropped(
-    sentry_init, capture_envelopes
+    mytracelight_init, capture_envelopes
 ):
-    sentry_init(
+    mytracelight_init(
         before_send_check_in=lambda check_in, hint: (
             None if check_in.get("status") == "in_progress" else check_in
         )
     )
     envelopes = capture_envelopes()
 
-    monitor = sentry_sdk.monitor(monitor_slug="abc123")
+    monitor = mytracelight_sdk.monitor(monitor_slug="abc123")
     with monitor:
         # Confirms that the check in was dropped in the `__enter__`
         assert monitor.check_in_id is None
@@ -407,8 +407,8 @@ def test_context_monitor_exit_successfully_sends_checkin_when_enter_checkin_drop
     assert check_in["duration"] > 0
 
 
-def test_scope_data_in_checkin(sentry_init, capture_envelopes):
-    sentry_init()
+def test_scope_data_in_checkin(mytracelight_init, capture_envelopes):
+    mytracelight_init()
     envelopes = capture_envelopes()
 
     valid_keys = [
@@ -433,11 +433,11 @@ def test_scope_data_in_checkin(sentry_init, capture_envelopes):
     ]
 
     # Add some data to the scope
-    sentry_sdk.add_breadcrumb(message="test breadcrumb")
-    sentry_sdk.set_context("test_context", {"test_key": "test_value"})
-    sentry_sdk.set_extra("test_extra", "test_value")
-    sentry_sdk.set_level("warning")
-    sentry_sdk.set_tag("test_tag", "test_value")
+    mytracelight_sdk.add_breadcrumb(message="test breadcrumb")
+    mytracelight_sdk.set_context("test_context", {"test_key": "test_value"})
+    mytracelight_sdk.set_extra("test_extra", "test_value")
+    mytracelight_sdk.set_level("warning")
+    mytracelight_sdk.set_tag("test_tag", "test_value")
 
     capture_checkin(
         monitor_slug="abc123",
@@ -460,11 +460,11 @@ def test_scope_data_in_checkin(sentry_init, capture_envelopes):
 
 
 @pytest.mark.asyncio
-async def test_decorator_async(sentry_init):
-    sentry_init()
+async def test_decorator_async(mytracelight_init):
+    mytracelight_init()
 
     with mock.patch(
-        "sentry_sdk.crons.decorator.capture_checkin"
+        "mytracelight_sdk.crons.decorator.capture_checkin"
     ) as fake_capture_checkin:
         result = await _hello_world_async("Grace")
         assert result == "Hello, Grace"
@@ -486,11 +486,11 @@ async def test_decorator_async(sentry_init):
 
 
 @pytest.mark.asyncio
-async def test_decorator_error_async(sentry_init):
-    sentry_init()
+async def test_decorator_error_async(mytracelight_init):
+    mytracelight_init()
 
     with mock.patch(
-        "sentry_sdk.crons.decorator.capture_checkin"
+        "mytracelight_sdk.crons.decorator.capture_checkin"
     ) as fake_capture_checkin:
         with pytest.raises(ZeroDivisionError):
             result = await _break_world_async("Grace")
@@ -514,11 +514,11 @@ async def test_decorator_error_async(sentry_init):
 
 
 @pytest.mark.asyncio
-async def test_contextmanager_async(sentry_init):
-    sentry_init()
+async def test_contextmanager_async(mytracelight_init):
+    mytracelight_init()
 
     with mock.patch(
-        "sentry_sdk.crons.decorator.capture_checkin"
+        "mytracelight_sdk.crons.decorator.capture_checkin"
     ) as fake_capture_checkin:
         result = await _hello_world_contextmanager_async("Grace")
         assert result == "Hello, Grace"
@@ -540,11 +540,11 @@ async def test_contextmanager_async(sentry_init):
 
 
 @pytest.mark.asyncio
-async def test_contextmanager_error_async(sentry_init):
-    sentry_init()
+async def test_contextmanager_error_async(mytracelight_init):
+    mytracelight_init()
 
     with mock.patch(
-        "sentry_sdk.crons.decorator.capture_checkin"
+        "mytracelight_sdk.crons.decorator.capture_checkin"
     ) as fake_capture_checkin:
         with pytest.raises(ZeroDivisionError):
             result = await _break_world_contextmanager_async("Grace")

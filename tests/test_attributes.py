@@ -1,29 +1,29 @@
 import pytest
 
-import sentry_sdk
+import mytracelight_sdk
 
 
-def test_top_level_api(sentry_init, capture_items):
-    sentry_init()
+def test_top_level_api(mytracelight_init, capture_items):
+    mytracelight_init()
 
     items = capture_items("trace_metric")
 
-    sentry_sdk.set_attribute("set", "value")
-    sentry_sdk.set_attributes(
+    mytracelight_sdk.set_attribute("set", "value")
+    mytracelight_sdk.set_attributes(
         {
             "set1": "value1",
             "set2": "value2",
             "discarded": 47,
         }
     )
-    sentry_sdk.set_attribute("removed", "value")
-    sentry_sdk.remove_attribute("removed")
-    sentry_sdk.remove_attribute("discarded")
+    mytracelight_sdk.set_attribute("removed", "value")
+    mytracelight_sdk.remove_attribute("removed")
+    mytracelight_sdk.remove_attribute("discarded")
     # Attempting to remove a nonexistent attribute should not raise
-    sentry_sdk.remove_attribute("nonexistent")
+    mytracelight_sdk.remove_attribute("nonexistent")
 
-    sentry_sdk.metrics.count("test", 1)
-    sentry_sdk.flush()
+    mytracelight_sdk.metrics.count("test", 1)
+    mytracelight_sdk.flush()
 
     metrics = [item.payload for item in items]
     (metric,) = metrics
@@ -35,30 +35,30 @@ def test_top_level_api(sentry_init, capture_items):
     assert "discarded" not in metric["attributes"]
 
 
-def test_scope_precedence(sentry_init, capture_items):
+def test_scope_precedence(mytracelight_init, capture_items):
     # Order of precedence, from most important to least:
     # 1. telemetry attributes (directly supplying attributes on creation or using set_attribute)
     # 2. current scope attributes
     # 3. isolation scope attributes
     # 4. global scope attributes
-    sentry_init()
+    mytracelight_init()
 
     items = capture_items("trace_metric")
 
-    global_scope = sentry_sdk.get_global_scope()
+    global_scope = mytracelight_sdk.get_global_scope()
     global_scope.set_attribute("global.attribute", "global")
     global_scope.set_attribute("overwritten.attribute", "global")
 
-    isolation_scope = sentry_sdk.get_isolation_scope()
+    isolation_scope = mytracelight_sdk.get_isolation_scope()
     isolation_scope.set_attribute("isolation.attribute", "isolation")
     isolation_scope.set_attribute("overwritten.attribute", "isolation")
 
-    current_scope = sentry_sdk.get_current_scope()
+    current_scope = mytracelight_sdk.get_current_scope()
     current_scope.set_attribute("current.attribute", "current")
     current_scope.set_attribute("overwritten.attribute", "current")
 
-    sentry_sdk.metrics.count("test", 1)
-    sentry_sdk.flush()
+    mytracelight_sdk.metrics.count("test", 1)
+    mytracelight_sdk.flush()
 
     metrics = [item.payload for item in items]
     (metric,) = metrics
@@ -70,29 +70,29 @@ def test_scope_precedence(sentry_init, capture_items):
     assert metric["attributes"]["overwritten.attribute"] == "current"
 
 
-def test_telemetry_precedence(sentry_init, capture_items):
+def test_telemetry_precedence(mytracelight_init, capture_items):
     # Order of precedence, from most important to least:
     # 1. telemetry attributes (directly supplying attributes on creation or using set_attribute)
     # 2. current scope attributes
     # 3. isolation scope attributes
     # 4. global scope attributes
-    sentry_init()
+    mytracelight_init()
 
     items = capture_items("trace_metric")
 
-    global_scope = sentry_sdk.get_global_scope()
+    global_scope = mytracelight_sdk.get_global_scope()
     global_scope.set_attribute("global.attribute", "global")
     global_scope.set_attribute("overwritten.attribute", "global")
 
-    isolation_scope = sentry_sdk.get_isolation_scope()
+    isolation_scope = mytracelight_sdk.get_isolation_scope()
     isolation_scope.set_attribute("isolation.attribute", "isolation")
     isolation_scope.set_attribute("overwritten.attribute", "isolation")
 
-    current_scope = sentry_sdk.get_current_scope()
+    current_scope = mytracelight_sdk.get_current_scope()
     current_scope.set_attribute("current.attribute", "current")
     current_scope.set_attribute("overwritten.attribute", "current")
 
-    sentry_sdk.metrics.count(
+    mytracelight_sdk.metrics.count(
         "test",
         1,
         attributes={
@@ -101,7 +101,7 @@ def test_telemetry_precedence(sentry_init, capture_items):
         },
     )
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     metrics = [item.payload for item in items]
     (metric,) = metrics
@@ -114,17 +114,17 @@ def test_telemetry_precedence(sentry_init, capture_items):
     assert metric["attributes"]["overwritten.attribute"] == "telemetry"
 
 
-def test_attribute_out_of_scope(sentry_init, capture_items):
-    sentry_init()
+def test_attribute_out_of_scope(mytracelight_init, capture_items):
+    mytracelight_init()
 
     items = capture_items("trace_metric")
 
-    with sentry_sdk.new_scope() as scope:
+    with mytracelight_sdk.new_scope() as scope:
         scope.set_attribute("outofscope.attribute", "out of scope")
 
-    sentry_sdk.metrics.count("test", 1)
+    mytracelight_sdk.metrics.count("test", 1)
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     metrics = [item.payload for item in items]
     (metric,) = metrics
@@ -132,18 +132,18 @@ def test_attribute_out_of_scope(sentry_init, capture_items):
     assert "outofscope.attribute" not in metric["attributes"]
 
 
-def test_remove_attribute(sentry_init, capture_items):
-    sentry_init()
+def test_remove_attribute(mytracelight_init, capture_items):
+    mytracelight_init()
 
     items = capture_items("trace_metric")
 
-    with sentry_sdk.new_scope() as scope:
+    with mytracelight_sdk.new_scope() as scope:
         scope.set_attribute("some.attribute", 123)
         scope.remove_attribute("some.attribute")
 
-        sentry_sdk.metrics.count("test", 1)
+        mytracelight_sdk.metrics.count("test", 1)
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     metrics = [item.payload for item in items]
     (metric,) = metrics
@@ -151,7 +151,7 @@ def test_remove_attribute(sentry_init, capture_items):
     assert "some.attribute" not in metric["attributes"]
 
 
-def test_scope_attributes_preserialized(sentry_init, capture_items):
+def test_scope_attributes_preserialized(mytracelight_init, capture_items):
     def before_send_metric(metric, _):
         # Scope attrs show up serialized in before_send
         assert isinstance(metric["attributes"]["instance"], str)
@@ -159,7 +159,7 @@ def test_scope_attributes_preserialized(sentry_init, capture_items):
 
         return metric
 
-    sentry_init(before_send_metric=before_send_metric)
+    mytracelight_init(before_send_metric=before_send_metric)
 
     items = capture_items("trace_metric")
 
@@ -169,7 +169,7 @@ def test_scope_attributes_preserialized(sentry_init, capture_items):
     instance = Cat()
     dictionary = {"color": "tortoiseshell"}
 
-    with sentry_sdk.new_scope() as scope:
+    with mytracelight_sdk.new_scope() as scope:
         scope.set_attribute("instance", instance)
         scope.set_attribute("dictionary", dictionary)
 
@@ -177,9 +177,9 @@ def test_scope_attributes_preserialized(sentry_init, capture_items):
         assert isinstance(scope._attributes["instance"], str)
         assert isinstance(scope._attributes["dictionary"], str)
 
-        sentry_sdk.metrics.count("test", 1)
+        mytracelight_sdk.metrics.count("test", 1)
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     metrics = [item.payload for item in items]
     (metric,) = metrics
@@ -189,15 +189,15 @@ def test_scope_attributes_preserialized(sentry_init, capture_items):
     assert isinstance(metric["attributes"]["dictionary"], str)
 
 
-def test_user_attributes(sentry_init, capture_items):
-    sentry_init(
+def test_user_attributes(mytracelight_init, capture_items):
+    mytracelight_init(
         traces_sample_rate=1.0,
         data_collection={"user_info": True},
     )
 
     items = capture_items("trace_metric", "span")
 
-    sentry_sdk.set_user(
+    mytracelight_sdk.set_user(
         {
             "id": "123456",
             "username": "username",
@@ -206,10 +206,10 @@ def test_user_attributes(sentry_init, capture_items):
         }
     )
 
-    with sentry_sdk.start_span(name="login"):
-        sentry_sdk.metrics.count("test", 1)
+    with mytracelight_sdk.start_span(name="login"):
+        mytracelight_sdk.metrics.count("test", 1)
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     metric, span = [item.payload for item in items]
 
@@ -232,17 +232,17 @@ def test_user_attributes(sentry_init, capture_items):
         (float("nan"), "nan"),
     ],
 )
-def test_unserializable_attributes(sentry_init, capture_items, bad_value, expected):
-    sentry_init(
+def test_unserializable_attributes(mytracelight_init, capture_items, bad_value, expected):
+    mytracelight_init(
         traces_sample_rate=1.0,
     )
 
     items = capture_items("span")
 
-    with sentry_sdk.traces.start_span(name="login", attributes={"bad_attr": bad_value}):
+    with mytracelight_sdk.traces.start_span(name="login", attributes={"bad_attr": bad_value}):
         pass
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     assert items
 

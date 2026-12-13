@@ -7,7 +7,7 @@ TBD
 Logging
 =======
 
-.. module:: sentry_sdk.integrations.logging
+.. module:: mytracelight_sdk.integrations.logging
 
 .. autofunction:: ignore_logger
 

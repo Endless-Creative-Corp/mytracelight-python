@@ -9,10 +9,10 @@ from arq.jobs import Job
 from arq.utils import timestamp_ms
 from fakeredis.aioredis import FakeRedis
 
-import sentry_sdk
-from sentry_sdk import get_client
-from sentry_sdk.consts import OP, SPANDATA
-from sentry_sdk.integrations.arq import ArqIntegration
+import mytracelight_sdk
+from mytracelight_sdk import get_client
+from mytracelight_sdk.consts import OP, SPANDATA
+from mytracelight_sdk.integrations.arq import ArqIntegration
 from tests.integrations.utils import DATA_COLLECTION_QUEUES_CASES
 
 
@@ -42,7 +42,7 @@ def patch_fakeredis_info_command():
 
 
 @pytest.fixture
-def init_arq(sentry_init):
+def init_arq(mytracelight_init):
     def inner(
         cls_functions=None,
         cls_cron_jobs=None,
@@ -60,12 +60,12 @@ def init_arq(sentry_init):
         if kw_cron_jobs is not None:
             kwargs["cron_jobs"] = kw_cron_jobs
 
-        sentry_init_kwargs = {
+        mytracelight_init_kwargs = {
             "integrations": [ArqIntegration()],
             "traces_sample_rate": 1.0,
         }
-        sentry_init_kwargs.update(init_kwargs or {})
-        sentry_init(**sentry_init_kwargs)
+        mytracelight_init_kwargs.update(init_kwargs or {})
+        mytracelight_init(**mytracelight_init_kwargs)
 
         server = FakeRedis()
         pool = ArqRedis(pool_or_conn=server.connection_pool)
@@ -89,7 +89,7 @@ def init_arq(sentry_init):
 
 
 @pytest.fixture
-def init_arq_with_dict_settings(sentry_init):
+def init_arq_with_dict_settings(mytracelight_init):
     def inner(
         cls_functions=None,
         cls_cron_jobs=None,
@@ -107,12 +107,12 @@ def init_arq_with_dict_settings(sentry_init):
         if kw_cron_jobs is not None:
             kwargs["cron_jobs"] = kw_cron_jobs
 
-        sentry_init_kwargs = {
+        mytracelight_init_kwargs = {
             "integrations": [ArqIntegration()],
             "traces_sample_rate": 1.0,
         }
-        sentry_init_kwargs.update(init_kwargs or {})
-        sentry_init(**sentry_init_kwargs)
+        mytracelight_init_kwargs.update(init_kwargs or {})
+        mytracelight_init(**mytracelight_init_kwargs)
 
         server = FakeRedis()
         pool = ArqRedis(pool_or_conn=server.connection_pool)
@@ -137,7 +137,7 @@ def init_arq_with_dict_settings(sentry_init):
 
 
 @pytest.fixture
-def init_arq_with_kwarg_settings(sentry_init):
+def init_arq_with_kwarg_settings(mytracelight_init):
     """Test fixture that passes settings_cls as keyword argument only."""
 
     def inner(
@@ -157,12 +157,12 @@ def init_arq_with_kwarg_settings(sentry_init):
         if kw_cron_jobs is not None:
             kwargs["cron_jobs"] = kw_cron_jobs
 
-        sentry_init_kwargs = {
+        mytracelight_init_kwargs = {
             "integrations": [ArqIntegration()],
             "traces_sample_rate": 1.0,
         }
-        sentry_init_kwargs.update(init_kwargs or {})
-        sentry_init(**sentry_init_kwargs)
+        mytracelight_init_kwargs.update(init_kwargs or {})
+        mytracelight_init(**mytracelight_init_kwargs)
 
         server = FakeRedis()
         pool = ArqRedis(pool_or_conn=server.connection_pool)
@@ -240,7 +240,7 @@ async def test_job_retry(
 
     await worker.run_job(job.job_id, timestamp_ms())
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
 
     # The retry re-enqueue happens without an active span, so no producer
@@ -253,7 +253,7 @@ async def test_job_retry(
 
     await worker.run_job(job.job_id, timestamp_ms())
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
 
     assert spans[5]["attributes"]["sentry.op"] == OP.QUEUE_PROCESS
@@ -323,7 +323,7 @@ async def test_worker_jobs(
         cron_extra = error_cron_event["extra"]["arq-job"]
         assert cron_extra["task"] == "cron:division"
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items if item.type == "span"]
 
     task_spans = [
@@ -403,10 +403,10 @@ async def test_enqueue_job(
     pool, _ = init_fixture_method(**{source: [dummy_job]})
     items = capture_items("span")
 
-    with sentry_sdk.start_span(name="custom parent") as span:
+    with mytracelight_sdk.start_span(name="custom parent") as span:
         await pool.enqueue_job("dummy_job")
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
 
     assert spans[2]["is_segment"] is True
@@ -462,10 +462,10 @@ async def test_span_origin_producer(
     pool, _ = init_fixture_method(**{source: [dummy_job]})
     items = capture_items("span")
 
-    with sentry_sdk.start_span(name="custom parent"):
+    with mytracelight_sdk.start_span(name="custom parent"):
         await pool.enqueue_job("dummy_job")
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     assert spans[2]["attributes"]["sentry.origin"] == "manual"
     assert spans[1]["attributes"]["sentry.origin"] == "auto.queue.arq"
@@ -494,7 +494,7 @@ async def test_span_origin_consumer(
 
     await worker.run_job(job.job_id, timestamp_ms())
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
 
     # No producer (queue.publish) span is created for the re-enqueue

@@ -40,7 +40,7 @@ def update() -> None:
     print("Effective minimal versions:")
     print(
         dedent("""
-        - The format is the same as _MIN_VERSIONS in sentry_sdk/integrations/__init__.py for easy replacing.
+        - The format is the same as _MIN_VERSIONS in mytracelight_sdk/integrations/__init__.py for easy replacing.
         - When updating these, make sure to also update:
             - The docs page for the integration
             - The lower bounds in extras_require in setup.py

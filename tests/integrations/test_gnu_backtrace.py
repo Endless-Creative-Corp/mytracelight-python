@@ -1,7 +1,7 @@
 import pytest
 
-from sentry_sdk import capture_exception
-from sentry_sdk.integrations.gnu_backtrace import GnuBacktraceIntegration
+from mytracelight_sdk import capture_exception
+from mytracelight_sdk.integrations.gnu_backtrace import GnuBacktraceIntegration
 
 LINES = r"""
 0. DB::Exception::Exception(DB::Exception::MessageMasked&&, int, bool) @ 0x000000000bfc38a4 in /usr/bin/clickhouse
@@ -63,8 +63,8 @@ LINES_NO_PATH = r"""
 @pytest.mark.parametrize(
     "input", LINES.strip().splitlines() + LINES_NO_PATH.strip().splitlines()
 )
-def test_basic(sentry_init, capture_events, input):
-    sentry_init(integrations=[GnuBacktraceIntegration()])
+def test_basic(mytracelight_init, capture_events, input):
+    mytracelight_init(integrations=[GnuBacktraceIntegration()])
     events = capture_events()
 
     try:

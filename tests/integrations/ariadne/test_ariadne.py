@@ -6,10 +6,10 @@ from fastapi.testclient import TestClient
 from flask import Flask, jsonify, request
 from flask import request as flask_request
 
-from sentry_sdk.integrations.ariadne import AriadneIntegration
-from sentry_sdk.integrations.fastapi import FastApiIntegration
-from sentry_sdk.integrations.flask import FlaskIntegration
-from sentry_sdk.integrations.starlette import StarletteIntegration
+from mytracelight_sdk.integrations.ariadne import AriadneIntegration
+from mytracelight_sdk.integrations.fastapi import FastApiIntegration
+from mytracelight_sdk.integrations.flask import FlaskIntegration
+from mytracelight_sdk.integrations.starlette import StarletteIntegration
 
 
 def schema_factory():
@@ -45,8 +45,8 @@ def schema_factory():
     return make_executable_schema(type_defs, query)
 
 
-def test_capture_validation_error(sentry_init, capture_events):
-    sentry_init(
+def test_capture_validation_error(mytracelight_init, capture_events):
+    mytracelight_init(
         integrations=[
             AriadneIntegration(),
             FastApiIntegration(),
@@ -82,8 +82,8 @@ def test_capture_validation_error(sentry_init, capture_events):
     assert event["request"]["data"] == query
 
 
-def test_no_event_if_no_errors_async(sentry_init, capture_events):
-    sentry_init(
+def test_no_event_if_no_errors_async(mytracelight_init, capture_events):
+    mytracelight_init(
         integrations=[
             AriadneIntegration(),
             FastApiIntegration(),
@@ -107,8 +107,8 @@ def test_no_event_if_no_errors_async(sentry_init, capture_events):
     assert len(events) == 0
 
 
-def test_no_event_if_no_errors_sync(sentry_init, capture_events):
-    sentry_init(
+def test_no_event_if_no_errors_sync(mytracelight_init, capture_events):
+    mytracelight_init(
         integrations=[AriadneIntegration(), FlaskIntegration()],
     )
     events = capture_events()
@@ -201,14 +201,14 @@ def graphql_client(request):
     ],
 )
 def test_request_data_collection(
-    sentry_init,
+    mytracelight_init,
     capture_events,
     graphql_client,
     data_collection,
     expect_query,
     expect_variables,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[
             AriadneIntegration(),
             FlaskIntegration(),
@@ -237,14 +237,14 @@ def test_request_data_collection(
 
 
 def test_request_data_collection_body_out_of_bounds_still_collects_variables(
-    sentry_init, capture_events, graphql_client
+    mytracelight_init, capture_events, graphql_client
 ):
     """
     When the request body exceeds ``max_request_body_size``, the document is
     dropped but variables (which are not subject to the bounds check) are
     still collected.
     """
-    sentry_init(
+    mytracelight_init(
         integrations=[
             AriadneIntegration(),
             FlaskIntegration(),
@@ -278,9 +278,9 @@ def test_request_data_collection_body_out_of_bounds_still_collects_variables(
     ],
 )
 def test_response_data_collection(
-    sentry_init, capture_events, graphql_client, http_bodies, expect_response
+    mytracelight_init, capture_events, graphql_client, http_bodies, expect_response
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[
             AriadneIntegration(),
             FlaskIntegration(),

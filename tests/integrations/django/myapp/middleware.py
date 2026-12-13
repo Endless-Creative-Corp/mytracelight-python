@@ -3,7 +3,7 @@ import django
 if django.VERSION >= (3, 1):
     from django.utils.decorators import sync_and_async_middleware
 
-    from sentry_sdk.integrations.django.asgi import (
+    from mytracelight_sdk.integrations.django.asgi import (
         iscoroutinefunction,
         markcoroutinefunction,
     )

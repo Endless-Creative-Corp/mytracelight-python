@@ -5,9 +5,9 @@ from threading import Thread
 import pytest
 from botocore.awsrequest import AWSHTTPConnection
 
-import sentry_sdk
-from sentry_sdk.integrations.stdlib import StdlibIntegration
-from sentry_sdk.utils import (
+import mytracelight_sdk
+from mytracelight_sdk.integrations.stdlib import StdlibIntegration
+from mytracelight_sdk.utils import (
     _get_aws_sigv4_signed_headers_from_authorization_header,
     _get_aws_sigv4_signed_headers_from_url_query_string,
 )
@@ -46,17 +46,17 @@ def _request(server, headers, path="/"):
 
 
 def test_aws_http_connection_adds_missing_unsigned_propagation_headers(
-    sentry_init,
+    mytracelight_init,
     local_http_server,
 ):
     """Add missing unsigned `sentry-trace` and `baggage`."""
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
         default_integrations=False,
         integrations=[StdlibIntegration()],
     )
     server, requests = local_http_server
-    with sentry_sdk.start_span(name="test"):  # type: ignore[attr-defined]
+    with mytracelight_sdk.start_span(name="test"):  # type: ignore[attr-defined]
         _request(server, [])
 
     headers: HTTPMessage = requests[0]
@@ -67,23 +67,23 @@ def test_aws_http_connection_adds_missing_unsigned_propagation_headers(
     assert len(baggage_headers) == 1
     assert baggage_headers[0].count("sentry-trace_id=") == 1
 
-    sentry_trace_headers = headers.get_all("sentry-trace")
-    assert sentry_trace_headers is not None
-    assert len(sentry_trace_headers) == 1
+    mytracelight_trace_headers = headers.get_all("sentry-trace")
+    assert mytracelight_trace_headers is not None
+    assert len(mytracelight_trace_headers) == 1
 
 
-def test_aws_http_connection_appends_baggage_but_preserves_sentry_trace(
-    sentry_init,
+def test_aws_http_connection_appends_baggage_but_preserves_mytracelight_trace(
+    mytracelight_init,
     local_http_server,
 ):
     """Append unsigned `baggage`; leave existing `sentry-trace` as-is."""
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
         default_integrations=False,
         integrations=[StdlibIntegration()],
     )
     server, requests = local_http_server
-    with sentry_sdk.start_span(name="test"):  # type: ignore[attr-defined]
+    with mytracelight_sdk.start_span(name="test"):  # type: ignore[attr-defined]
         _request(
             server,
             [
@@ -106,11 +106,11 @@ def test_aws_http_connection_appends_baggage_but_preserves_sentry_trace(
 
 
 def test_aws_http_connection_preserves_signed_propagation_headers(
-    sentry_init,
+    mytracelight_init,
     local_http_server,
 ):
     """Leave signed `sentry-trace` and `baggage` as-is."""
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
         default_integrations=False,
         integrations=[StdlibIntegration()],
@@ -124,7 +124,7 @@ def test_aws_http_connection_preserves_signed_propagation_headers(
         "SignedHeaders=baggage;host;sentry-trace, "
         "Signature=sixtyseven"
     )
-    with sentry_sdk.start_span(name="test"):  # type: ignore[attr-defined]
+    with mytracelight_sdk.start_span(name="test"):  # type: ignore[attr-defined]
         _request(
             server,
             [
@@ -150,11 +150,11 @@ def test_aws_http_connection_preserves_signed_propagation_headers(
 
 
 def test_aws_http_connection_preserves_query_signed_baggage(
-    sentry_init,
+    mytracelight_init,
     local_http_server,
 ):
     """Leave query-signed `baggage` as-is; add unsigned `sentry-trace`."""
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
         default_integrations=False,
         integrations=[StdlibIntegration()],
@@ -170,7 +170,7 @@ def test_aws_http_connection_preserves_query_signed_baggage(
         "&X-Amz-SignedHeaders=baggage%3Bhost"
         "&X-Amz-Signature=sixtyseven"
     )
-    with sentry_sdk.start_span(name="test"):  # type: ignore[attr-defined]
+    with mytracelight_sdk.start_span(name="test"):  # type: ignore[attr-defined]
         _request(
             server,
             [("baggage", "vendor=value")],
@@ -181,9 +181,9 @@ def test_aws_http_connection_preserves_query_signed_baggage(
     # query-signed `baggage`: leave as-is.
     assert headers.get_all("baggage") == ["vendor=value"]
     # unsigned `sentry-trace`: add it.
-    sentry_trace_headers = headers.get_all("sentry-trace")
-    assert sentry_trace_headers is not None
-    assert len(sentry_trace_headers) == 1
+    mytracelight_trace_headers = headers.get_all("sentry-trace")
+    assert mytracelight_trace_headers is not None
+    assert len(mytracelight_trace_headers) == 1
     assert _get_aws_sigv4_signed_headers_from_url_query_string(
         f"http://127.0.0.1:{server.server_port}{path}"
     ) >= {"baggage", "host"}

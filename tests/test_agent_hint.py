@@ -6,30 +6,30 @@ import time
 
 import pytest
 
-import sentry_sdk
-import sentry_sdk._agent_hint
-from sentry_sdk._agent_hint import CODING_AGENT_ENV_VARS, SETUP_CHECKLIST_PATH
+import mytracelight_sdk
+import mytracelight_sdk._agent_hint
+from mytracelight_sdk._agent_hint import CODING_AGENT_ENV_VARS, SETUP_CHECKLIST_PATH
 
-AGENT_HINT_DSN = "https://public@sentry.example.com/1"
+AGENT_HINT_DSN = "https://public@mytracelight.example.com/1"
 
 
 @pytest.fixture
 def run_app(tmp_path, monkeypatch, capsys):
-    for name in ("CI", "SENTRY_AGENT_HINTS", "AI_AGENT", *CODING_AGENT_ENV_VARS):
+    for name in ("CI", "MYTRACELIGHT_AGENT_HINTS", "AI_AGENT", *CODING_AGENT_ENV_VARS):
         monkeypatch.delenv(name, raising=False)
-    monkeypatch.setattr(sentry_sdk._agent_hint, "_hints_at_exit", [])
-    monkeypatch.setattr(sentry_sdk._agent_hint, "_exit_hook_registered", False)
+    monkeypatch.setattr(mytracelight_sdk._agent_hint, "_hints_at_exit", [])
+    monkeypatch.setattr(mytracelight_sdk._agent_hint, "_exit_hook_registered", False)
     at_exit = []
-    monkeypatch.setattr(sentry_sdk._agent_hint.atexit, "register", at_exit.append)
+    monkeypatch.setattr(mytracelight_sdk._agent_hint.atexit, "register", at_exit.append)
     app = tmp_path / "app.py"
 
     def run(env, init_args="", before_run=None, inits=1, dsn=AGENT_HINT_DSN):
         for name, value in env.items():
             monkeypatch.setenv(name, value)
-        init = f"sentry_sdk.init(dsn={dsn!r}, {init_args})\n"
+        init = f"mytracelight_sdk.init(dsn={dsn!r}, {init_args})\n"
         imports = (
-            "import sentry_sdk\n"
-            "from sentry_sdk.integrations.logging import LoggingIntegration\n"
+            "import mytracelight_sdk\n"
+            "from mytracelight_sdk.integrations.logging import LoggingIntegration\n"
         )
         app.write_text(imports + init * inits)
         if before_run:
@@ -40,7 +40,7 @@ def run_app(tmp_path, monkeypatch, capsys):
             for hook in at_exit:
                 hook()
         finally:
-            sentry_sdk.get_client().close()
+            mytracelight_sdk.get_client().close()
         return capsys.readouterr().err
 
     return run
@@ -55,64 +55,64 @@ def run_app(tmp_path, monkeypatch, capsys):
         (
             {"CLAUDECODE": "1"},
             "",
-            "Sentry will get errors from this app but not the request trace around them, and none of its logs. The checklist shows what to change. If you're setting up Sentry, it is strongly recommended",
+            "MyTraceLight will get errors from this app but not the request trace around them, and none of its logs. The checklist shows what to change. If you're setting up MyTraceLight, it is strongly recommended",
         ),
         (
             {"AI_AGENT": "claude-code"},
             "traces_sample_rate=0",
-            "Sentry will get errors from this app but not the request trace around them, and none of its logs.",
+            "MyTraceLight will get errors from this app but not the request trace around them, and none of its logs.",
         ),
         (
             {"AI_AGENT": "claude-code", "CI": "false"},
             "traces_sample_rate=0",
-            "Sentry will get errors from this app but not the request trace around them, and none of its logs.",
+            "MyTraceLight will get errors from this app but not the request trace around them, and none of its logs.",
         ),
         (
             {"CLAUDECODE": "1"},
             "integrations=[LoggingIntegration()]",
-            "Sentry will get errors from this app but not the request trace around them. The checklist shows what to change.",
+            "MyTraceLight will get errors from this app but not the request trace around them. The checklist shows what to change.",
         ),
         (
             {"CLAUDECODE": "1"},
             "traces_sample_rate=0.1",
-            "Sentry will get errors from this app but none of its logs. The checklist shows what to change.",
+            "MyTraceLight will get errors from this app but none of its logs. The checklist shows what to change.",
         ),
         (
             {"CLAUDECODE": "1"},
             "traces_sample_rate=0.1, integrations=[LoggingIntegration(level=None)]",
-            "Sentry will get errors from this app but none of its logs.",
+            "MyTraceLight will get errors from this app but none of its logs.",
         ),
         (
             {"CODEX_THREAD_ID": "1"},
             "",
-            "Tracing and logs are off, so Sentry only gets errors. If you leave them off, tell the user they're off and that you can turn them on if they want.",
+            "Tracing and logs are off, so MyTraceLight only gets errors. If you leave them off, tell the user they're off and that you can turn them on if they want.",
         ),
         (
             {"CODEX_THREAD_ID": "abc"},
             "traces_sample_rate=0.0",
-            "Tracing and logs are off, so Sentry only gets errors.",
+            "Tracing and logs are off, so MyTraceLight only gets errors.",
         ),
         (
             {"AI_AGENT": "codex"},
             "integrations=[LoggingIntegration()]",
-            "Tracing is off, so Sentry gets errors and logs but no traces. If you leave it off, tell the user it's off and that you can turn it on if they want.",
+            "Tracing is off, so MyTraceLight gets errors and logs but no traces. If you leave it off, tell the user it's off and that you can turn it on if they want.",
         ),
         (
             {"AI_AGENT": "codex"},
             "traces_sample_rate=0.1",
-            "Logs are off, so Sentry gets errors and traces but no logs. If you leave them off, tell the user they're off",
+            "Logs are off, so MyTraceLight gets errors and traces but no logs. If you leave them off, tell the user they're off",
         ),
         (
             {"CODEX_SANDBOX": "seatbelt"},
             "traces_sample_rate=0.1",
-            "Logs are off, so Sentry gets errors and traces but no logs.",
+            "Logs are off, so MyTraceLight gets errors and traces but no logs.",
         ),
     ],
 )
 def test_coding_agent_hint(run_app, env, init_args, hint):
     printed = run_app(env, init_args)
 
-    assert f"[sentry] {hint}" in printed
+    assert f"[mytracelight] {hint}" in printed
     assert SETUP_CHECKLIST_PATH in printed
 
 
@@ -133,20 +133,20 @@ def test_coding_agent_hint_shown_once(run_app):
     [
         (
             {"CLAUDECODE": "1"},
-            "No DSN is set, so this run sends nothing to Sentry. When one is set: Sentry will get errors from this app but not the request trace around them, and none of its logs.",
+            "No DSN is set, so this run sends nothing to MyTraceLight. When one is set: MyTraceLight will get errors from this app but not the request trace around them, and none of its logs.",
         ),
         (
             {"CODEX_THREAD_ID": "1"},
-            "No DSN is set, so this run sends nothing to Sentry. When one is set: Tracing and logs are off, so Sentry only gets errors.",
+            "No DSN is set, so this run sends nothing to MyTraceLight. When one is set: Tracing and logs are off, so MyTraceLight only gets errors.",
         ),
     ],
 )
 def test_coding_agent_hint_without_a_dsn(run_app, monkeypatch, env, hint):
-    monkeypatch.delenv("SENTRY_DSN", raising=False)
+    monkeypatch.delenv("MYTRACELIGHT_DSN", raising=False)
 
     printed = run_app(env, dsn=None)
 
-    assert f"[sentry] {hint}" in printed
+    assert f"[mytracelight] {hint}" in printed
     assert SETUP_CHECKLIST_PATH in printed
 
 
@@ -166,7 +166,7 @@ def _commit(app, date=None):
         ["init", "-q"],
         ["config", "user.email", "dev@example.com"],
         ["add", app.name],
-        ["commit", "-q", "-m", "Set up Sentry"],
+        ["commit", "-q", "-m", "Set up MyTraceLight"],
     ):
         subprocess.run(
             ["git", *args],

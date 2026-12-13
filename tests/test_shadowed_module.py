@@ -7,14 +7,14 @@ import types
 
 import pytest
 
-from sentry_sdk import integrations
-from sentry_sdk.integrations import Integration
+from mytracelight_sdk import integrations
+from mytracelight_sdk.integrations import Integration
 
 
 def pytest_generate_tests(metafunc):
     """
-    All submodules of sentry_sdk.integrations are picked up, so modules
-    without a subclass of sentry_sdk.integrations.Integration are also tested
+    All submodules of mytracelight_sdk.integrations are picked up, so modules
+    without a subclass of mytracelight_sdk.integrations.Integration are also tested
     for poorly gated imports.
 
     This approach was chosen to keep the implementation simple.
@@ -67,7 +67,7 @@ def find_unrecognized_dependencies(tree):
 
 
 def test_shadowed_modules_when_importing_integrations(
-    sentry_init, integration_submodule_name
+    mytracelight_init, integration_submodule_name
 ):
     """
     Check that importing integrations for third-party module raises an
@@ -78,8 +78,8 @@ def test_shadowed_modules_when_importing_integrations(
     be imported in the environment in which the tests run.
     """
     parts = integration_submodule_name.split(".")
-    module_path = pathlib.Path("sentry_sdk") / "integrations" / pathlib.Path(*parts)
-    import_path = ".".join(("sentry_sdk", "integrations", *parts))
+    module_path = pathlib.Path("mytracelight_sdk") / "integrations" / pathlib.Path(*parts)
+    import_path = ".".join(("mytracelight_sdk", "integrations", *parts))
 
     py_files = (
         list(module_path.rglob("*.py"))

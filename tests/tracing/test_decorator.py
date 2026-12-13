@@ -2,7 +2,7 @@ import inspect
 
 import pytest
 
-import sentry_sdk
+import mytracelight_sdk
 
 
 def my_example_function():
@@ -13,21 +13,21 @@ async def my_async_example_function():
     return "return_of_async_function"
 
 
-def test_trace_decorator(sentry_init, capture_items):
-    sentry_init(
+def test_trace_decorator(mytracelight_init, capture_items):
+    mytracelight_init(
         traces_sample_rate=1.0,
     )
 
     items = capture_items("span")
 
-    @sentry_sdk.trace
+    @mytracelight_sdk.trace
     def traced_function():
         return "ok"
 
     result = traced_function()
     assert result == "ok"
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
 
     assert len(spans) == 1
@@ -40,21 +40,21 @@ def test_trace_decorator(sentry_init, capture_items):
     assert span["status"] == "ok"
 
 
-def test_trace_decorator_arguments(sentry_init, capture_items):
-    sentry_init(
+def test_trace_decorator_arguments(mytracelight_init, capture_items):
+    mytracelight_init(
         traces_sample_rate=1.0,
     )
 
     items = capture_items("span")
 
-    @sentry_sdk.trace(name="traced", attributes={"traced.attribute": 123})
+    @mytracelight_sdk.trace(name="traced", attributes={"traced.attribute": 123})
     def traced_function():
         return "ok"
 
     result = traced_function()
     assert result == "ok"
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
 
     assert len(spans) == 1
@@ -66,22 +66,22 @@ def test_trace_decorator_arguments(sentry_init, capture_items):
     assert span["status"] == "ok"
 
 
-def test_trace_decorator_inactive(sentry_init, capture_items):
-    sentry_init(
+def test_trace_decorator_inactive(mytracelight_init, capture_items):
+    mytracelight_init(
         traces_sample_rate=1.0,
     )
 
     items = capture_items("span")
 
-    @sentry_sdk.trace(name="outer", active=False)
+    @mytracelight_sdk.trace(name="outer", active=False)
     def traced_function():
-        with sentry_sdk.start_span(name="inner"):
+        with mytracelight_sdk.start_span(name="inner"):
             return "ok"
 
     result = traced_function()
     assert result == "ok"
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
 
     assert len(spans) == 2
@@ -94,21 +94,21 @@ def test_trace_decorator_inactive(sentry_init, capture_items):
 
 
 @pytest.mark.asyncio
-async def test_trace_decorator_async(sentry_init, capture_items):
-    sentry_init(
+async def test_trace_decorator_async(mytracelight_init, capture_items):
+    mytracelight_init(
         traces_sample_rate=1.0,
     )
 
     items = capture_items("span")
 
-    @sentry_sdk.trace
+    @mytracelight_sdk.trace
     async def traced_function():
         return "ok"
 
     result = await traced_function()
     assert result == "ok"
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
 
     assert len(spans) == 1
@@ -123,21 +123,21 @@ async def test_trace_decorator_async(sentry_init, capture_items):
 
 
 @pytest.mark.asyncio
-async def test_trace_decorator_async_arguments(sentry_init, capture_items):
-    sentry_init(
+async def test_trace_decorator_async_arguments(mytracelight_init, capture_items):
+    mytracelight_init(
         traces_sample_rate=1.0,
     )
 
     items = capture_items("span")
 
-    @sentry_sdk.trace(name="traced", attributes={"traced.attribute": 123})
+    @mytracelight_sdk.trace(name="traced", attributes={"traced.attribute": 123})
     async def traced_function():
         return "ok"
 
     result = await traced_function()
     assert result == "ok"
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
 
     assert len(spans) == 1
@@ -150,22 +150,22 @@ async def test_trace_decorator_async_arguments(sentry_init, capture_items):
 
 
 @pytest.mark.asyncio
-async def test_trace_decorator_async_inactive(sentry_init, capture_items):
-    sentry_init(
+async def test_trace_decorator_async_inactive(mytracelight_init, capture_items):
+    mytracelight_init(
         traces_sample_rate=1.0,
     )
 
     items = capture_items("span")
 
-    @sentry_sdk.trace(name="outer", active=False)
+    @mytracelight_sdk.trace(name="outer", active=False)
     async def traced_function():
-        with sentry_sdk.start_span(name="inner"):
+        with mytracelight_sdk.start_span(name="inner"):
             return "ok"
 
     result = await traced_function()
     assert result == "ok"
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
 
     assert len(spans) == 2
@@ -177,24 +177,24 @@ async def test_trace_decorator_async_inactive(sentry_init, capture_items):
     assert span2["name"] == "outer"
 
 
-def test_trace_decorator_child(sentry_init, capture_items):
+def test_trace_decorator_child(mytracelight_init, capture_items):
     """Spans created with @trace show up as children if a span is active."""
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
     )
 
     items = capture_items("span")
 
-    @sentry_sdk.trace
+    @mytracelight_sdk.trace
     def _some_function_traced_stream(a, b, c):
         return True
 
-    with sentry_sdk.start_span(name="segment") as segment:
+    with mytracelight_sdk.start_span(name="segment") as segment:
         result = _some_function_traced_stream(1, 2, 3)
 
     assert result is True
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     assert len(items) == 2
     child_span, segment_span = items[0].payload, items[1].payload
@@ -209,24 +209,24 @@ def test_trace_decorator_child(sentry_init, capture_items):
 
 
 @pytest.mark.asyncio
-async def test_trace_decorator_async_child(sentry_init, capture_items):
+async def test_trace_decorator_async_child(mytracelight_init, capture_items):
     """Spans created with @trace show up as children if a span is active."""
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
     )
 
     items = capture_items("span")
 
-    @sentry_sdk.trace
+    @mytracelight_sdk.trace
     async def _some_function_traced_stream(a, b, c):
         return True
 
-    with sentry_sdk.start_span(name="segment") as segment:
+    with mytracelight_sdk.start_span(name="segment") as segment:
         result = await _some_function_traced_stream(1, 2, 3)
 
     assert result is True
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     assert len(items) == 2
     child_span, segment_span = items[0].payload, items[1].payload
@@ -240,15 +240,15 @@ async def test_trace_decorator_async_child(sentry_init, capture_items):
     assert "parent_span_id" not in segment_span
 
 
-def test_functions_to_trace_signature_unchanged_sync(sentry_init):
-    sentry_init(
+def test_functions_to_trace_signature_unchanged_sync(mytracelight_init):
+    mytracelight_init(
         traces_sample_rate=1.0,
     )
 
     def _some_function(a, b, c):
         pass
 
-    @sentry_sdk.trace
+    @mytracelight_sdk.trace
     def _some_function_traced_stream(a, b, c):
         pass
 
@@ -258,15 +258,15 @@ def test_functions_to_trace_signature_unchanged_sync(sentry_init):
 
 
 @pytest.mark.asyncio
-async def test_functions_to_trace_signature_unchanged_async(sentry_init):
-    sentry_init(
+async def test_functions_to_trace_signature_unchanged_async(mytracelight_init):
+    mytracelight_init(
         traces_sample_rate=1.0,
     )
 
     async def _some_function(a, b, c):
         pass
 
-    @sentry_sdk.trace
+    @mytracelight_sdk.trace
     async def _some_function_traced_stream(a, b, c):
         pass
 

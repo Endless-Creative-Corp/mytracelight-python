@@ -4,10 +4,10 @@ from unittest import mock
 import pytest
 from werkzeug.test import Client
 
-import sentry_sdk
-from sentry_sdk import capture_message
-from sentry_sdk.integrations.wsgi import (
-    SentryWsgiMiddleware,
+import mytracelight_sdk
+from mytracelight_sdk import capture_message
+from mytracelight_sdk.integrations.wsgi import (
+    MyTraceLightWsgiMiddleware,
     _ScopedResponse,
     get_request_url,
 )
@@ -44,9 +44,9 @@ class ExitingIterable:
         return type(self).__next__(self)
 
 
-def test_basic(sentry_init, crashing_app, capture_events):
-    sentry_init()
-    app = SentryWsgiMiddleware(crashing_app)
+def test_basic(mytracelight_init, crashing_app, capture_events):
+    mytracelight_init()
+    app = MyTraceLightWsgiMiddleware(crashing_app)
     client = Client(app)
     events = capture_events()
 
@@ -67,10 +67,10 @@ def test_basic(sentry_init, crashing_app, capture_events):
 @pytest.mark.parametrize("path_info", ("bark/", "/bark/"))
 @pytest.mark.parametrize("script_name", ("woof/woof", "woof/woof/"))
 def test_script_name_is_respected(
-    sentry_init, crashing_app, capture_events, script_name, path_info
+    mytracelight_init, crashing_app, capture_events, script_name, path_info
 ):
-    sentry_init()
-    app = SentryWsgiMiddleware(crashing_app)
+    mytracelight_init()
+    app = MyTraceLightWsgiMiddleware(crashing_app)
     client = Client(app)
     events = capture_events()
 
@@ -84,10 +84,10 @@ def test_script_name_is_respected(
 
 
 @pytest.mark.parametrize("zero_code", [0, None])
-def test_systemexit_zero_is_ignored(sentry_init, capture_events, zero_code):
-    sentry_init()
+def test_systemexit_zero_is_ignored(mytracelight_init, capture_events, zero_code):
+    mytracelight_init()
     iterable = ExitingIterable(lambda: SystemExit(zero_code))
-    app = SentryWsgiMiddleware(IterableApp(iterable))
+    app = MyTraceLightWsgiMiddleware(IterableApp(iterable))
     client = Client(app)
     events = capture_events()
 
@@ -98,10 +98,10 @@ def test_systemexit_zero_is_ignored(sentry_init, capture_events, zero_code):
 
 
 @pytest.mark.parametrize("nonzero_code", ["", "foo", 1, 2])
-def test_systemexit_nonzero_is_captured(sentry_init, capture_events, nonzero_code):
-    sentry_init()
+def test_systemexit_nonzero_is_captured(mytracelight_init, capture_events, nonzero_code):
+    mytracelight_init()
     iterable = ExitingIterable(lambda: SystemExit(nonzero_code))
-    app = SentryWsgiMiddleware(IterableApp(iterable))
+    app = MyTraceLightWsgiMiddleware(IterableApp(iterable))
     client = Client(app)
     events = capture_events()
 
@@ -117,10 +117,10 @@ def test_systemexit_nonzero_is_captured(sentry_init, capture_events, nonzero_cod
     assert event["level"] == "error"
 
 
-def test_keyboard_interrupt_is_captured(sentry_init, capture_events):
-    sentry_init()
+def test_keyboard_interrupt_is_captured(mytracelight_init, capture_events):
+    mytracelight_init()
     iterable = ExitingIterable(lambda: KeyboardInterrupt())
-    app = SentryWsgiMiddleware(IterableApp(iterable))
+    app = MyTraceLightWsgiMiddleware(IterableApp(iterable))
     client = Client(app)
     events = capture_events()
 
@@ -137,16 +137,16 @@ def test_keyboard_interrupt_is_captured(sentry_init, capture_events):
 
 
 def test_transaction_with_error(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
     def dogpark(environ, start_response):
         raise ValueError("Fetch aborted. The ball was not returned.")
 
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
     )
-    app = SentryWsgiMiddleware(dogpark)
+    app = MyTraceLightWsgiMiddleware(dogpark)
     client = Client(app)
 
     items = capture_items("event", "span")
@@ -154,7 +154,7 @@ def test_transaction_with_error(
     with pytest.raises(ValueError, match="Fetch aborted"):
         client.get("http://dogs.are.great/sit/stay/rollover/")
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     assert len(items) == 2
     assert items[0].type == "event"
@@ -189,7 +189,7 @@ def test_transaction_with_error(
     ],
 )
 def test_transaction_no_error(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     data_collection,
     expect_query,
@@ -198,18 +198,18 @@ def test_transaction_no_error(
         start_response("200 OK", [])
         return ["Go get the ball! Good dog!"]
 
-    sentry_init(
+    mytracelight_init(
         data_collection=data_collection,
         traces_sample_rate=1.0,
     )
-    app = SentryWsgiMiddleware(dogpark)
+    app = MyTraceLightWsgiMiddleware(dogpark)
     client = Client(app)
 
     items = capture_items("span")
 
     client.get("/dogs/are/great?toy=tennisball")
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     assert len(items) == 1
     span = items[0].payload
@@ -235,17 +235,17 @@ def test_transaction_no_error(
 
 
 def test_has_trace_if_performance_enabled(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
     def dogpark(environ, start_response):
         capture_message("Attempting to fetch the ball")
         raise ValueError("Fetch aborted. The ball was not returned.")
 
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
     )
-    app = SentryWsgiMiddleware(dogpark)
+    app = MyTraceLightWsgiMiddleware(dogpark)
     client = Client(app)
 
     items = capture_items("event", "span")
@@ -253,7 +253,7 @@ def test_has_trace_if_performance_enabled(
     with pytest.raises(ValueError, match="Fetch aborted"):
         client.get("http://dogs.are.great/sit/stay/rollover/")
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     msg_event, error_event, span_item = items
 
@@ -279,15 +279,15 @@ def test_has_trace_if_performance_enabled(
 
 
 def test_has_trace_if_performance_disabled(
-    sentry_init,
+    mytracelight_init,
     capture_events,
 ):
     def dogpark(environ, start_response):
         capture_message("Attempting to fetch the ball")
         raise ValueError("Fetch aborted. The ball was not returned.")
 
-    sentry_init()
-    app = SentryWsgiMiddleware(dogpark)
+    mytracelight_init()
+    app = MyTraceLightWsgiMiddleware(dogpark)
     client = Client(app)
     events = capture_events()
 
@@ -304,31 +304,31 @@ def test_has_trace_if_performance_disabled(
 
 
 def test_trace_from_headers_if_performance_enabled(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
     def dogpark(environ, start_response):
         capture_message("Attempting to fetch the ball")
         raise ValueError("Fetch aborted. The ball was not returned.")
 
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
     )
-    app = SentryWsgiMiddleware(dogpark)
+    app = MyTraceLightWsgiMiddleware(dogpark)
     client = Client(app)
 
     items = capture_items("event", "span")
 
     trace_id = "582b43a4192642f0b136d5159a501701"
-    sentry_trace_header = "{}-{}-{}".format(trace_id, "6e8f22c393e68f19", 1)
+    mytracelight_trace_header = "{}-{}-{}".format(trace_id, "6e8f22c393e68f19", 1)
 
     with pytest.raises(ValueError, match="Fetch aborted"):
         client.get(
             "http://dogs.are.great/sit/stay/rollover/",
-            headers={"sentry-trace": sentry_trace_header},
+            headers={"sentry-trace": mytracelight_trace_header},
         )
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     msg_event, error_event, span_item = items
 
@@ -338,25 +338,25 @@ def test_trace_from_headers_if_performance_enabled(
 
 
 def test_trace_from_headers_if_performance_disabled(
-    sentry_init,
+    mytracelight_init,
     capture_events,
 ):
     def dogpark(environ, start_response):
         capture_message("Attempting to fetch the ball")
         raise ValueError("Fetch aborted. The ball was not returned.")
 
-    sentry_init()
-    app = SentryWsgiMiddleware(dogpark)
+    mytracelight_init()
+    app = MyTraceLightWsgiMiddleware(dogpark)
     client = Client(app)
     events = capture_events()
 
     trace_id = "582b43a4192642f0b136d5159a501701"
-    sentry_trace_header = "{}-{}-{}".format(trace_id, "6e8f22c393e68f19", 1)
+    mytracelight_trace_header = "{}-{}-{}".format(trace_id, "6e8f22c393e68f19", 1)
 
     with pytest.raises(ValueError, match="Fetch aborted"):
         client.get(
             "http://dogs.are.great/sit/stay/rollover/",
-            headers={"sentry-trace": sentry_trace_header},
+            headers={"sentry-trace": mytracelight_trace_header},
         )
 
     msg_event, error_event = events
@@ -371,7 +371,7 @@ def test_trace_from_headers_if_performance_disabled(
 
 
 def test_traces_sampler_gets_correct_values_in_sampling_context(
-    sentry_init,
+    mytracelight_init,
     DictionaryContaining,
 ):
     def app(environ, start_response):
@@ -379,10 +379,10 @@ def test_traces_sampler_gets_correct_values_in_sampling_context(
         return ["Go get the ball! Good dog!"]
 
     traces_sampler = mock.Mock(return_value=True)
-    sentry_init(
+    mytracelight_init(
         traces_sampler=traces_sampler,
     )
-    app = SentryWsgiMiddleware(app)
+    app = MyTraceLightWsgiMiddleware(app)
     client = Client(app)
 
     client.get("/dogs/are/great/")
@@ -408,7 +408,7 @@ def test_traces_sampler_gets_correct_values_in_sampling_context(
 
 def test_session_mode_defaults_to_request_mode_in_wsgi_handler(
     capture_envelopes,
-    sentry_init,
+    mytracelight_init,
 ):
     """
     Test that ensures that even though the default `session_mode` for
@@ -421,17 +421,17 @@ def test_session_mode_defaults_to_request_mode_in_wsgi_handler(
         return ["Go get the ball! Good dog!"]
 
     traces_sampler = mock.Mock(return_value=True)
-    sentry_init(
+    mytracelight_init(
         traces_sampler=traces_sampler,
     )
-    app = SentryWsgiMiddleware(app)
+    app = MyTraceLightWsgiMiddleware(app)
     envelopes = capture_envelopes()
 
     client = Client(app)
 
     client.get("/dogs/are/great/")
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     session_envelopes = [
         e for e in envelopes if any(item.type == "sessions" for item in e.items)
@@ -447,7 +447,7 @@ def test_session_mode_defaults_to_request_mode_in_wsgi_handler(
 
 
 def test_auto_session_tracking_with_aggregates(
-    sentry_init,
+    mytracelight_init,
     capture_envelopes,
 ):
     """
@@ -462,10 +462,10 @@ def test_auto_session_tracking_with_aggregates(
         return ["Go get the ball! Good dog!"]
 
     traces_sampler = mock.Mock(return_value=True)
-    sentry_init(
+    mytracelight_init(
         traces_sampler=traces_sampler,
     )
-    app = SentryWsgiMiddleware(sample_app)
+    app = MyTraceLightWsgiMiddleware(sample_app)
     envelopes = capture_envelopes()
     assert len(envelopes) == 0
 
@@ -477,7 +477,7 @@ def test_auto_session_tracking_with_aggregates(
     except ZeroDivisionError:
         pass
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     count_item_types = Counter()
     for envelope in envelopes:
@@ -498,36 +498,36 @@ def test_auto_session_tracking_with_aggregates(
     assert sum(agg.get("crashed", 0) for agg in session_aggregates) == 1
 
 
-def test_span_origin_manual(sentry_init, capture_items):
+def test_span_origin_manual(mytracelight_init, capture_items):
     def dogpark(environ, start_response):
         start_response("200 OK", [])
         return ["Go get the ball! Good dog!"]
 
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
     )
-    app = SentryWsgiMiddleware(dogpark)
+    app = MyTraceLightWsgiMiddleware(dogpark)
 
     items = capture_items("span")
 
     client = Client(app)
     client.get("/dogs/are/great/")
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     assert len(items) == 1
     assert items[0].payload["attributes"]["sentry.origin"] == "manual"
 
 
-def test_span_origin_custom(sentry_init, capture_items):
+def test_span_origin_custom(mytracelight_init, capture_items):
     def dogpark(environ, start_response):
         start_response("200 OK", [])
         return ["Go get the ball! Good dog!"]
 
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
     )
-    app = SentryWsgiMiddleware(
+    app = MyTraceLightWsgiMiddleware(
         dogpark,
         span_origin="auto.dogpark.deluxe",
     )
@@ -537,7 +537,7 @@ def test_span_origin_custom(sentry_init, capture_items):
     client = Client(app)
     client.get("/dogs/are/great/")
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     assert len(items) == 1
     assert items[0].payload["attributes"]["sentry.origin"] == "auto.dogpark.deluxe"
@@ -553,9 +553,9 @@ def test_span_origin_custom(sentry_init, capture_items):
     ],
 )
 def test_file_response_wrapping(
-    sentry_init, has_file_wrapper, has_fileno, expect_wrapped
+    mytracelight_init, has_file_wrapper, has_fileno, expect_wrapped
 ):
-    sentry_init()
+    mytracelight_init()
 
     response_mock = mock.MagicMock()
     if not has_fileno:
@@ -569,7 +569,7 @@ def test_file_response_wrapping(
     if has_file_wrapper:
         environ_extra["wsgi.file_wrapper"] = mock.MagicMock()
 
-    middleware = SentryWsgiMiddleware(app)
+    middleware = MyTraceLightWsgiMiddleware(app)
 
     result = middleware(
         {
@@ -725,7 +725,7 @@ def test_get_request_url_x_forwarded_proto(environ, use_x_forwarded_for, expecte
     ],
 )
 def test_request_headers_data_collection(
-    sentry_init,
+    mytracelight_init,
     crashing_app,
     capture_events,
     capture_items,
@@ -733,8 +733,8 @@ def test_request_headers_data_collection(
     request_headers,
     expected_headers,
 ):
-    sentry_init(data_collection=data_collection, traces_sample_rate=1.0)
-    app = SentryWsgiMiddleware(crashing_app)
+    mytracelight_init(data_collection=data_collection, traces_sample_rate=1.0)
+    app = MyTraceLightWsgiMiddleware(crashing_app)
     client = Client(app)
     events = capture_events()
     items = capture_items("span")
@@ -746,7 +746,7 @@ def test_request_headers_data_collection(
 
     assert event["request"]["headers"] == expected_headers
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     (span,) = [item.payload for item in items]
     span_headers = {
         key: value
@@ -760,7 +760,7 @@ def test_request_headers_data_collection(
 
 
 def test_request_headers_data_collection_cookie_always_redacted(
-    sentry_init, crashing_app, capture_events, capture_items
+    mytracelight_init, crashing_app, capture_events, capture_items
 ):
     """
     The ``cookie``/``set-cookie`` headers are always redacted in the
@@ -771,7 +771,7 @@ def test_request_headers_data_collection_cookie_always_redacted(
     The middleware is driven with an explicit environ because werkzeug's test
     ``Client`` manages its own cookie jar and strips the ``Cookie`` header.
     """
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
         data_collection={
             "http_headers": {
@@ -779,7 +779,7 @@ def test_request_headers_data_collection_cookie_always_redacted(
             }
         },
     )
-    app = SentryWsgiMiddleware(crashing_app)
+    app = MyTraceLightWsgiMiddleware(crashing_app)
     events = capture_events()
     items = capture_items("span")
 
@@ -802,7 +802,7 @@ def test_request_headers_data_collection_cookie_always_redacted(
     assert headers["Cookie"] == "[Filtered]"
     assert headers["X-Custom-Header"] == "passthrough"
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     (span,) = [item.payload for item in items]
     assert span["attributes"]["http.request.header.cookie"] == ["[Filtered]"]
     assert span["attributes"]["http.request.header.x-custom-header"] == ["passthrough"]
@@ -837,10 +837,10 @@ def test_request_headers_data_collection_cookie_always_redacted(
     ],
 )
 def test_query_string_data_collection(
-    sentry_init, crashing_app, capture_events, data_collection, expected_query_string
+    mytracelight_init, crashing_app, capture_events, data_collection, expected_query_string
 ):
-    sentry_init(data_collection=data_collection)
-    app = SentryWsgiMiddleware(crashing_app)
+    mytracelight_init(data_collection=data_collection)
+    app = MyTraceLightWsgiMiddleware(crashing_app)
     client = Client(app)
     events = capture_events()
 
@@ -883,24 +883,24 @@ def test_query_string_data_collection(
     ],
 )
 def test_span_http_query_data_collection(
-    sentry_init, capture_items, data_collection, expected_query
+    mytracelight_init, capture_items, data_collection, expected_query
 ):
     def dogpark(environ, start_response):
         start_response("200 OK", [])
         return ["Go get the ball! Good dog!"]
 
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
         data_collection=data_collection,
     )
-    app = SentryWsgiMiddleware(dogpark)
+    app = MyTraceLightWsgiMiddleware(dogpark)
     client = Client(app)
 
     items = capture_items("span")
 
     client.get("/dogs/are/great?toy=tennisball&color=red&auth=secret")
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     (span,) = [item.payload for item in items]
 
@@ -918,26 +918,26 @@ def test_span_http_query_data_collection(
 
 @pytest.mark.parametrize("data_collection, expect_ip", DATA_COLLECTION_USER_INFO_CASES)
 def test_user_info_span_attributes_data_collection(
-    sentry_init, capture_items, data_collection, expect_ip
+    mytracelight_init, capture_items, data_collection, expect_ip
 ):
     def dogpark(environ, start_response):
-        with sentry_sdk.start_span(name="child-span"):
+        with mytracelight_sdk.start_span(name="child-span"):
             pass
         start_response("200 OK", [])
         return ["Go get the ball! Good dog!"]
 
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
         data_collection=data_collection,
     )
-    app = SentryWsgiMiddleware(dogpark)
+    app = MyTraceLightWsgiMiddleware(dogpark)
     client = Client(app)
 
     items = capture_items("span")
 
     client.get("/dogs/are/great/", environ_base={"REMOTE_ADDR": "127.0.0.1"})
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     child_span, server_span = [item.payload for item in items]
 
@@ -953,10 +953,10 @@ def test_user_info_span_attributes_data_collection(
 
 @pytest.mark.parametrize("data_collection, expect_ip", DATA_COLLECTION_USER_INFO_CASES)
 def test_user_info_error_event_data_collection(
-    sentry_init, crashing_app, capture_events, data_collection, expect_ip
+    mytracelight_init, crashing_app, capture_events, data_collection, expect_ip
 ):
-    sentry_init(data_collection=data_collection)
-    app = SentryWsgiMiddleware(crashing_app)
+    mytracelight_init(data_collection=data_collection)
+    app = MyTraceLightWsgiMiddleware(crashing_app)
     client = Client(app)
     events = capture_events()
 
@@ -974,10 +974,10 @@ def test_user_info_error_event_data_collection(
 
 
 def test_error_event_no_user_ip_address_without_remote_addr(
-    sentry_init, crashing_app, capture_events
+    mytracelight_init, crashing_app, capture_events
 ):
-    sentry_init(data_collection={"user_info": True})
-    app = SentryWsgiMiddleware(crashing_app)
+    mytracelight_init(data_collection={"user_info": True})
+    app = MyTraceLightWsgiMiddleware(crashing_app)
     client = Client(app)
     events = capture_events()
 
@@ -1016,24 +1016,24 @@ def test_error_event_no_user_ip_address_without_remote_addr(
     ],
 )
 def test_is_localhost_attribute(
-    sentry_init, capture_items, client_kwargs, is_localhost
+    mytracelight_init, capture_items, client_kwargs, is_localhost
 ):
     def dogpark(environ, start_response):
-        with sentry_sdk.start_span(name="child-span"):
+        with mytracelight_sdk.start_span(name="child-span"):
             pass
         start_response("200 OK", [])
         return ["woof"]
 
-    sentry_init(traces_sample_rate=1.0)
+    mytracelight_init(traces_sample_rate=1.0)
 
-    app = SentryWsgiMiddleware(dogpark)
+    app = MyTraceLightWsgiMiddleware(dogpark)
     client = Client(app)
 
     items = capture_items("span")
 
     client.get(**client_kwargs)
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     child_span, server_span = [item.payload for item in items]
 
@@ -1041,25 +1041,25 @@ def test_is_localhost_attribute(
     assert child_span["attributes"]["sentry.is_localhost"] is is_localhost
 
 
-def test_user_agent_attribute(sentry_init, capture_items):
+def test_user_agent_attribute(mytracelight_init, capture_items):
     def dogpark(environ, start_response):
-        with sentry_sdk.start_span(name="child-span"):
+        with mytracelight_sdk.start_span(name="child-span"):
             pass
         start_response("200 OK", [])
         return ["woof"]
 
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
     )
 
-    app = SentryWsgiMiddleware(dogpark)
+    app = MyTraceLightWsgiMiddleware(dogpark)
     client = Client(app)
 
     items = capture_items("span")
 
     client.get("/dogs/", headers={"User-Agent": "TestBrowser/1.0"})
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     child_span, server_span = [item.payload for item in items]
 
@@ -1067,19 +1067,19 @@ def test_user_agent_attribute(sentry_init, capture_items):
     assert child_span["attributes"]["user_agent.original"] == "TestBrowser/1.0"
 
 
-def test_ignore_spans_request_attributes(sentry_init, capture_items):
+def test_ignore_spans_request_attributes(mytracelight_init, capture_items):
     def dogpark(environ, start_response):
-        with sentry_sdk.start_span(name="child-span"):
+        with mytracelight_sdk.start_span(name="child-span"):
             pass
         start_response("200 OK", [])
         return ["woof"]
 
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
         ignore_spans=[{"attributes": {"url.path": "/health"}}],
     )
 
-    app = SentryWsgiMiddleware(dogpark)
+    app = MyTraceLightWsgiMiddleware(dogpark)
     client = Client(app)
 
     items = capture_items("span")
@@ -1087,7 +1087,7 @@ def test_ignore_spans_request_attributes(sentry_init, capture_items):
     client.get("/health")
     client.get("/dogs/")
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     child_span, server_span = [item.payload for item in items]
     assert child_span["name"] == "child-span"

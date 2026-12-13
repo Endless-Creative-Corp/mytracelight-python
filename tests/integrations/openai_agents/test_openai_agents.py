@@ -27,7 +27,7 @@ from agents.tool import HostedMCPTool
 from openai import AsyncOpenAI, InternalServerError
 from openai.types.responses.tool_param import CodeInterpreter, ImageGeneration
 
-from sentry_sdk.integrations import DidNotEnable
+from mytracelight_sdk.integrations import DidNotEnable
 
 try:
     from agents import (
@@ -66,13 +66,13 @@ except ImportError:
 
 from typing import Any, cast
 
-import sentry_sdk
-from sentry_sdk.consts import OP, SPANDATA
-from sentry_sdk.integrations.logging import LoggingIntegration
-from sentry_sdk.integrations.openai_agents import OpenAIAgentsIntegration
-from sentry_sdk.integrations.openai_agents.utils import _set_input_data, safe_serialize
-from sentry_sdk.integrations.stdlib import StdlibIntegration
-from sentry_sdk.utils import package_version
+import mytracelight_sdk
+from mytracelight_sdk.consts import OP, SPANDATA
+from mytracelight_sdk.integrations.logging import LoggingIntegration
+from mytracelight_sdk.integrations.openai_agents import OpenAIAgentsIntegration
+from mytracelight_sdk.integrations.openai_agents.utils import _set_input_data, safe_serialize
+from mytracelight_sdk.integrations.stdlib import StdlibIntegration
+from mytracelight_sdk.utils import package_version
 
 OPENAI_VERSION = package_version("openai")
 
@@ -267,7 +267,7 @@ class TrackingComputer(Computer):
 
 @pytest.mark.asyncio
 async def test_tool_definitions(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     test_agent,
     nonstreaming_responses_model_response,
@@ -403,7 +403,7 @@ async def test_tool_definitions(
         "send",
         return_value=response,
     ) as _:
-        sentry_init(
+        mytracelight_init(
             integrations=[OpenAIAgentsIntegration()],
             disabled_integrations=[StdlibIntegration],
             traces_sample_rate=1.0,
@@ -425,7 +425,7 @@ async def test_tool_definitions(
         assert result is not None
         assert result.final_output == "Hello, how can I help you?"
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     ai_client_span = next(
         span for span in spans if span["attributes"]["sentry.op"] == OP.GEN_AI_CHAT
@@ -439,7 +439,7 @@ async def test_tool_definitions(
 
 @pytest.mark.asyncio
 async def test_agent_invocation_span_no_sensitive_data(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     test_agent,
     nonstreaming_responses_model_response,
@@ -473,7 +473,7 @@ async def test_agent_invocation_span_no_sensitive_data(
         "send",
         return_value=response,
     ) as _:
-        sentry_init(
+        mytracelight_init(
             integrations=[OpenAIAgentsIntegration()],
             disabled_integrations=[StdlibIntegration],
             traces_sample_rate=1.0,
@@ -494,7 +494,7 @@ async def test_agent_invocation_span_no_sensitive_data(
         assert result is not None
         assert result.final_output == "Hello, how can I help you?"
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     invoke_agent_span = next(
         span
@@ -716,7 +716,7 @@ async def test_agent_invocation_span_no_sensitive_data(
     ],
 )
 async def test_agent_invocation_span(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     test_agent_with_instructions,
     nonstreaming_responses_model_response,
@@ -756,7 +756,7 @@ async def test_agent_invocation_span(
         "send",
         return_value=response,
     ) as _:
-        sentry_init(
+        mytracelight_init(
             integrations=[OpenAIAgentsIntegration()],
             disabled_integrations=[StdlibIntegration],
             traces_sample_rate=1.0,
@@ -779,7 +779,7 @@ async def test_agent_invocation_span(
         assert result is not None
         assert result.final_output == "Hello, how can I help you?"
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     ai_client_span, invoke_agent_span = spans
 
@@ -817,7 +817,7 @@ async def test_agent_invocation_span(
 
 @pytest.mark.asyncio
 async def test_client_span_custom_model(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     test_agent_custom_model,
     nonstreaming_responses_model_response,
@@ -854,7 +854,7 @@ async def test_client_span_custom_model(
         "send",
         return_value=response,
     ) as _:
-        sentry_init(
+        mytracelight_init(
             integrations=[OpenAIAgentsIntegration()],
             disabled_integrations=[StdlibIntegration],
             traces_sample_rate=1.0,
@@ -869,7 +869,7 @@ async def test_client_span_custom_model(
         assert result is not None
         assert result.final_output == "Hello, how can I help you?"
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     ai_client_span = next(
         span for span in spans if span["attributes"]["sentry.op"] == OP.GEN_AI_CHAT
@@ -880,7 +880,7 @@ async def test_client_span_custom_model(
 
 
 def test_agent_invocation_span_sync_no_sensitive_data(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     test_agent,
     nonstreaming_responses_model_response,
@@ -917,7 +917,7 @@ def test_agent_invocation_span_sync_no_sensitive_data(
         "send",
         return_value=response,
     ) as _:
-        sentry_init(
+        mytracelight_init(
             integrations=[OpenAIAgentsIntegration()],
             disabled_integrations=[StdlibIntegration],
             traces_sample_rate=1.0,
@@ -936,7 +936,7 @@ def test_agent_invocation_span_sync_no_sensitive_data(
         assert result is not None
         assert result.final_output == "Hello, how can I help you?"
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
 
     invoke_agent_span = next(
@@ -1155,7 +1155,7 @@ def test_agent_invocation_span_sync_no_sensitive_data(
     ],
 )
 def test_agent_invocation_span_sync(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     test_agent_with_instructions,
     nonstreaming_responses_model_response,
@@ -1196,7 +1196,7 @@ def test_agent_invocation_span_sync(
         "send",
         return_value=response,
     ) as _:
-        sentry_init(
+        mytracelight_init(
             integrations=[OpenAIAgentsIntegration()],
             disabled_integrations=[StdlibIntegration],
             traces_sample_rate=1.0,
@@ -1219,7 +1219,7 @@ def test_agent_invocation_span_sync(
         assert result is not None
         assert result.final_output == "Hello, how can I help you?"
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     ai_client_span, invoke_agent_span = spans
 
@@ -1252,7 +1252,7 @@ def test_agent_invocation_span_sync(
 @pytest.mark.parametrize("user_hooks", [True, False])
 @pytest.mark.asyncio
 async def test_tool_execution_span(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     test_agent,
     simple_test_tool,
@@ -1317,7 +1317,7 @@ async def test_tool_execution_span(
         "send",
         side_effect=[tool_response, final_response],
     ) as _:
-        sentry_init(
+        mytracelight_init(
             integrations=[OpenAIAgentsIntegration()],
             disabled_integrations=[StdlibIntegration],
             traces_sample_rate=1.0,
@@ -1338,7 +1338,7 @@ async def test_tool_execution_span(
             hooks=RunHooks() if user_hooks else None,
         )
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
 
     agent_span = next(
@@ -1512,7 +1512,7 @@ async def test_tool_execution_span(
 @pytest.mark.parametrize("user_hooks", [True, False])
 @pytest.mark.asyncio
 async def test_run_streamed_tool_execution_span(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     test_agent,
     simple_test_tool,
@@ -1584,7 +1584,7 @@ async def test_run_streamed_tool_execution_span(
         "send",
         side_effect=[tool_response, final_response],
     ) as _:
-        sentry_init(
+        mytracelight_init(
             integrations=[OpenAIAgentsIntegration()],
             disabled_integrations=[StdlibIntegration],
             traces_sample_rate=1.0,
@@ -1608,7 +1608,7 @@ async def test_run_streamed_tool_execution_span(
         async for event in result.stream_events():
             pass
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
 
     agent_span = next(
@@ -1645,7 +1645,7 @@ async def test_run_streamed_tool_execution_span(
 
 @pytest.fixture
 def run_tool_agent(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     test_agent,
     get_model_response,
@@ -1705,7 +1705,7 @@ def run_tool_agent(
             "send",
             side_effect=[tool_response, final_response],
         ) as _:
-            sentry_init(
+            mytracelight_init(
                 integrations=[OpenAIAgentsIntegration()],
                 disabled_integrations=[StdlibIntegration],
                 traces_sample_rate=1.0,
@@ -1721,7 +1721,7 @@ def run_tool_agent(
                 run_config=test_run_config,
                 **(run_kwargs or {}),
             )
-        sentry_sdk.flush()
+        mytracelight_sdk.flush()
         tool_span = next(
             item.payload
             for item in items
@@ -1818,7 +1818,7 @@ async def test_tool_execution_span_non_sensitive_data_always_set(
 
 @pytest.mark.asyncio
 async def test_hosted_mcp_tool_propagation_header_streamed(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     test_agent,
     get_model_response,
@@ -1849,7 +1849,7 @@ async def test_hosted_mcp_tool_propagation_header_streamed(
         model=model,
     )
 
-    sentry_init(
+    mytracelight_init(
         integrations=[OpenAIAgentsIntegration()],
         traces_sample_rate=1.0,
         release="d08ebdb9309e1b004c6f52202de58a09c2268e42",
@@ -1928,13 +1928,13 @@ async def test_hosted_mcp_tool_propagation_header_streamed(
         "send",
         return_value=response,
     ) as create, mock.patch(
-        "sentry_sdk.tracing_utils.Random.randrange", return_value=500000
+        "mytracelight_sdk.tracing_utils.Random.randrange", return_value=500000
     ):
-        sentry_sdk.continue_trace(
+        mytracelight_sdk.continue_trace(
             {"sentry-trace": "01234567890123456789012345678901-0000000000000000"}
         )
 
-        with sentry_sdk.start_span(
+        with mytracelight_sdk.start_span(
             name="/interactions/other-dogs/new-dog",
             attributes={
                 "sentry.op": "greeting.sniff",
@@ -1949,7 +1949,7 @@ async def test_hosted_mcp_tool_propagation_header_streamed(
             async for event in result.stream_events():
                 pass
 
-        sentry_sdk.flush()
+        mytracelight_sdk.flush()
         spans = [item.payload for item in items]
 
         ai_client_span = next(
@@ -1988,7 +1988,7 @@ async def test_hosted_mcp_tool_propagation_header_streamed(
 
 @pytest.mark.asyncio
 async def test_hosted_mcp_tool_propagation_headers(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     test_agent,
     get_model_response,
@@ -2016,7 +2016,7 @@ async def test_hosted_mcp_tool_propagation_headers(
         model=model,
     )
 
-    sentry_init(
+    mytracelight_init(
         integrations=[OpenAIAgentsIntegration()],
         traces_sample_rate=1.0,
         release="d08ebdb9309e1b004c6f52202de58a09c2268e42",
@@ -2030,13 +2030,13 @@ async def test_hosted_mcp_tool_propagation_headers(
         "send",
         return_value=response,
     ) as send, mock.patch(
-        "sentry_sdk.tracing_utils.Random.randrange", return_value=500000
+        "mytracelight_sdk.tracing_utils.Random.randrange", return_value=500000
     ):
-        sentry_sdk.continue_trace(
+        mytracelight_sdk.continue_trace(
             {"sentry-trace": "01234567890123456789012345678901-0000000000000000"}
         )
 
-        with sentry_sdk.start_span(
+        with mytracelight_sdk.start_span(
             name="/interactions/other-dogs/new-dog",
             attributes={
                 "sentry.op": "greeting.sniff",
@@ -2048,7 +2048,7 @@ async def test_hosted_mcp_tool_propagation_headers(
                 run_config=test_run_config,
             )
 
-        sentry_sdk.flush()
+        mytracelight_sdk.flush()
         spans = [item.payload for item in items]
 
         ai_client_span = next(
@@ -2087,7 +2087,7 @@ async def test_hosted_mcp_tool_propagation_headers(
 
 @pytest.mark.asyncio
 async def test_model_behavior_error(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     test_agent,
     simple_test_tool,
@@ -2119,7 +2119,7 @@ async def test_model_behavior_error(
 
         mock_get_response.side_effect = [tool_response]
 
-        sentry_init(
+        mytracelight_init(
             integrations=[OpenAIAgentsIntegration()],
             disabled_integrations=[StdlibIntegration],
             traces_sample_rate=1.0,
@@ -2140,7 +2140,7 @@ async def test_model_behavior_error(
                 run_config=test_run_config,
             )
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
 
     (
@@ -2157,7 +2157,7 @@ async def test_model_behavior_error(
 
 @pytest.mark.asyncio
 async def test_run_error_handling(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     test_agent,
 ):
@@ -2169,7 +2169,7 @@ async def test_run_error_handling(
     ) as mock_get_response:
         mock_get_response.side_effect = Exception("Model Error")
 
-        sentry_init(
+        mytracelight_init(
             integrations=[
                 OpenAIAgentsIntegration(),
                 LoggingIntegration(event_level=logging.CRITICAL),
@@ -2191,7 +2191,7 @@ async def test_run_error_handling(
     assert error_event["exception"]["values"][0]["value"] == "Model Error"
     assert error_event["exception"]["values"][0]["mechanism"]["type"] == "openai_agents"
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items if item.type == "span"]
     (
         ai_client_span,
@@ -2208,7 +2208,7 @@ async def test_run_error_handling(
 
 @pytest.mark.asyncio
 async def test_run_streamed_error_handling(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     test_agent,
 ):
@@ -2220,7 +2220,7 @@ async def test_run_streamed_error_handling(
     ) as mock_get_response:
         mock_get_response.side_effect = Exception("Model Error")
 
-        sentry_init(
+        mytracelight_init(
             integrations=[
                 OpenAIAgentsIntegration(),
                 LoggingIntegration(event_level=logging.CRITICAL),
@@ -2239,7 +2239,7 @@ async def test_run_streamed_error_handling(
             async for event in result.stream_events():
                 pass
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items if item.type == "span"]
     (
         ai_client_span,
@@ -2256,7 +2256,7 @@ async def test_run_streamed_error_handling(
 
 @pytest.mark.asyncio
 async def test_error_captures_input_data(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     test_agent,
 ):
@@ -2282,7 +2282,7 @@ async def test_error_captures_input_data(
         "send",
         return_value=response,
     ) as _:
-        sentry_init(
+        mytracelight_init(
             integrations=[
                 OpenAIAgentsIntegration(),
                 LoggingIntegration(event_level=logging.CRITICAL),
@@ -2307,7 +2307,7 @@ async def test_error_captures_input_data(
     assert error_event["exception"]["values"][0]["type"] == "InternalServerError"
     assert error_event["exception"]["values"][0]["value"] == "Error code: 500"
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items if item.type == "span"]
     ai_client_span = [
         s for s in spans if s["attributes"].get("sentry.op", "") == "gen_ai.chat"
@@ -2327,7 +2327,7 @@ async def test_error_captures_input_data(
 
 @pytest.mark.asyncio
 async def test_span_status_error(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     test_agent,
 ):
@@ -2336,7 +2336,7 @@ async def test_span_status_error(
     ) as mock_get_response:
         mock_get_response.side_effect = ValueError("Model Error")
 
-        sentry_init(
+        mytracelight_init(
             integrations=[
                 OpenAIAgentsIntegration(),
                 LoggingIntegration(event_level=logging.CRITICAL),
@@ -2355,7 +2355,7 @@ async def test_span_status_error(
     (error,) = (item.payload for item in items if item.type == "event")
     assert error["level"] == "error"
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items if item.type == "span"]
     assert spans[0]["status"] == "error"
 
@@ -2375,9 +2375,9 @@ async def test_span_status_error(
         ),  # Should stay "assistant"
     ],
 )
-def test_openai_agents_message_role_mapping(sentry_init, test_message, expected_role):
+def test_openai_agents_message_role_mapping(mytracelight_init, test_message, expected_role):
     """Test that OpenAI Agents integration properly maps message roles like 'ai' to 'assistant'"""
-    sentry_init(
+    mytracelight_init(
         integrations=[OpenAIAgentsIntegration()],
         traces_sample_rate=1.0,
         data_collection={
@@ -2390,11 +2390,11 @@ def test_openai_agents_message_role_mapping(sentry_init, test_message, expected_
 
     get_response_kwargs = {"input": [test_message]}
 
-    with sentry_sdk.start_span(name="test") as span:
+    with mytracelight_sdk.start_span(name="test") as span:
         _set_input_data(span, get_response_kwargs)
 
     # Verify that messages were processed and roles were mapped
-    from sentry_sdk.consts import SPANDATA
+    from mytracelight_sdk.consts import SPANDATA
 
     stored_messages = json.loads(span._attributes[SPANDATA.GEN_AI_REQUEST_MESSAGES])
 
@@ -2404,7 +2404,7 @@ def test_openai_agents_message_role_mapping(sentry_init, test_message, expected_
 
 @pytest.mark.asyncio
 async def test_tool_execution_error_tracing(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     test_agent,
     get_model_response,
@@ -2479,7 +2479,7 @@ async def test_tool_execution_error_tracing(
         "send",
         side_effect=[tool_response, final_response],
     ) as _:
-        sentry_init(
+        mytracelight_init(
             integrations=[OpenAIAgentsIntegration()],
             disabled_integrations=[StdlibIntegration],
             traces_sample_rate=1.0,
@@ -2500,7 +2500,7 @@ async def test_tool_execution_error_tracing(
             run_config=test_run_config,
         )
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
 
     # Find the execute_tool span
@@ -2525,7 +2525,7 @@ async def test_tool_execution_error_tracing(
 
 @pytest.mark.asyncio
 async def test_ai_client_span_includes_response_model(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     test_agent,
     get_model_response,
@@ -2582,7 +2582,7 @@ async def test_ai_client_span_includes_response_model(
         "send",
         return_value=response,
     ) as _:
-        sentry_init(
+        mytracelight_init(
             integrations=[OpenAIAgentsIntegration()],
             disabled_integrations=[StdlibIntegration],
             traces_sample_rate=1.0,
@@ -2601,7 +2601,7 @@ async def test_ai_client_span_includes_response_model(
 
         assert result is not None
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     ai_client_span = next(
         span for span in spans if span["attributes"]["sentry.op"] == OP.GEN_AI_CHAT
@@ -2615,7 +2615,7 @@ async def test_ai_client_span_includes_response_model(
 
 @pytest.mark.asyncio
 async def test_ai_client_span_response_model_with_chat_completions(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     get_model_response,
 ):
@@ -2677,7 +2677,7 @@ async def test_ai_client_span_response_model_with_chat_completions(
         "send",
         return_value=response,
     ) as _:
-        sentry_init(
+        mytracelight_init(
             integrations=[OpenAIAgentsIntegration()],
             disabled_integrations=[StdlibIntegration],
             traces_sample_rate=1.0,
@@ -2691,7 +2691,7 @@ async def test_ai_client_span_response_model_with_chat_completions(
 
         assert result is not None
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     ai_client_span = next(
         span for span in spans if span["attributes"]["sentry.op"] == OP.GEN_AI_CHAT
@@ -2707,7 +2707,7 @@ async def test_ai_client_span_response_model_with_chat_completions(
 
 @pytest.mark.asyncio
 async def test_invoke_agent_span_includes_response_model(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     test_agent,
     get_model_response,
@@ -2763,7 +2763,7 @@ async def test_invoke_agent_span_includes_response_model(
         "send",
         return_value=response,
     ) as _:
-        sentry_init(
+        mytracelight_init(
             integrations=[OpenAIAgentsIntegration()],
             disabled_integrations=[StdlibIntegration],
             traces_sample_rate=1.0,
@@ -2783,7 +2783,7 @@ async def test_invoke_agent_span_includes_response_model(
 
         assert result is not None
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     ai_client_span = next(
         span for span in spans if span["attributes"]["sentry.op"] == OP.GEN_AI_CHAT
@@ -2796,7 +2796,7 @@ async def test_invoke_agent_span_includes_response_model(
 
 @pytest.mark.asyncio
 async def test_invoke_agent_span_uses_last_response_model(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     test_agent,
     get_model_response,
@@ -2893,7 +2893,7 @@ async def test_invoke_agent_span_uses_last_response_model(
         "send",
         side_effect=[first_response, second_response],
     ) as _:
-        sentry_init(
+        mytracelight_init(
             integrations=[OpenAIAgentsIntegration()],
             disabled_integrations=[StdlibIntegration],
             traces_sample_rate=1.0,
@@ -2915,7 +2915,7 @@ async def test_invoke_agent_span_uses_last_response_model(
 
         assert result is not None
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
 
     first_ai_client_span = spans[0]
@@ -2931,17 +2931,17 @@ async def test_invoke_agent_span_uses_last_response_model(
 
 @pytest.mark.asyncio
 async def test_streaming_span_update_captures_response_data(
-    sentry_init, test_agent, mock_usage
+    mytracelight_init, test_agent, mock_usage
 ):
     """
     Test that update_ai_client_span correctly captures response text,
     usage data, and response model from a streaming response.
     """
-    from sentry_sdk.integrations.openai_agents.spans.ai_client import (
+    from mytracelight_sdk.integrations.openai_agents.spans.ai_client import (
         update_ai_client_span,
     )
 
-    sentry_init(
+    mytracelight_init(
         integrations=[OpenAIAgentsIntegration()],
         traces_sample_rate=1.0,
         data_collection={
@@ -2973,7 +2973,7 @@ async def test_streaming_span_update_captures_response_data(
     ]
 
     # Test the unified update function (works for both streaming and non-streaming)
-    with sentry_sdk.start_span(
+    with mytracelight_sdk.start_span(
         attributes={"sentry.op": "gen_ai.chat"}, name="test chat"
     ) as span:
         update_ai_client_span(span, mock_streaming_response)
@@ -2987,7 +2987,7 @@ async def test_streaming_span_update_captures_response_data(
 
 @pytest.mark.asyncio
 async def test_streaming_ttft_on_chat_span(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     test_agent,
     get_model_response,
@@ -3015,7 +3015,7 @@ async def test_streaming_ttft_on_chat_span(
         model=model,
     )
 
-    sentry_init(
+    mytracelight_init(
         integrations=[OpenAIAgentsIntegration()],
         traces_sample_rate=1.0,
     )
@@ -3120,7 +3120,7 @@ async def test_streaming_ttft_on_chat_span(
         async for event in result.stream_events():
             pass
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
 
     # Verify TTFT is recorded on the chat span
@@ -3134,7 +3134,7 @@ async def test_streaming_ttft_on_chat_span(
 
 @pytest.mark.asyncio
 async def test_conversation_id_on_all_spans(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     test_agent,
     nonstreaming_responses_model_response,
@@ -3171,7 +3171,7 @@ async def test_conversation_id_on_all_spans(
         "send",
         return_value=response,
     ) as _:
-        sentry_init(
+        mytracelight_init(
             integrations=[OpenAIAgentsIntegration()],
             disabled_integrations=[StdlibIntegration],
             traces_sample_rate=1.0,
@@ -3188,7 +3188,7 @@ async def test_conversation_id_on_all_spans(
 
         assert result is not None
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     invoke_agent_span = next(
         span
@@ -3208,7 +3208,7 @@ async def test_conversation_id_on_all_spans(
 
 @pytest.mark.asyncio
 async def test_conversation_id_on_tool_span(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     test_agent,
     get_model_response,
@@ -3304,7 +3304,7 @@ async def test_conversation_id_on_tool_span(
         "send",
         side_effect=[tool_response, final_response],
     ) as _:
-        sentry_init(
+        mytracelight_init(
             integrations=[OpenAIAgentsIntegration()],
             disabled_integrations=[StdlibIntegration],
             traces_sample_rate=1.0,
@@ -3319,7 +3319,7 @@ async def test_conversation_id_on_tool_span(
             conversation_id="conv_tool_test_456",
         )
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
 
     # Find the tool span

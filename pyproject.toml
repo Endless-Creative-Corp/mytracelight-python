@@ -111,8 +111,8 @@ omit = [
 [tool.coverage.paths]
 # Map the differing absolute prefixes (container vs. runner) back to one source.
 source = [
-    "sentry_sdk/",
-    "*/sentry_sdk/",
+    "mytracelight_sdk/",
+    "*/mytracelight_sdk/",
 ]
 
 [tool.coverage.report]
@@ -125,17 +125,17 @@ exclude_also = [
 #
 
 [tool.pytest.ini_options]
-addopts = "-vvv -rfEs -s --durations=5 --cov=./sentry_sdk --cov-branch --cov-report= --tb=short"
+addopts = "-vvv -rfEs -s --durations=5 --cov=./mytracelight_sdk --cov-branch --cov-report= --tb=short"
 asyncio_mode = "strict"
 asyncio_default_fixture_loop_scope = "function"
 markers = [
     "tests_internal_exceptions: Handle internal exceptions just as the SDK does, to test it. (Otherwise internal exceptions are recorded and reraised.)",
 ]
 filterwarnings = [
-    "error:::sentry_sdk\\b",
+    "error:::mytracelight_sdk\\b",
     "error::pytest.PytestUnraisableExceptionWarning",
-    "ignore:pkg_resources is deprecated as an API::sentry_sdk\\.utils",
-    "ignore:The model '.*' is deprecated and will reach end-of-life:DeprecationWarning:sentry_sdk\\.integrations\\.anthropic",
+    "ignore:pkg_resources is deprecated as an API::mytracelight_sdk\\.utils",
+    "ignore:The model '.*' is deprecated and will reach end-of-life:DeprecationWarning:mytracelight_sdk\\.integrations\\.anthropic",
     "ignore:coroutine 'patch_loop_close\\.<locals>\\._flush' was never awaited:RuntimeWarning",
     "ignore:Unclosed MongoClient:ResourceWarning",
     "ignore:unclosed database in <sqlite3\\.Connection:ResourceWarning",
@@ -151,7 +151,7 @@ nobeep = true
 
 [tool.mypy]
 files = [
-    "sentry_sdk",
+    "mytracelight_sdk",
     "tests",
     "scripts/find_raise_from_none.py",
     "scripts/init_serverless_sdk.py",
@@ -247,12 +247,12 @@ module = "blinker.*"
 ignore_missing_imports = true
 
 [[tool.mypy.overrides]]
-module = "sentry_sdk._queue"
+module = "mytracelight_sdk._queue"
 ignore_missing_imports = true
 disallow_untyped_defs = false
 
 [[tool.mypy.overrides]]
-module = "sentry_sdk._lru_cache"
+module = "mytracelight_sdk._lru_cache"
 disallow_untyped_defs = false
 
 [[tool.mypy.overrides]]

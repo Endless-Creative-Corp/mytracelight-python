@@ -13,7 +13,7 @@ from textwrap import dedent
 
 import pytest
 
-from sentry_sdk.traces import SpanStatus
+from mytracelight_sdk.traces import SpanStatus
 
 FUNCTIONS_PRELUDE = """
 from unittest.mock import Mock
@@ -43,12 +43,12 @@ gcp_functions.worker_v1.FunctionHandler = Mock()
 gcp_functions.worker_v1.FunctionHandler.invoke_user_function = log_return_value(cloud_function)
 
 
-import sentry_sdk
-from sentry_sdk.integrations.gcp import GcpIntegration
+import mytracelight_sdk
+from mytracelight_sdk.integrations.gcp import GcpIntegration
 import json
 import time
 
-from sentry_sdk.transport import HttpTransport
+from mytracelight_sdk.transport import HttpTransport
 
 def event_processor(event):
     # Adding delay which would allow us to capture events.
@@ -71,7 +71,7 @@ class TestTransport(HttpTransport):
 
 
 def init_sdk(timeout_warning=False, **extra_init_args):
-    sentry_sdk.init(
+    mytracelight_sdk.init(
         dsn="https://123abc@example.com/123",
         transport=TestTransport,
         integrations=[GcpIntegration(timeout_warning=timeout_warning)],
@@ -214,7 +214,7 @@ def test_timeout_error(run_cloud_function):
         functionhandler = None
         event = {}
         def cloud_function(functionhandler, event):
-            sentry_sdk.set_tag("cloud_function", "true")
+            mytracelight_sdk.set_tag("cloud_function", "true")
             time.sleep(10)
             return "3"
         """
@@ -328,7 +328,7 @@ def test_error_has_new_trace_context_performance_enabled(run_cloud_function):
         functionhandler = None
         event = {}
         def cloud_function(functionhandler, event):
-            sentry_sdk.capture_message("hi")
+            mytracelight_sdk.capture_message("hi")
             x = 3/0
             return "3"
         """
@@ -369,7 +369,7 @@ def test_error_has_new_trace_context_performance_disabled(run_cloud_function):
         functionhandler = None
         event = {}
         def cloud_function(functionhandler, event):
-            sentry_sdk.capture_message("hi")
+            mytracelight_sdk.capture_message("hi")
             x = 3/0
             return "3"
         """
@@ -405,7 +405,7 @@ def test_error_has_existing_trace_context_performance_disabled(run_cloud_functio
     trace_id = "471a43a4192642f0b136d5159a501701"
     parent_span_id = "6e8f22c393e68f19"
     parent_sampled = 1
-    sentry_trace_header = "{}-{}-{}".format(trace_id, parent_span_id, parent_sampled)
+    mytracelight_trace_header = "{}-{}-{}".format(trace_id, parent_span_id, parent_sampled)
 
     envelope_items, _, _ = run_cloud_function(
         dedent(
@@ -417,11 +417,11 @@ def test_error_has_existing_trace_context_performance_disabled(run_cloud_functio
         event = GCPEvent(headers={"sentry-trace": "%s"})
 
         def cloud_function(functionhandler, event):
-            sentry_sdk.capture_message("hi")
+            mytracelight_sdk.capture_message("hi")
             x = 3/0
             return "3"
         """
-            % sentry_trace_header
+            % mytracelight_trace_header
         )
         + FUNCTIONS_PRELUDE
         + dedent(
@@ -548,7 +548,7 @@ def test_existing_trace_context(run_cloud_function):
     trace_id = "471a43a4192642f0b136d5159a501701"
     parent_span_id = "6e8f22c393e68f19"
     parent_sampled = 1
-    sentry_trace_header = "{}-{}-{}".format(trace_id, parent_span_id, parent_sampled)
+    mytracelight_trace_header = "{}-{}-{}".format(trace_id, parent_span_id, parent_sampled)
 
     envelope_items, _, span_items = run_cloud_function(
         dedent(
@@ -560,10 +560,10 @@ def test_existing_trace_context(run_cloud_function):
         event = GCPEvent(headers={"sentry-trace": "%s"})
 
         def cloud_function(functionhandler, event):
-            sentry_sdk.capture_message("hi")
+            mytracelight_sdk.capture_message("hi")
             return "ok"
         """
-            % sentry_trace_header
+            % mytracelight_trace_header
         )
         + FUNCTIONS_PRELUDE
         + dedent(
@@ -773,15 +773,15 @@ def test_request_body_data_collection_event_processor(
         )
     )
 
-    sentry_event = envelope_items[0]
-    request = sentry_event["request"]
+    mytracelight_event = envelope_items[0]
+    request = mytracelight_event["request"]
 
     if expected_data is None:
         assert "data" not in request
     else:
         assert request["data"] == expected_data
 
-    request_meta = sentry_event.get("_meta", {}).get("request", {})
+    request_meta = mytracelight_event.get("_meta", {}).get("request", {})
     if expected_meta is None:
         assert "data" not in request_meta
     else:

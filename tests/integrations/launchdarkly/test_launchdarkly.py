@@ -6,12 +6,12 @@ from ldclient.config import Config
 from ldclient.context import Context
 from ldclient.integrations.test_data import TestData
 
-import sentry_sdk
-from sentry_sdk.integrations import DidNotEnable
-from sentry_sdk.integrations.launchdarkly import LaunchDarklyIntegration
+import mytracelight_sdk
+from mytracelight_sdk.integrations import DidNotEnable
+from mytracelight_sdk.integrations.launchdarkly import LaunchDarklyIntegration
 
 
-def test_launchdarkly_integration(sentry_init, capture_events, uninstall_integration):
+def test_launchdarkly_integration(mytracelight_init, capture_events, uninstall_integration):
     td = TestData.data_source()
     td.update(td.flag("hello").variation_for_all(True))
     td.update(td.flag("world").variation_for_all(True))
@@ -21,7 +21,7 @@ def test_launchdarkly_integration(sentry_init, capture_events, uninstall_integra
 
     uninstall_integration(LaunchDarklyIntegration.identifier)
     ldclient.set_config(config)
-    sentry_init(integrations=[LaunchDarklyIntegration()])
+    mytracelight_init(integrations=[LaunchDarklyIntegration()])
     client = ldclient.get()
 
     # Evaluate
@@ -30,7 +30,7 @@ def test_launchdarkly_integration(sentry_init, capture_events, uninstall_integra
     client.variation("other", Context.create("user2", "user"), False)
 
     events = capture_events()
-    sentry_sdk.capture_exception(Exception("something wrong!"))
+    mytracelight_sdk.capture_exception(Exception("something wrong!"))
 
     assert len(events) == 1
     assert events[0]["contexts"]["flags"] == {
@@ -43,7 +43,7 @@ def test_launchdarkly_integration(sentry_init, capture_events, uninstall_integra
 
 
 def test_launchdarkly_integration_threaded(
-    sentry_init, capture_events, uninstall_integration
+    mytracelight_init, capture_events, uninstall_integration
 ):
     td = TestData.data_source()
     td.update(td.flag("hello").variation_for_all(True))
@@ -59,17 +59,17 @@ def test_launchdarkly_integration_threaded(
     context = Context.create("user1")
 
     uninstall_integration(LaunchDarklyIntegration.identifier)
-    sentry_init(integrations=[LaunchDarklyIntegration()])
+    mytracelight_init(integrations=[LaunchDarklyIntegration()])
     events = capture_events()
 
     def task(flag_key):
         # Creates a new isolation scope for the thread.
         # This means the evaluations in each task are captured separately.
-        with sentry_sdk.isolation_scope():
+        with mytracelight_sdk.isolation_scope():
             client.variation(flag_key, context, False)
             # use a tag to identify to identify events later on
-            sentry_sdk.set_tag("task_id", flag_key)
-            sentry_sdk.capture_exception(Exception("something wrong!"))
+            mytracelight_sdk.set_tag("task_id", flag_key)
+            mytracelight_sdk.capture_exception(Exception("something wrong!"))
 
     # Capture an eval before we split isolation scopes.
     client.variation("hello", context, False)
@@ -78,8 +78,8 @@ def test_launchdarkly_integration_threaded(
         pool.map(task, ["world", "other"])
 
     # Capture error in original scope
-    sentry_sdk.set_tag("task_id", "0")
-    sentry_sdk.capture_exception(Exception("something wrong!"))
+    mytracelight_sdk.set_tag("task_id", "0")
+    mytracelight_sdk.capture_exception(Exception("something wrong!"))
 
     assert len(events) == 3
     events.sort(key=lambda e: e["tags"]["task_id"])
@@ -104,7 +104,7 @@ def test_launchdarkly_integration_threaded(
 
 
 def test_launchdarkly_integration_asyncio(
-    sentry_init, capture_events, uninstall_integration
+    mytracelight_init, capture_events, uninstall_integration
 ):
     """Assert concurrently evaluated flags do not pollute one another."""
 
@@ -125,15 +125,15 @@ def test_launchdarkly_integration_asyncio(
     client = ldclient.get()
     context = Context.create("user1")
 
-    sentry_init(integrations=[LaunchDarklyIntegration()])
+    mytracelight_init(integrations=[LaunchDarklyIntegration()])
     events = capture_events()
 
     async def task(flag_key):
-        with sentry_sdk.isolation_scope():
+        with mytracelight_sdk.isolation_scope():
             client.variation(flag_key, context, False)
             # use a tag to identify to identify events later on
-            sentry_sdk.set_tag("task_id", flag_key)
-            sentry_sdk.capture_exception(Exception("something wrong!"))
+            mytracelight_sdk.set_tag("task_id", flag_key)
+            mytracelight_sdk.capture_exception(Exception("something wrong!"))
 
     async def runner():
         return asyncio.gather(task("world"), task("other"))
@@ -144,8 +144,8 @@ def test_launchdarkly_integration_asyncio(
     asyncio.run(runner())
 
     # Capture error in original scope
-    sentry_sdk.set_tag("task_id", "0")
-    sentry_sdk.capture_exception(Exception("something wrong!"))
+    mytracelight_sdk.set_tag("task_id", "0")
+    mytracelight_sdk.capture_exception(Exception("something wrong!"))
 
     assert len(events) == 3
     events.sort(key=lambda e: e["tags"]["task_id"])
@@ -181,13 +181,13 @@ def test_launchdarkly_integration_did_not_enable(uninstall_integration):
     uninstall_integration(LaunchDarklyIntegration.identifier)
 
     with pytest.raises(DidNotEnable):
-        sentry_sdk.init(
+        mytracelight_sdk.init(
             integrations=[LaunchDarklyIntegration()],
         )
 
 
 def test_launchdarkly_span_integration(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     uninstall_integration,
 ):
@@ -199,7 +199,7 @@ def test_launchdarkly_span_integration(
 
     uninstall_integration(LaunchDarklyIntegration.identifier)
     ldclient.set_config(config)
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
         integrations=[LaunchDarklyIntegration()],
     )
@@ -207,11 +207,11 @@ def test_launchdarkly_span_integration(
 
     items = capture_items("span")
 
-    with sentry_sdk.start_span(name="bar"):
+    with mytracelight_sdk.start_span(name="bar"):
         client.variation("hello", Context.create("my-org", "organization"), False)
         client.variation("other", Context.create("my-org", "organization"), False)
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     assert len(items) == 1
     span = items[0].payload

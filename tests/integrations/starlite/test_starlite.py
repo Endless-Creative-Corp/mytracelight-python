@@ -9,11 +9,11 @@ from starlite.middleware import LoggingMiddlewareConfig, RateLimitConfig
 from starlite.middleware.session.memory_backend import MemoryBackendConfig
 from starlite.testing import TestClient
 
-import sentry_sdk
-from sentry_sdk import capture_message
-from sentry_sdk._types import SENSITIVE_DATA_SUBSTITUTE
-from sentry_sdk.consts import OP
-from sentry_sdk.integrations.starlite import StarliteIntegration
+import mytracelight_sdk
+from mytracelight_sdk import capture_message
+from mytracelight_sdk._types import SENSITIVE_DATA_SUBSTITUTE
+from mytracelight_sdk.consts import OP
+from mytracelight_sdk.integrations.starlite import StarliteIntegration
 from tests.integrations.utils import DATA_COLLECTION_USER_INFO_CASES
 
 
@@ -93,7 +93,7 @@ def starlite_app_factory(middleware=None, debug=True, exception_handlers=None):
     ],
 )
 def test_catch_exceptions(
-    sentry_init,
+    mytracelight_init,
     capture_exceptions,
     capture_events,
     test_url,
@@ -101,7 +101,7 @@ def test_catch_exceptions(
     expected_message,
     expected_tx_name,
 ):
-    sentry_init(integrations=[StarliteIntegration()])
+    mytracelight_init(integrations=[StarliteIntegration()])
     starlite_app = starlite_app_factory()
     exceptions = capture_exceptions()
     events = capture_events()
@@ -139,12 +139,12 @@ def test_catch_exceptions(
     ],
 )
 def test_transaction_name_and_source(
-    sentry_init,
+    mytracelight_init,
     test_url,
     expected_tx_name,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
         integrations=[StarliteIntegration()],
     )
@@ -158,15 +158,15 @@ def test_transaction_name_and_source(
     except Exception:
         pass
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     spans = [span for span in spans if expected_tx_name in span["name"]]
     assert len(spans) == 1
     assert spans[0]["attributes"]["sentry.segment.name.source"] == "component"
 
 
-def test_middleware_spans(sentry_init, capture_items):
-    sentry_init(
+def test_middleware_spans(mytracelight_init, capture_items):
+    mytracelight_init(
         traces_sample_rate=1.0,
         integrations=[StarliteIntegration()],
     )
@@ -192,7 +192,7 @@ def test_middleware_spans(sentry_init, capture_items):
 
     expected = {"SessionMiddleware", "LoggingMiddleware", "RateLimitMiddleware"}
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     middleware_spans = [
         item.payload
@@ -209,7 +209,7 @@ def test_middleware_spans(sentry_init, capture_items):
         assert span["name"] == span["attributes"]["middleware.name"]
 
 
-def test_middleware_callback_spans(sentry_init, capture_items):
+def test_middleware_callback_spans(mytracelight_init, capture_items):
     class SampleMiddleware(AbstractMiddleware):
         async def __call__(self, scope, receive, send) -> None:
             async def do_stuff(message):
@@ -220,7 +220,7 @@ def test_middleware_callback_spans(sentry_init, capture_items):
 
             await self.app(scope, receive, do_stuff)
 
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
         integrations=[StarliteIntegration()],
     )
@@ -238,15 +238,15 @@ def test_middleware_callback_spans(sentry_init, capture_items):
         },
         {
             "op": OP.MIDDLEWARE,
-            "description": "SentryAsgiMiddleware._run_app.<locals>._sentry_wrapped_send",
+            "description": "MyTraceLightAsgiMiddleware._run_app.<locals>._mytracelight_wrapped_send",
         },
         {
             "op": OP.MIDDLEWARE,
-            "description": "SentryAsgiMiddleware._run_app.<locals>._sentry_wrapped_send",
+            "description": "MyTraceLightAsgiMiddleware._run_app.<locals>._mytracelight_wrapped_send",
         },
     ]
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     actual_starlite_spans = [
         item.payload
@@ -268,7 +268,7 @@ def test_middleware_callback_spans(sentry_init, capture_items):
         )
 
 
-def test_middleware_receive_send(sentry_init):
+def test_middleware_receive_send(mytracelight_init):
     class SampleReceiveSendMiddleware(AbstractMiddleware):
         async def __call__(self, scope, receive, send):
             message = await receive()
@@ -280,7 +280,7 @@ def test_middleware_receive_send(sentry_init):
 
             await self.app(scope, receive, send)
 
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
         integrations=[StarliteIntegration()],
     )
@@ -291,7 +291,7 @@ def test_middleware_receive_send(sentry_init):
     client.get("/message")
 
 
-def test_middleware_partial_receive_send(sentry_init, capture_items):
+def test_middleware_partial_receive_send(mytracelight_init, capture_items):
     class SamplePartialReceiveSendMiddleware(AbstractMiddleware):
         async def __call__(self, scope, receive, send):
             message = await receive()
@@ -312,7 +312,7 @@ def test_middleware_partial_receive_send(sentry_init, capture_items):
 
             await self.app(scope, partial_receive, partial_send)
 
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
         integrations=[StarliteIntegration()],
     )
@@ -335,11 +335,11 @@ def test_middleware_partial_receive_send(sentry_init, capture_items):
         },
         {
             "op": OP.MIDDLEWARE,
-            "description": "SentryAsgiMiddleware._run_app.<locals>._sentry_wrapped_send",
+            "description": "MyTraceLightAsgiMiddleware._run_app.<locals>._mytracelight_wrapped_send",
         },
     ]
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     actual_starlite_spans = [
         item.payload
@@ -360,8 +360,8 @@ def test_middleware_partial_receive_send(sentry_init, capture_items):
         )
 
 
-def test_span_origin(sentry_init, capture_items):
-    sentry_init(
+def test_span_origin(mytracelight_init, capture_items):
+    mytracelight_init(
         integrations=[StarliteIntegration()],
         traces_sample_rate=1.0,
     )
@@ -385,7 +385,7 @@ def test_span_origin(sentry_init, capture_items):
     )
     client.get("/message")
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     starlite_items = [
         item
@@ -401,7 +401,7 @@ def test_span_origin(sentry_init, capture_items):
     "data_collection, expect_user", DATA_COLLECTION_USER_INFO_CASES
 )
 def test_starlite_scope_user_on_exception_event(
-    sentry_init, capture_exceptions, capture_events, data_collection, expect_user
+    mytracelight_init, capture_exceptions, capture_events, data_collection, expect_user
 ):
     class TestUserMiddleware(AbstractMiddleware):
         async def __call__(self, scope, receive, send):
@@ -412,7 +412,7 @@ def test_starlite_scope_user_on_exception_event(
             }
             await self.app(scope, receive, send)
 
-    sentry_init(integrations=[StarliteIntegration()], data_collection=data_collection)
+    mytracelight_init(integrations=[StarliteIntegration()], data_collection=data_collection)
     starlite_app = starlite_app_factory(middleware=[TestUserMiddleware])
     exceptions = capture_exceptions()
     events = capture_events()
@@ -457,9 +457,9 @@ COOKIE_HEADER = "jwt=tokenval; theme=dark; lang=en; identity=alice"
     ],
 )
 def test_request_body_data_collection(
-    sentry_init, capture_events, data_collection, expect_body
+    mytracelight_init, capture_events, data_collection, expect_body
 ):
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
         integrations=[StarliteIntegration()],
         data_collection=data_collection,
@@ -542,9 +542,9 @@ def test_request_body_data_collection(
     ],
 )
 def test_cookie_data_collection(
-    sentry_init, capture_events, data_collection, expected_cookies
+    mytracelight_init, capture_events, data_collection, expected_cookies
 ):
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
         integrations=[StarliteIntegration()],
         data_collection=data_collection,

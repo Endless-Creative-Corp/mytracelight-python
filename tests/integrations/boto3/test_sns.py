@@ -2,8 +2,8 @@ import pytest
 from botocore.exceptions import ClientError, ParamValidationError
 from botocore.stub import Stubber
 
-from sentry_sdk.consts import OP, SPANDATA
-from sentry_sdk.integrations.boto3 import Boto3Integration
+from mytracelight_sdk.consts import OP, SPANDATA
+from mytracelight_sdk.integrations.boto3 import Boto3Integration
 from tests.integrations.boto3.helpers import (
     capture_spans_by_op,
     require_botocore_model_fields,
@@ -216,7 +216,7 @@ def test_publish(
     assert span["name"] == f"send {destination}"
     assert span["status"] == ("ok" if error_type is None else "error")
     attributes = span["attributes"]
-    assert attributes[SPANDATA.SENTRY_KIND] == "producer"
+    assert attributes[SPANDATA.MYTRACELIGHT_KIND] == "producer"
     assert attributes[SPANDATA.MESSAGING_OPERATION_TYPE] == "send"
     assert attributes[SPANDATA.MESSAGING_OPERATION_NAME] == "publish"
     assert attributes.get(SPANDATA.AWS_SNS_TOPIC_ARN) == topic_arn
@@ -326,7 +326,7 @@ def test_publish_with_invalid_params(client_factory, capture_items, method, para
     "data_collection,expect_user_info", DATA_COLLECTION_USER_INFO_CASES
 )
 def test_resource_id_data_collection(
-    sentry_init,
+    mytracelight_init,
     client_factory,
     capture_items,
     method,
@@ -337,7 +337,7 @@ def test_resource_id_data_collection(
     expect_user_info,
 ):
     client = client_factory("sns")
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
         integrations=[Boto3Integration()],
         data_collection=data_collection,

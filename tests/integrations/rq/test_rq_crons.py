@@ -5,7 +5,7 @@ import pytest
 import rq
 from fakeredis import FakeStrictRedis
 
-from sentry_sdk.integrations.rq import RqIntegration, _get_crontab_config
+from mytracelight_sdk.integrations.rq import RqIntegration, _get_crontab_config
 
 rq_scheduler = pytest.importorskip("rq_scheduler")
 
@@ -53,8 +53,8 @@ def _run(schedule):
     rq.SimpleWorker([queue], connection=connection).work(burst=True)
 
 
-def test_cron_job_ok(sentry_init, capture_envelopes):
-    sentry_init(integrations=[RqIntegration(monitor_cron_jobs=True)])
+def test_cron_job_ok(mytracelight_init, capture_envelopes):
+    mytracelight_init(integrations=[RqIntegration(monitor_cron_jobs=True)])
     envelopes = capture_envelopes()
 
     _run(lambda s: s.cron("*/5 * * * *", func=ok_job, id="cleanup"))
@@ -72,8 +72,8 @@ def test_cron_job_ok(sentry_init, capture_envelopes):
     assert ok["duration"] >= 0
 
 
-def test_cron_job_error(sentry_init, capture_envelopes):
-    sentry_init(integrations=[RqIntegration(monitor_cron_jobs=True)])
+def test_cron_job_error(mytracelight_init, capture_envelopes):
+    mytracelight_init(integrations=[RqIntegration(monitor_cron_jobs=True)])
     envelopes = capture_envelopes()
 
     _run(lambda s: s.cron("0 3 * * *", func=failing_job, id="nightly"))
@@ -86,8 +86,8 @@ def test_cron_job_error(sentry_init, capture_envelopes):
     assert error["exception"]["values"][0]["type"] == "ValueError"
 
 
-def test_cron_job_generated_id(sentry_init, capture_envelopes):
-    sentry_init(integrations=[RqIntegration(monitor_cron_jobs=True)])
+def test_cron_job_generated_id(mytracelight_init, capture_envelopes):
+    mytracelight_init(integrations=[RqIntegration(monitor_cron_jobs=True)])
     envelopes = capture_envelopes()
 
     _run(lambda s: s.cron("0 * * * *", func=ok_job))
@@ -105,8 +105,8 @@ def test_cron_job_generated_id(sentry_init, capture_envelopes):
         (86400, {"type": "interval", "value": 1, "unit": "day"}),
     ],
 )
-def test_interval_job(sentry_init, capture_envelopes, interval, schedule):
-    sentry_init(integrations=[RqIntegration(monitor_cron_jobs=True)])
+def test_interval_job(mytracelight_init, capture_envelopes, interval, schedule):
+    mytracelight_init(integrations=[RqIntegration(monitor_cron_jobs=True)])
     envelopes = capture_envelopes()
 
     _run(
@@ -123,8 +123,8 @@ def test_interval_job(sentry_init, capture_envelopes, interval, schedule):
 
 
 @pytest.mark.parametrize("interval", [30, 90])
-def test_unsupported_interval_not_monitored(sentry_init, capture_envelopes, interval):
-    sentry_init(integrations=[RqIntegration(monitor_cron_jobs=True)])
+def test_unsupported_interval_not_monitored(mytracelight_init, capture_envelopes, interval):
+    mytracelight_init(integrations=[RqIntegration(monitor_cron_jobs=True)])
     envelopes = capture_envelopes()
 
     _run(
@@ -136,8 +136,8 @@ def test_unsupported_interval_not_monitored(sentry_init, capture_envelopes, inte
     assert _check_ins(envelopes) == []
 
 
-def test_unsupported_cron_string_not_monitored(sentry_init, capture_envelopes):
-    sentry_init(integrations=[RqIntegration(monitor_cron_jobs=True)])
+def test_unsupported_cron_string_not_monitored(mytracelight_init, capture_envelopes):
+    mytracelight_init(integrations=[RqIntegration(monitor_cron_jobs=True)])
     envelopes = capture_envelopes()
 
     _run(lambda s: s.cron("0 0 1 * 1", func=ok_job, id="first-or-monday"))
@@ -145,9 +145,9 @@ def test_unsupported_cron_string_not_monitored(sentry_init, capture_envelopes):
     assert _check_ins(envelopes) == []
 
 
-def test_local_time_cron_not_monitored(monkeypatch, sentry_init, capture_envelopes):
+def test_local_time_cron_not_monitored(monkeypatch, mytracelight_init, capture_envelopes):
     _set_local_timezone(monkeypatch, "America/New_York")
-    sentry_init(integrations=[RqIntegration(monitor_cron_jobs=True)])
+    mytracelight_init(integrations=[RqIntegration(monitor_cron_jobs=True)])
     envelopes = capture_envelopes()
 
     _run(lambda s: s.cron("0 * * * *", func=ok_job, id="hourly"))
@@ -155,8 +155,8 @@ def test_local_time_cron_not_monitored(monkeypatch, sentry_init, capture_envelop
     assert _check_ins(envelopes) == []
 
 
-def test_repeat_job_not_monitored(sentry_init, capture_envelopes):
-    sentry_init(integrations=[RqIntegration(monitor_cron_jobs=True)])
+def test_repeat_job_not_monitored(mytracelight_init, capture_envelopes):
+    mytracelight_init(integrations=[RqIntegration(monitor_cron_jobs=True)])
     envelopes = capture_envelopes()
 
     _run(lambda s: s.cron("0 * * * *", func=ok_job, id="limited", repeat=3))
@@ -164,8 +164,8 @@ def test_repeat_job_not_monitored(sentry_init, capture_envelopes):
     assert _check_ins(envelopes) == []
 
 
-def test_perform_job_raises(monkeypatch, sentry_init, capture_envelopes):
-    sentry_init(integrations=[RqIntegration(monitor_cron_jobs=True)])
+def test_perform_job_raises(monkeypatch, mytracelight_init, capture_envelopes):
+    mytracelight_init(integrations=[RqIntegration(monitor_cron_jobs=True)])
     envelopes = capture_envelopes()
 
     def handle_execution_ended(*args, **kwargs):
@@ -190,8 +190,8 @@ def test_perform_job_raises(monkeypatch, sentry_init, capture_envelopes):
     assert error["monitor_config"] == in_progress["monitor_config"]
 
 
-def test_one_off_jobs_not_monitored(sentry_init, capture_envelopes):
-    sentry_init(integrations=[RqIntegration(monitor_cron_jobs=True)])
+def test_one_off_jobs_not_monitored(mytracelight_init, capture_envelopes):
+    mytracelight_init(integrations=[RqIntegration(monitor_cron_jobs=True)])
     envelopes = capture_envelopes()
 
     def schedule(scheduler):
@@ -204,8 +204,8 @@ def test_one_off_jobs_not_monitored(sentry_init, capture_envelopes):
     assert _check_ins(envelopes) == []
 
 
-def test_not_monitored_by_default(sentry_init, capture_envelopes):
-    sentry_init(integrations=[RqIntegration()])
+def test_not_monitored_by_default(mytracelight_init, capture_envelopes):
+    mytracelight_init(integrations=[RqIntegration()])
     envelopes = capture_envelopes()
 
     _run(lambda s: s.cron("0 * * * *", func=ok_job, id="cleanup"))
@@ -213,8 +213,8 @@ def test_not_monitored_by_default(sentry_init, capture_envelopes):
     assert _check_ins(envelopes) == []
 
 
-def test_exclude_cron_jobs(sentry_init, capture_envelopes):
-    sentry_init(
+def test_exclude_cron_jobs(mytracelight_init, capture_envelopes):
+    mytracelight_init(
         integrations=[
             RqIntegration(monitor_cron_jobs=True, exclude_cron_jobs=["clean.*"])
         ]
@@ -259,7 +259,7 @@ def test_get_crontab_config(cron_string):
         "0 0 * * MON",
         # day of month and day of week
         "0 0 1 * 1",
-        # read differently by rq-scheduler and Sentry
+        # read differently by rq-scheduler and MyTraceLight
         "0 0 * * 1/2",
         "0 0 * * 0-0",
         "0 0 * * 5-1",

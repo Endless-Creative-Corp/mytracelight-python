@@ -17,12 +17,12 @@ from opentelemetry.trace import (
 )
 from opentelemetry.util._once import Once
 
-from sentry_sdk.integrations.otlp import (
+from mytracelight_sdk.integrations.otlp import (
     OTLPIntegration,
-    SentryOTLPPropagator,
+    MyTraceLightOTLPPropagator,
 )
-from sentry_sdk.scope import get_external_propagation_context
-from sentry_sdk.utils import parse_version
+from mytracelight_sdk.scope import get_external_propagation_context
+from mytracelight_sdk.utils import parse_version
 
 OTLP_EXPORTER_VERSION = parse_version(__version__)
 
@@ -34,7 +34,7 @@ def mock_otlp_ingest():
     responses.start()
     responses.add(
         responses.POST,
-        url="https://bla.ingest.sentry.io/api/12312012/integration/otlp/v1/traces/",
+        url="https://bla.ingest.mytracelight.my.id/api/12312012/integration/otlp/v1/traces/",
         status=200,
     )
     responses.add(
@@ -63,12 +63,12 @@ def reset_otlp(uninstall_integration):
     uninstall_integration("otlp")
 
 
-def test_sets_new_tracer_provider_with_otlp_exporter(sentry_init):
+def test_sets_new_tracer_provider_with_otlp_exporter(mytracelight_init):
     existing_tracer_provider = get_tracer_provider()
     assert isinstance(existing_tracer_provider, ProxyTracerProvider)
 
-    sentry_init(
-        dsn="https://mysecret@bla.ingest.sentry.io/12312012",
+    mytracelight_init(
+        dsn="https://mysecret@bla.ingest.mytracelight.my.id/12312012",
         integrations=[OTLPIntegration()],
     )
 
@@ -83,30 +83,30 @@ def test_sets_new_tracer_provider_with_otlp_exporter(sentry_init):
     assert isinstance(exporter, OTLPSpanExporter)
     assert (
         exporter._endpoint
-        == "https://bla.ingest.sentry.io/api/12312012/integration/otlp/v1/traces/"
+        == "https://bla.ingest.mytracelight.my.id/api/12312012/integration/otlp/v1/traces/"
     )
 
     if OTLP_EXPORTER_VERSION is not None and OTLP_EXPORTER_VERSION >= (1, 45):
         assert "x-sentry-auth" in exporter._client._headers
         assert (
-            "Sentry sentry_key=mysecret, sentry_version=7, sentry_client=sentry.python/"
+            "Sentry sentry_key=mysecret, sentry_version=7, sentry_client=mytracelight.python/"
             in exporter._client._headers["x-sentry-auth"]
         )
         return
 
     assert "X-Sentry-Auth" in exporter._headers
     assert (
-        "Sentry sentry_key=mysecret, sentry_version=7, sentry_client=sentry.python/"
+        "Sentry sentry_key=mysecret, sentry_version=7, sentry_client=mytracelight.python/"
         in exporter._headers["X-Sentry-Auth"]
     )
 
 
-def test_uses_existing_tracer_provider_with_otlp_exporter(sentry_init):
+def test_uses_existing_tracer_provider_with_otlp_exporter(mytracelight_init):
     existing_tracer_provider = TracerProvider()
     set_tracer_provider(existing_tracer_provider)
 
-    sentry_init(
-        dsn="https://mysecret@bla.ingest.sentry.io/12312012",
+    mytracelight_init(
+        dsn="https://mysecret@bla.ingest.mytracelight.my.id/12312012",
         integrations=[OTLPIntegration()],
     )
 
@@ -121,29 +121,29 @@ def test_uses_existing_tracer_provider_with_otlp_exporter(sentry_init):
     assert isinstance(exporter, OTLPSpanExporter)
     assert (
         exporter._endpoint
-        == "https://bla.ingest.sentry.io/api/12312012/integration/otlp/v1/traces/"
+        == "https://bla.ingest.mytracelight.my.id/api/12312012/integration/otlp/v1/traces/"
     )
     if OTLP_EXPORTER_VERSION is not None and OTLP_EXPORTER_VERSION >= (1, 45):
         assert "x-sentry-auth" in exporter._client._headers
         assert (
-            "Sentry sentry_key=mysecret, sentry_version=7, sentry_client=sentry.python/"
+            "Sentry sentry_key=mysecret, sentry_version=7, sentry_client=mytracelight.python/"
             in exporter._client._headers["x-sentry-auth"]
         )
         return
 
     assert "X-Sentry-Auth" in exporter._headers
     assert (
-        "Sentry sentry_key=mysecret, sentry_version=7, sentry_client=sentry.python/"
+        "Sentry sentry_key=mysecret, sentry_version=7, sentry_client=mytracelight.python/"
         in exporter._headers["X-Sentry-Auth"]
     )
 
 
-def test_does_not_setup_exporter_when_disabled(sentry_init):
+def test_does_not_setup_exporter_when_disabled(mytracelight_init):
     existing_tracer_provider = get_tracer_provider()
     assert isinstance(existing_tracer_provider, ProxyTracerProvider)
 
-    sentry_init(
-        dsn="https://mysecret@bla.ingest.sentry.io/12312012",
+    mytracelight_init(
+        dsn="https://mysecret@bla.ingest.mytracelight.my.id/12312012",
         integrations=[OTLPIntegration(setup_otlp_traces_exporter=False)],
     )
 
@@ -151,27 +151,27 @@ def test_does_not_setup_exporter_when_disabled(sentry_init):
     assert tracer_provider is existing_tracer_provider
 
 
-def test_does_not_set_propagator_by_default(sentry_init):
-    sentry_init(
-        dsn="https://mysecret@bla.ingest.sentry.io/12312012",
+def test_does_not_set_propagator_by_default(mytracelight_init):
+    mytracelight_init(
+        dsn="https://mysecret@bla.ingest.mytracelight.my.id/12312012",
         integrations=[OTLPIntegration()],
     )
 
     assert get_global_textmap() is original_propagator
 
 
-def test_sets_propagator_if_enabled(sentry_init):
-    sentry_init(
-        dsn="https://mysecret@bla.ingest.sentry.io/12312012",
+def test_sets_propagator_if_enabled(mytracelight_init):
+    mytracelight_init(
+        dsn="https://mysecret@bla.ingest.mytracelight.my.id/12312012",
         integrations=[OTLPIntegration(setup_propagator=True)],
     )
 
-    assert isinstance(get_global_textmap(), SentryOTLPPropagator)
+    assert isinstance(get_global_textmap(), MyTraceLightOTLPPropagator)
 
 
-def test_otel_propagation_context(sentry_init):
-    sentry_init(
-        dsn="https://mysecret@bla.ingest.sentry.io/12312012",
+def test_otel_propagation_context(mytracelight_init):
+    mytracelight_init(
+        dsn="https://mysecret@bla.ingest.mytracelight.my.id/12312012",
         integrations=[OTLPIntegration()],
     )
 
@@ -187,9 +187,9 @@ def test_otel_propagation_context(sentry_init):
     assert span_id == format_span_id(span.get_span_context().span_id)
 
 
-def test_propagator_inject_head_of_trace(sentry_init):
-    sentry_init(
-        dsn="https://mysecret@bla.ingest.sentry.io/12312012",
+def test_propagator_inject_head_of_trace(mytracelight_init):
+    mytracelight_init(
+        dsn="https://mysecret@bla.ingest.mytracelight.my.id/12312012",
         integrations=[OTLPIntegration(setup_propagator=True)],
     )
 
@@ -211,9 +211,9 @@ def test_propagator_inject_head_of_trace(sentry_init):
         assert "baggage" not in carrier
 
 
-def test_propagator_inject_continue_trace(sentry_init):
-    sentry_init(
-        dsn="https://mysecret@bla.ingest.sentry.io/12312012",
+def test_propagator_inject_continue_trace(mytracelight_init):
+    mytracelight_init(
+        dsn="https://mysecret@bla.ingest.mytracelight.my.id/12312012",
         integrations=[OTLPIntegration(setup_propagator=True)],
     )
 
@@ -256,9 +256,9 @@ def test_propagator_inject_continue_trace(sentry_init):
     detach(token)
 
 
-def test_collector_url_sets_endpoint(sentry_init):
-    sentry_init(
-        dsn="https://mysecret@bla.ingest.sentry.io/12312012",
+def test_collector_url_sets_endpoint(mytracelight_init):
+    mytracelight_init(
+        dsn="https://mysecret@bla.ingest.mytracelight.my.id/12312012",
         integrations=[
             OTLPIntegration(collector_url="https://my-collector.example.com/v1/traces")
         ],
@@ -284,9 +284,9 @@ def test_collector_url_sets_endpoint(sentry_init):
     assert exporter._headers is None or "X-Sentry-Auth" not in exporter._headers
 
 
-def test_collector_url_takes_precedence_over_dsn(sentry_init):
-    sentry_init(
-        dsn="https://mysecret@bla.ingest.sentry.io/12312012",
+def test_collector_url_takes_precedence_over_dsn(mytracelight_init):
+    mytracelight_init(
+        dsn="https://mysecret@bla.ingest.mytracelight.my.id/12312012",
         integrations=[
             OTLPIntegration(collector_url="https://my-collector.example.com/v1/traces")
         ],
@@ -302,13 +302,13 @@ def test_collector_url_takes_precedence_over_dsn(sentry_init):
     assert exporter._endpoint == "https://my-collector.example.com/v1/traces"
     assert (
         exporter._endpoint
-        != "https://bla.ingest.sentry.io/api/12312012/integration/otlp/v1/traces/"
+        != "https://bla.ingest.mytracelight.my.id/api/12312012/integration/otlp/v1/traces/"
     )
 
 
-def test_collector_url_none_falls_back_to_dsn(sentry_init):
-    sentry_init(
-        dsn="https://mysecret@bla.ingest.sentry.io/12312012",
+def test_collector_url_none_falls_back_to_dsn(mytracelight_init):
+    mytracelight_init(
+        dsn="https://mysecret@bla.ingest.mytracelight.my.id/12312012",
         integrations=[OTLPIntegration(collector_url=None)],
     )
 
@@ -320,7 +320,7 @@ def test_collector_url_none_falls_back_to_dsn(sentry_init):
     assert isinstance(exporter, OTLPSpanExporter)
     assert (
         exporter._endpoint
-        == "https://bla.ingest.sentry.io/api/12312012/integration/otlp/v1/traces/"
+        == "https://bla.ingest.mytracelight.my.id/api/12312012/integration/otlp/v1/traces/"
     )
 
     if OTLP_EXPORTER_VERSION is not None and OTLP_EXPORTER_VERSION >= (1, 45):
@@ -330,9 +330,9 @@ def test_collector_url_none_falls_back_to_dsn(sentry_init):
     assert "X-Sentry-Auth" in exporter._headers
 
 
-def test_capture_exceptions_enabled(sentry_init, capture_events):
-    sentry_init(
-        dsn="https://mysecret@bla.ingest.sentry.io/12312012",
+def test_capture_exceptions_enabled(mytracelight_init, capture_events):
+    mytracelight_init(
+        dsn="https://mysecret@bla.ingest.mytracelight.my.id/12312012",
         integrations=[OTLPIntegration(capture_exceptions=True)],
     )
 
@@ -358,9 +358,9 @@ def test_capture_exceptions_enabled(sentry_init, capture_events):
     assert trace_context["span_id"] == format_span_id(span.get_span_context().span_id)
 
 
-def test_capture_exceptions_disabled(sentry_init, capture_events):
-    sentry_init(
-        dsn="https://mysecret@bla.ingest.sentry.io/12312012",
+def test_capture_exceptions_disabled(mytracelight_init, capture_events):
+    mytracelight_init(
+        dsn="https://mysecret@bla.ingest.mytracelight.my.id/12312012",
         integrations=[OTLPIntegration(capture_exceptions=False)],
     )
 
@@ -376,9 +376,9 @@ def test_capture_exceptions_disabled(sentry_init, capture_events):
     assert len(events) == 0
 
 
-def test_capture_exceptions_preserves_otel_behavior(sentry_init, capture_events):
-    sentry_init(
-        dsn="https://mysecret@bla.ingest.sentry.io/12312012",
+def test_capture_exceptions_preserves_otel_behavior(mytracelight_init, capture_events):
+    mytracelight_init(
+        dsn="https://mysecret@bla.ingest.mytracelight.my.id/12312012",
         integrations=[OTLPIntegration(capture_exceptions=True)],
     )
 
@@ -397,5 +397,5 @@ def test_capture_exceptions_preserves_otel_behavior(sentry_init, capture_events)
         assert otel_event.name == "exception"
         assert otel_event.attributes["foo"] == "bar"
 
-    # verify sentry also captured it
+    # verify mytracelight also captured it
     assert len(events) == 1

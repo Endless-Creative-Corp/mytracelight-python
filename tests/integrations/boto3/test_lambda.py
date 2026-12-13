@@ -8,9 +8,9 @@ import pytest
 from botocore.response import StreamingBody
 from botocore.stub import Stubber
 
-import sentry_sdk
-from sentry_sdk.consts import OP, SPANDATA
-from sentry_sdk.integrations.boto3 import Boto3Integration
+import mytracelight_sdk
+from mytracelight_sdk.consts import OP, SPANDATA
+from mytracelight_sdk.integrations.boto3 import Boto3Integration
 from tests.integrations.boto3.helpers import (
     capture_spans_by_op,
     require_botocore_model_fields,
@@ -157,16 +157,16 @@ def test_invoke_propagates_trace(client_factory, capture_items):
         pytest.param([], nullcontext, id="no-parent"),
         pytest.param(
             ["Lambda.Invoke"],
-            lambda: sentry_sdk.start_span(name="parent"),
+            lambda: mytracelight_sdk.start_span(name="parent"),
             id="ignored-span",
         ),
     ],
 )
 def test_invoke_propagates_scope_trace(
-    sentry_init, client_factory, ignore_spans, parent
+    mytracelight_init, client_factory, ignore_spans, parent
 ):
     client = client_factory("lambda")
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
         integrations=[Boto3Integration()],
         ignore_spans=ignore_spans,
@@ -180,7 +180,7 @@ def test_invoke_propagates_scope_trace(
         with parent():
             client.invoke(FunctionName="billing")
             expected = dict(
-                sentry_sdk.get_current_scope().iter_trace_propagation_headers()
+                mytracelight_sdk.get_current_scope().iter_trace_propagation_headers()
             )
 
     # the scope's trace is propagated instead.

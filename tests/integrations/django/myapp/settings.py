@@ -12,10 +12,10 @@ https://docs.djangoproject.com/en/2.0/ref/settings/
 
 # We shouldn't access settings while setting up integrations. Initialize SDK
 # here to provoke any errors that might occur.
-import sentry_sdk
-from sentry_sdk.integrations.django import DjangoIntegration
+import mytracelight_sdk
+from mytracelight_sdk.integrations.django import DjangoIntegration
 
-sentry_sdk.init(integrations=[DjangoIntegration()])
+mytracelight_sdk.init(integrations=[DjangoIntegration()])
 
 import os
 from typing import Any
@@ -52,7 +52,7 @@ INSTALLED_APPS = [
 
 class TestMiddleware(MiddlewareMixin):
     def process_request(self, request):
-        # https://github.com/getsentry/sentry-python/issues/837 -- We should
+        # https://github.com/enrichoalkalas01/mytracelight-python/issues/837 -- We should
         # not touch the resolver_match because apparently people rely on it.
         if request.resolver_match:
             assert not getattr(request.resolver_match.callback, "__wrapped__", None)
@@ -124,16 +124,16 @@ try:
 
     DATABASES["postgres"] = {
         "ENGINE": db_engine,
-        "HOST": os.environ.get("SENTRY_PYTHON_TEST_POSTGRES_HOST", "localhost"),
-        "PORT": int(os.environ.get("SENTRY_PYTHON_TEST_POSTGRES_PORT", "5432")),
-        "USER": os.environ.get("SENTRY_PYTHON_TEST_POSTGRES_USER", "postgres"),
-        "PASSWORD": os.environ.get("SENTRY_PYTHON_TEST_POSTGRES_PASSWORD", "sentry"),
+        "HOST": os.environ.get("MYTRACELIGHT_PYTHON_TEST_POSTGRES_HOST", "localhost"),
+        "PORT": int(os.environ.get("MYTRACELIGHT_PYTHON_TEST_POSTGRES_PORT", "5432")),
+        "USER": os.environ.get("MYTRACELIGHT_PYTHON_TEST_POSTGRES_USER", "postgres"),
+        "PASSWORD": os.environ.get("MYTRACELIGHT_PYTHON_TEST_POSTGRES_PASSWORD", "mytracelight"),
         "NAME": os.environ.get(
-            "SENTRY_PYTHON_TEST_POSTGRES_NAME", f"myapp_db_{os.getpid()}"
+            "MYTRACELIGHT_PYTHON_TEST_POSTGRES_NAME", f"myapp_db_{os.getpid()}"
         ),
     }
 except (ImportError, KeyError):
-    from sentry_sdk.utils import logger
+    from mytracelight_sdk.utils import logger
 
     logger.warning("No psycopg2 found, testing with SQLite.")
 

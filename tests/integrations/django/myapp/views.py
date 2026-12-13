@@ -66,8 +66,8 @@ except ImportError:
     pass
 
 
-import sentry_sdk
-from sentry_sdk import capture_message
+import mytracelight_sdk
+from mytracelight_sdk import capture_message
 
 
 @csrf_exempt
@@ -103,18 +103,18 @@ def view_with_cached_template_fragment(request):
     return HttpResponse(rendered)
 
 
-# This is a "class based view" as previously found in the sentry codebase. The
+# This is a "class based view" as previously found in the mytracelight codebase. The
 # interesting property of this one is that csrf_exempt, as a class attribute,
 # is not in __dict__, so regular use of functools.wraps will not forward the
 # attribute.
-class SentryClassBasedView:
+class MyTraceLightClassBasedView:
     csrf_exempt = True
 
     def __call__(self, request):
         return HttpResponse("ok")
 
 
-class SentryClassBasedViewWithCsrf:
+class MyTraceLightClassBasedViewWithCsrf:
     def __call__(self, request):
         return HttpResponse("ok")
 
@@ -127,7 +127,7 @@ def read_body_and_view_exc(request):
 
 @csrf_exempt
 def message(request):
-    sentry_sdk.capture_message("hi")
+    mytracelight_sdk.capture_message("hi")
     return HttpResponse("ok")
 
 
@@ -163,7 +163,7 @@ def mylogin_with_exception(request):
 
 @csrf_exempt
 def handler500(request):
-    return HttpResponseServerError("Sentry error.")
+    return HttpResponseServerError("MyTraceLight error.")
 
 
 class ClassBasedView(ListView):
@@ -174,7 +174,7 @@ class ClassBasedView(ListView):
         return super().dispatch(request, *args, **kwargs)
 
     def head(self, *args, **kwargs):
-        sentry_sdk.capture_message("hi")
+        mytracelight_sdk.capture_message("hi")
         return HttpResponse("")
 
     def post(self, *args, **kwargs):
@@ -183,13 +183,13 @@ class ClassBasedView(ListView):
 
 @csrf_exempt
 def post_echo(request):
-    sentry_sdk.capture_message("hi")
+    mytracelight_sdk.capture_message("hi")
     return HttpResponse(request.body)
 
 
 @csrf_exempt
 def handler404(*args, **kwargs):
-    sentry_sdk.capture_message("not found", level="error")
+    mytracelight_sdk.capture_message("not found", level="error")
     return HttpResponseNotFound("404")
 
 
@@ -222,13 +222,13 @@ def template_test2(request, *args, **kwargs):
 
 @csrf_exempt
 def template_test3(request, *args, **kwargs):
-    traceparent = sentry_sdk.get_current_scope().get_traceparent()
+    traceparent = mytracelight_sdk.get_current_scope().get_traceparent()
     if traceparent is None:
-        traceparent = sentry_sdk.get_isolation_scope().get_traceparent()
+        traceparent = mytracelight_sdk.get_isolation_scope().get_traceparent()
 
-    baggage = sentry_sdk.get_current_scope().get_baggage()
+    baggage = mytracelight_sdk.get_current_scope().get_baggage()
     if baggage is None:
-        baggage = sentry_sdk.get_isolation_scope().get_baggage()
+        baggage = mytracelight_sdk.get_isolation_scope().get_baggage()
 
     capture_message(traceparent + "\n" + baggage.serialize())
     return render(request, "trace_meta.html", {})
@@ -364,7 +364,7 @@ def thread_ids_sync(*args, **kwargs):
 
 
 async def async_message(request):
-    sentry_sdk.capture_message("hi")
+    mytracelight_sdk.capture_message("hi")
     return HttpResponse("ok")
 
 
@@ -388,7 +388,7 @@ async def thread_ids_async(request):
 
 
 async def post_echo_async(request):
-    sentry_sdk.capture_message("hi")
+    mytracelight_sdk.capture_message("hi")
     return HttpResponse(request.body)
 
 

@@ -54,11 +54,11 @@ urlpatterns = [
         name="mylogin_with_exception",
     ),
     path("classbased", views.ClassBasedView.as_view(), name="classbased"),
-    path("sentryclass", views.SentryClassBasedView(), name="sentryclass"),
+    path("mytracelightclass", views.MyTraceLightClassBasedView(), name="mytracelightclass"),
     path(
-        "sentryclass-csrf",
-        views.SentryClassBasedViewWithCsrf(),
-        name="sentryclass_csrf",
+        "mytracelightclass-csrf",
+        views.MyTraceLightClassBasedViewWithCsrf(),
+        name="mytracelightclass_csrf",
     ),
     path("post-echo", views.post_echo, name="post_echo"),
     path(

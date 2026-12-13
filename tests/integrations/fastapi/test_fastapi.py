@@ -21,15 +21,15 @@ from fastapi import (
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.testclient import TestClient
 
-import sentry_sdk
-from sentry_sdk import capture_message
-from sentry_sdk.consts import SPANDATA
-from sentry_sdk.feature_flags import add_feature_flag
-from sentry_sdk.integrations.asgi import SentryAsgiMiddleware
-from sentry_sdk.integrations.fastapi import FastApiIntegration
-from sentry_sdk.integrations.logging import LoggingIntegration
-from sentry_sdk.integrations.starlette import StarletteIntegration
-from sentry_sdk.utils import parse_version
+import mytracelight_sdk
+from mytracelight_sdk import capture_message
+from mytracelight_sdk.consts import SPANDATA
+from mytracelight_sdk.feature_flags import add_feature_flag
+from mytracelight_sdk.integrations.asgi import MyTraceLightAsgiMiddleware
+from mytracelight_sdk.integrations.fastapi import FastApiIntegration
+from mytracelight_sdk.integrations.logging import LoggingIntegration
+from mytracelight_sdk.integrations.starlette import StarletteIntegration
+from mytracelight_sdk.utils import parse_version
 
 FASTAPI_VERSION = parse_version(fastapi.__version__)
 assert FASTAPI_VERSION is not None
@@ -127,8 +127,8 @@ def fastapi_app_factory():
 
 
 @pytest.mark.asyncio
-async def test_request_info_json_body(sentry_init, capture_items):
-    sentry_init(
+async def test_request_info_json_body(mytracelight_init, capture_items):
+    mytracelight_init(
         traces_sample_rate=1.0,
         integrations=[StarletteIntegration()],
     )
@@ -153,7 +153,7 @@ async def test_request_info_json_body(sentry_init, capture_items):
     }
     assert event["request"]["data"] == BODY_JSON
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items if item.type == "span"]
     server_span = next(
         span for span in spans if span["attributes"]["sentry.op"] == "http.server"
@@ -167,8 +167,8 @@ async def test_request_info_json_body(sentry_init, capture_items):
 
 
 @pytest.mark.asyncio
-async def test_formdata_request_body(sentry_init, capture_items):
-    sentry_init(
+async def test_formdata_request_body(mytracelight_init, capture_items):
+    mytracelight_init(
         traces_sample_rate=1.0,
         max_request_body_size="always",
         integrations=[StarletteIntegration()],
@@ -194,14 +194,14 @@ async def test_formdata_request_body(sentry_init, capture_items):
     assert event["request"]["data"]["password"] == "hello123"
     assert event["request"]["data"]["photo"] == ""
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items if item.type == "span"]
     server_span = next(
         span for span in spans if span["attributes"]["sentry.op"] == "http.server"
     )
 
     # Going forward, the sanitization of data will need to happen within the `before_send_span` hooks
-    # See https://sentry.slack.com/archives/C09RR0KD2N7/p1776951331206129?thread_ts=1776951227.440659&cid=C09RR0KD2N7
+    # See https://mytracelight.slack.com/archives/C09RR0KD2N7/p1776951331206129?thread_ts=1776951227.440659&cid=C09RR0KD2N7
     parsed_form_attribute = json.loads(
         server_span["attributes"][SPANDATA.HTTP_REQUEST_BODY_DATA]
     )
@@ -212,8 +212,8 @@ async def test_formdata_request_body(sentry_init, capture_items):
 
 
 @pytest.mark.asyncio
-async def test_request_body_too_big(sentry_init, capture_items):
-    sentry_init(
+async def test_request_body_too_big(mytracelight_init, capture_items):
+    mytracelight_init(
         traces_sample_rate=1.0,
         integrations=[StarletteIntegration()],
     )
@@ -240,7 +240,7 @@ async def test_request_body_too_big(sentry_init, capture_items):
     # Because request is too big only the AnnotatedValue is extracted.
     assert event["_meta"]["request"]["data"] == {"": {"rem": [["!config", "x"]]}}
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items if item.type == "span"]
     server_span = next(
         span for span in spans if span["attributes"]["sentry.op"] == "http.server"
@@ -255,9 +255,9 @@ async def test_request_body_too_big(sentry_init, capture_items):
 
 @pytest.mark.asyncio
 async def test_formdata_request_body_data_collection_http_bodies_empty(
-    sentry_init, capture_items
+    mytracelight_init, capture_items
 ):
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
         max_request_body_size="always",
         integrations=[StarletteIntegration()],
@@ -276,7 +276,7 @@ async def test_formdata_request_body_data_collection_http_bodies_empty(
     (event,) = (item.payload for item in items if item.type == "event")
     assert "data" not in event["request"]
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items if item.type == "span"]
     server_span = next(
         span for span in spans if span["attributes"]["sentry.op"] == "http.server"
@@ -300,12 +300,12 @@ async def test_formdata_request_body_data_collection_http_bodies_empty(
     ],
 )
 async def test_request_body_data_collection(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     data_collection,
     expect_body,
 ):
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
         integrations=[StarletteIntegration()],
         data_collection=data_collection,
@@ -320,7 +320,7 @@ async def test_request_body_data_collection(
 
     (event,) = (item.payload for item in items if item.type == "event")
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items if item.type == "span"]
     server_span = next(
         span for span in spans if span["attributes"]["sentry.op"] == "http.server"
@@ -338,8 +338,8 @@ async def test_request_body_data_collection(
 
 
 @pytest.mark.asyncio
-async def test_response(sentry_init, capture_events):
-    sentry_init(
+async def test_response(mytracelight_init, capture_events):
+    mytracelight_init(
         integrations=[StarletteIntegration(), FastApiIntegration()],
         traces_sample_rate=1.0,
     )
@@ -376,13 +376,13 @@ async def test_response(sentry_init, capture_events):
     ],
 )
 def test_segment_name_and_source(
-    sentry_init,
+    mytracelight_init,
     capture_events,
     url,
     expected_transaction,
     expected_source,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[
             StarletteIntegration(),
             FastApiIntegration(),
@@ -409,15 +409,15 @@ def test_segment_name_and_source(
 
 
 def test_legacy_setup(
-    sentry_init,
+    mytracelight_init,
     capture_events,
 ):
     # Check that behaviour does not change
     # if the user just adds the new Integrations
-    # and forgets to remove SentryAsgiMiddleware
-    sentry_init()
+    # and forgets to remove MyTraceLightAsgiMiddleware
+    mytracelight_init()
     app = fastapi_app_factory()
-    asgi_app = SentryAsgiMiddleware(app)
+    asgi_app = MyTraceLightAsgiMiddleware(app)
 
     events = capture_events()
 
@@ -429,8 +429,8 @@ def test_legacy_setup(
 
 
 @pytest.mark.parametrize("endpoint", ["/sync/thread_ids", "/async/thread_ids"])
-def test_active_thread_id(sentry_init, capture_items, endpoint):
-    sentry_init(
+def test_active_thread_id(mytracelight_init, capture_items, endpoint):
+    mytracelight_init(
         auto_enabling_integrations=False,  # Ensure httpx is not auto-enabled; its legacy start_span interferes with streaming mode
         integrations=[StarletteIntegration(), FastApiIntegration()],
         traces_sample_rate=1.0,
@@ -445,7 +445,7 @@ def test_active_thread_id(sentry_init, capture_items, endpoint):
 
     data = json.loads(response.content)
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     segments = [item.payload for item in items if item.payload.get("is_segment")]
     assert len(segments) == 1
@@ -453,8 +453,8 @@ def test_active_thread_id(sentry_init, capture_items, endpoint):
 
 
 @pytest.mark.asyncio
-async def test_original_request_not_scrubbed(sentry_init, capture_events):
-    sentry_init(
+async def test_original_request_not_scrubbed(mytracelight_init, capture_events):
+    mytracelight_init(
         auto_enabling_integrations=False,  # Ensure httpx is not auto-enabled; its legacy start_span interferes with streaming mode
         integrations=[
             StarletteIntegration(),
@@ -496,13 +496,13 @@ async def test_original_request_not_scrubbed(sentry_init, capture_events):
 
 
 def test_transaction_name(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
     """
     Tests that the transaction name is something meaningful.
     """
-    sentry_init(
+    mytracelight_init(
         auto_enabling_integrations=False,  # Make sure that httpx integration is not added, because it adds tracing information to the starlette test clients request.
         integrations=[
             StarletteIntegration(),
@@ -518,7 +518,7 @@ def test_transaction_name(
     client = TestClient(app)
     client.get("/message/123456")
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     segments = [item.payload for item in items if item.payload.get("is_segment")]
     assert len(segments) == 1
     segment = segments[0]
@@ -527,10 +527,10 @@ def test_transaction_name(
 
 
 def test_http_route_with_prefix(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         auto_enabling_integrations=False,
         integrations=[
             StarletteIntegration(),
@@ -553,7 +553,7 @@ def test_http_route_with_prefix(
     client = TestClient(app)
     client.get("/api/users/123")
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     segments = [item.payload for item in items if item.payload.get("is_segment")]
     assert len(segments) == 1
     segment = segments[0]
@@ -562,11 +562,11 @@ def test_http_route_with_prefix(
     assert segment["attributes"]["http.route"] == "/api/users/{user_id}"
 
 
-def test_route_endpoint_equal_dependant_call(sentry_init):
+def test_route_endpoint_equal_dependant_call(mytracelight_init):
     """
     Tests that the route endpoint name is equal to the wrapped dependant call name.
     """
-    sentry_init(
+    mytracelight_init(
         auto_enabling_integrations=False,  # Make sure that httpx integration is not added, because it adds tracing information to the starlette test clients request.
         integrations=[
             StarletteIntegration(),
@@ -584,7 +584,7 @@ def test_route_endpoint_equal_dependant_call(sentry_init):
 
 
 def test_transaction_name_in_traces_sampler(
-    sentry_init,
+    mytracelight_init,
 ):
     """
     Tests that a custom traces_sampler retrieves a meaningful transaction name.
@@ -598,7 +598,7 @@ def test_transaction_name_in_traces_sampler(
         )
         assert sampling_context["transaction_context"]["source"] == "url"
 
-    sentry_init(
+    mytracelight_init(
         auto_enabling_integrations=False,  # Make sure that httpx integration is not added, because it adds tracing information to the starlette test clients request.
         integrations=[StarletteIntegration()],
         traces_sampler=dummy_traces_sampler,
@@ -613,14 +613,14 @@ def test_transaction_name_in_traces_sampler(
 
 @pytest.mark.parametrize("middleware_spans", [False, True])
 def test_transaction_name_in_middleware(
-    sentry_init,
+    mytracelight_init,
     middleware_spans,
     capture_items,
 ):
     """
     Tests that the transaction name is something meaningful.
     """
-    sentry_init(
+    mytracelight_init(
         auto_enabling_integrations=False,  # Make sure that httpx integration is not added, because it adds tracing information to the starlette test clients request.
         integrations=[
             StarletteIntegration(middleware_spans=middleware_spans),
@@ -643,7 +643,7 @@ def test_transaction_name_in_middleware(
     client = TestClient(app)
     client.get("/message/123456")
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     segments = [item.payload for item in items if item.payload.get("is_segment")]
     assert len(segments) == 1
     segment = segments[0]
@@ -655,11 +655,11 @@ def test_transaction_name_in_middleware(
     FASTAPI_VERSION < (0, 80),
     reason="Requires FastAPI >= 0.80, because earlier versions do not support HTTP 'HEAD' requests",
 )
-def test_transaction_http_method_default(sentry_init, capture_items):
+def test_transaction_http_method_default(mytracelight_init, capture_items):
     """
     By default OPTIONS and HEAD requests do not create a span.
     """
-    sentry_init(
+    mytracelight_init(
         auto_enabling_integrations=False,
         traces_sample_rate=1.0,
         integrations=[
@@ -677,7 +677,7 @@ def test_transaction_http_method_default(sentry_init, capture_items):
     client.options("/nomessage")
     client.head("/nomessage")
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     segments = [item.payload for item in items if item.payload.get("is_segment")]
     assert len(segments) == 1
     assert segments[0]["attributes"]["http.request.method"] == "GET"
@@ -687,8 +687,8 @@ def test_transaction_http_method_default(sentry_init, capture_items):
     FASTAPI_VERSION < (0, 80),
     reason="Requires FastAPI >= 0.80, because earlier versions do not support HTTP 'HEAD' requests",
 )
-def test_transaction_http_method_custom(sentry_init, capture_items):
-    sentry_init(
+def test_transaction_http_method_custom(mytracelight_init, capture_items):
+    mytracelight_init(
         auto_enabling_integrations=False,
         traces_sample_rate=1.0,
         integrations=[
@@ -716,7 +716,7 @@ def test_transaction_http_method_custom(sentry_init, capture_items):
     client.options("/nomessage")
     client.head("/nomessage")
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     segments = [item.payload for item in items if item.payload.get("is_segment")]
     assert len(segments) == 2
 
@@ -724,8 +724,8 @@ def test_transaction_http_method_custom(sentry_init, capture_items):
     assert segments[1]["attributes"]["http.request.method"] == "HEAD"
 
 
-def test_request_url(sentry_init, capture_items):
-    sentry_init(
+def test_request_url(mytracelight_init, capture_items):
+    mytracelight_init(
         traces_sample_rate=1.0,
         integrations=[
             StarletteIntegration(),
@@ -739,7 +739,7 @@ def test_request_url(sentry_init, capture_items):
     items = capture_items("span")
 
     client.get("/root/nomessage")
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
 
     (server_span,) = (
@@ -753,7 +753,7 @@ def test_request_url(sentry_init, capture_items):
 
 @parametrize_test_configurable_status_codes
 def test_configurable_status_codes(
-    sentry_init,
+    mytracelight_init,
     capture_events,
     failed_request_status_codes,
     status_code,
@@ -768,7 +768,7 @@ def test_configurable_status_codes(
         starlette_integration = StarletteIntegration(**integration_kwargs)
         fastapi_integration = FastApiIntegration(**integration_kwargs)
 
-    sentry_init(integrations=[starlette_integration, fastapi_integration])
+    mytracelight_init(integrations=[starlette_integration, fastapi_integration])
 
     events = capture_events()
 
@@ -784,8 +784,8 @@ def test_configurable_status_codes(
     assert len(events) == int(expected_error)
 
 
-def test_app_host(sentry_init, capture_items):
-    sentry_init(
+def test_app_host(mytracelight_init, capture_items):
+    mytracelight_init(
         traces_sample_rate=1.0,
         integrations=[
             StarletteIntegration(),
@@ -807,7 +807,7 @@ def test_app_host(sentry_init, capture_items):
     client = TestClient(app)
     client.get("/subapp", headers={"Host": "subapp"})
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     segments = [item.payload for item in items if item.payload.get("is_segment")]
     assert len(segments) == 1
     segment = segments[0]
@@ -816,8 +816,8 @@ def test_app_host(sentry_init, capture_items):
 
 
 @pytest.mark.asyncio
-async def test_feature_flags(sentry_init, capture_events):
-    sentry_init(
+async def test_feature_flags(mytracelight_init, capture_events):
+    mytracelight_init(
         traces_sample_rate=1.0,
         integrations=[StarletteIntegration(), FastApiIntegration()],
     )
@@ -830,8 +830,8 @@ async def test_feature_flags(sentry_init, capture_events):
     async def _error():
         add_feature_flag("hello", False)
 
-        with sentry_sdk.start_span(name="test-span"):
-            with sentry_sdk.start_span(name="test-span-2"):
+        with mytracelight_sdk.start_span(name="test-span"):
+            with mytracelight_sdk.start_span(name="test-span-2"):
                 raise ValueError("something is wrong!")
 
     try:

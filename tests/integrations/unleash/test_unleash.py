@@ -5,23 +5,23 @@ from unittest import mock
 import pytest
 from UnleashClient import UnleashClient
 
-import sentry_sdk
-from sentry_sdk.integrations.unleash import UnleashIntegration
+import mytracelight_sdk
+from mytracelight_sdk.integrations.unleash import UnleashIntegration
 from tests.integrations.unleash.testutils import mock_unleash_client
 
 
-def test_is_enabled(sentry_init, capture_events, uninstall_integration):
+def test_is_enabled(mytracelight_init, capture_events, uninstall_integration):
     uninstall_integration(UnleashIntegration.identifier)
 
     with mock_unleash_client():
         client = UnleashClient()  # type: ignore[arg-type]
-        sentry_init(integrations=[UnleashIntegration()])
+        mytracelight_init(integrations=[UnleashIntegration()])
         client.is_enabled("hello")
         client.is_enabled("world")
         client.is_enabled("other")
 
     events = capture_events()
-    sentry_sdk.capture_exception(Exception("something wrong!"))
+    mytracelight_sdk.capture_exception(Exception("something wrong!"))
 
     assert len(events) == 1
     assert events[0]["contexts"]["flags"] == {
@@ -33,22 +33,22 @@ def test_is_enabled(sentry_init, capture_events, uninstall_integration):
     }
 
 
-def test_is_enabled_threaded(sentry_init, capture_events, uninstall_integration):
+def test_is_enabled_threaded(mytracelight_init, capture_events, uninstall_integration):
     uninstall_integration(UnleashIntegration.identifier)
 
     with mock_unleash_client():
         client = UnleashClient()  # type: ignore[arg-type]
-        sentry_init(integrations=[UnleashIntegration()])
+        mytracelight_init(integrations=[UnleashIntegration()])
         events = capture_events()
 
         def task(flag_key):
             # Creates a new isolation scope for the thread.
             # This means the evaluations in each task are captured separately.
-            with sentry_sdk.isolation_scope():
+            with mytracelight_sdk.isolation_scope():
                 client.is_enabled(flag_key)
                 # use a tag to identify to identify events later on
-                sentry_sdk.set_tag("task_id", flag_key)
-                sentry_sdk.capture_exception(Exception("something wrong!"))
+                mytracelight_sdk.set_tag("task_id", flag_key)
+                mytracelight_sdk.capture_exception(Exception("something wrong!"))
 
         # Capture an eval before we split isolation scopes.
         client.is_enabled("hello")
@@ -57,8 +57,8 @@ def test_is_enabled_threaded(sentry_init, capture_events, uninstall_integration)
             pool.map(task, ["world", "other"])
 
     # Capture error in original scope
-    sentry_sdk.set_tag("task_id", "0")
-    sentry_sdk.capture_exception(Exception("something wrong!"))
+    mytracelight_sdk.set_tag("task_id", "0")
+    mytracelight_sdk.capture_exception(Exception("something wrong!"))
 
     assert len(events) == 3
     events.sort(key=lambda e: e["tags"]["task_id"])
@@ -82,21 +82,21 @@ def test_is_enabled_threaded(sentry_init, capture_events, uninstall_integration)
     }
 
 
-def test_is_enabled_asyncio(sentry_init, capture_events, uninstall_integration):
+def test_is_enabled_asyncio(mytracelight_init, capture_events, uninstall_integration):
     asyncio = pytest.importorskip("asyncio")
     uninstall_integration(UnleashIntegration.identifier)
 
     with mock_unleash_client():
         client = UnleashClient()  # type: ignore[arg-type]
-        sentry_init(integrations=[UnleashIntegration()])
+        mytracelight_init(integrations=[UnleashIntegration()])
         events = capture_events()
 
         async def task(flag_key):
-            with sentry_sdk.isolation_scope():
+            with mytracelight_sdk.isolation_scope():
                 client.is_enabled(flag_key)
                 # use a tag to identify to identify events later on
-                sentry_sdk.set_tag("task_id", flag_key)
-                sentry_sdk.capture_exception(Exception("something wrong!"))
+                mytracelight_sdk.set_tag("task_id", flag_key)
+                mytracelight_sdk.capture_exception(Exception("something wrong!"))
 
         async def runner():
             return asyncio.gather(task("world"), task("other"))
@@ -107,8 +107,8 @@ def test_is_enabled_asyncio(sentry_init, capture_events, uninstall_integration):
         asyncio.run(runner())
 
     # Capture error in original scope
-    sentry_sdk.set_tag("task_id", "0")
-    sentry_sdk.capture_exception(Exception("something wrong!"))
+    mytracelight_sdk.set_tag("task_id", "0")
+    mytracelight_sdk.capture_exception(Exception("something wrong!"))
 
     assert len(events) == 3
     events.sort(key=lambda e: e["tags"]["task_id"])
@@ -132,7 +132,7 @@ def test_is_enabled_asyncio(sentry_init, capture_events, uninstall_integration):
     }
 
 
-def test_wraps_original(sentry_init, uninstall_integration):
+def test_wraps_original(mytracelight_init, uninstall_integration):
     with mock_unleash_client():
         client = UnleashClient()  # type: ignore[arg-type]
 
@@ -140,7 +140,7 @@ def test_wraps_original(sentry_init, uninstall_integration):
         client.is_enabled = mock_is_enabled
 
         uninstall_integration(UnleashIntegration.identifier)
-        sentry_init(integrations=[UnleashIntegration()])  # type: ignore
+        mytracelight_init(integrations=[UnleashIntegration()])  # type: ignore
 
     res = client.is_enabled("test-flag", "arg", kwarg=1)
     assert res == mock_is_enabled.return_value
@@ -150,14 +150,14 @@ def test_wraps_original(sentry_init, uninstall_integration):
     )
 
 
-def test_wrapper_attributes(sentry_init, uninstall_integration):
+def test_wrapper_attributes(mytracelight_init, uninstall_integration):
     with mock_unleash_client():
         client = UnleashClient()  # type: ignore[arg-type]
 
         original_is_enabled = client.is_enabled
 
         uninstall_integration(UnleashIntegration.identifier)
-        sentry_init(integrations=[UnleashIntegration()])  # type: ignore
+        mytracelight_init(integrations=[UnleashIntegration()])  # type: ignore
 
         # Mock clients methods have not lost their qualified names after decoration.
         assert client.is_enabled.__name__ == "is_enabled"
@@ -165,14 +165,14 @@ def test_wrapper_attributes(sentry_init, uninstall_integration):
 
 
 def test_unleash_span_integration(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     uninstall_integration,
 ):
     uninstall_integration(UnleashIntegration.identifier)
 
     with mock_unleash_client():
-        sentry_init(
+        mytracelight_init(
             traces_sample_rate=1.0,
             integrations=[UnleashIntegration()],
         )
@@ -180,11 +180,11 @@ def test_unleash_span_integration(
         client = UnleashClient()  # type: ignore[arg-type]
 
         items = capture_items("span")
-        with sentry_sdk.start_span(name="bar"):
+        with mytracelight_sdk.start_span(name="bar"):
             client.is_enabled("hello")
             client.is_enabled("other")
 
-        sentry_sdk.flush()
+        mytracelight_sdk.flush()
 
         assert len(items) == 1
         span = items[0].payload

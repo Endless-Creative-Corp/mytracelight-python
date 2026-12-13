@@ -4,10 +4,10 @@ from unittest import mock
 import httpx2
 import pytest
 
-import sentry_sdk
-from sentry_sdk import capture_message
-from sentry_sdk.consts import MATCH_ALL, OP, SPANDATA
-from sentry_sdk.integrations.httpx2 import Httpx2Integration
+import mytracelight_sdk
+from mytracelight_sdk import capture_message
+from mytracelight_sdk.consts import MATCH_ALL, OP, SPANDATA
+from mytracelight_sdk.integrations.httpx2 import Httpx2Integration
 from tests.conftest import ApproxDict
 
 
@@ -19,21 +19,21 @@ def _get_http_client_span(items):
     )
 
 
-def test_crumb_capture_and_hint_sync(sentry_init, capture_events, httpx2_mock):
+def test_crumb_capture_and_hint_sync(mytracelight_init, capture_events, httpx2_mock):
     httpx2_mock.add_response()
 
     def before_breadcrumb(crumb, hint):
         crumb["data"]["extra"] = "foo"
         return crumb
 
-    sentry_init(
+    mytracelight_init(
         integrations=[Httpx2Integration()],
         before_breadcrumb=before_breadcrumb,
     )
 
     url = "http://example.com/"
 
-    with sentry_sdk.start_span(name="segment"):
+    with mytracelight_sdk.start_span(name="segment"):
         events = capture_events()
 
         response = httpx2.Client().get(url)
@@ -61,21 +61,21 @@ def test_crumb_capture_and_hint_sync(sentry_init, capture_events, httpx2_mock):
 
 
 @pytest.mark.asyncio
-async def test_crumb_capture_and_hint_async(sentry_init, capture_events, httpx2_mock):
+async def test_crumb_capture_and_hint_async(mytracelight_init, capture_events, httpx2_mock):
     httpx2_mock.add_response()
 
     def before_breadcrumb(crumb, hint):
         crumb["data"]["extra"] = "foo"
         return crumb
 
-    sentry_init(
+    mytracelight_init(
         integrations=[Httpx2Integration()],
         before_breadcrumb=before_breadcrumb,
     )
 
     url = "http://example.com/"
 
-    with sentry_sdk.start_span(name="segment"):
+    with mytracelight_sdk.start_span(name="segment"):
         events = capture_events()
 
         response = await httpx2.AsyncClient().get(url)
@@ -101,10 +101,10 @@ async def test_crumb_capture_and_hint_async(sentry_init, capture_events, httpx2_
         )
 
 
-def test_crumb_capture_without_span_sync(sentry_init, capture_events, httpx2_mock):
+def test_crumb_capture_without_span_sync(mytracelight_init, capture_events, httpx2_mock):
     httpx2_mock.add_response()
 
-    sentry_init(
+    mytracelight_init(
         integrations=[Httpx2Integration()],
     )
 
@@ -117,7 +117,7 @@ def test_crumb_capture_without_span_sync(sentry_init, capture_events, httpx2_moc
     assert response.status_code == 200
     capture_message("Testing!")
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     (event,) = events
 
@@ -135,11 +135,11 @@ def test_crumb_capture_without_span_sync(sentry_init, capture_events, httpx2_moc
 
 @pytest.mark.asyncio
 async def test_crumb_capture_without_span_async(
-    sentry_init, capture_events, httpx2_mock
+    mytracelight_init, capture_events, httpx2_mock
 ):
     httpx2_mock.add_response()
 
-    sentry_init(
+    mytracelight_init(
         integrations=[Httpx2Integration()],
     )
 
@@ -152,7 +152,7 @@ async def test_crumb_capture_without_span_async(
     assert response.status_code == 200
     capture_message("Testing!")
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     (event,) = events
 
@@ -179,17 +179,17 @@ async def test_crumb_capture_without_span_async(
     ],
 )
 def test_crumb_capture_client_error_sync(
-    sentry_init, capture_events, httpx2_mock, status_code, level
+    mytracelight_init, capture_events, httpx2_mock, status_code, level
 ):
     httpx2_mock.add_response(status_code=status_code)
 
-    sentry_init(
+    mytracelight_init(
         integrations=[Httpx2Integration()],
     )
 
     url = "http://example.com/"
 
-    with sentry_sdk.start_span(name="segment"):
+    with mytracelight_sdk.start_span(name="segment"):
         events = capture_events()
 
         response = httpx2.Client().get(url)
@@ -231,17 +231,17 @@ def test_crumb_capture_client_error_sync(
     ],
 )
 async def test_crumb_capture_client_error_async(
-    sentry_init, capture_events, httpx2_mock, status_code, level
+    mytracelight_init, capture_events, httpx2_mock, status_code, level
 ):
     httpx2_mock.add_response(status_code=status_code)
 
-    sentry_init(
+    mytracelight_init(
         integrations=[Httpx2Integration()],
     )
 
     url = "http://example.com/"
 
-    with sentry_sdk.start_span(name="segment"):
+    with mytracelight_sdk.start_span(name="segment"):
         events = capture_events()
 
         response = await httpx2.AsyncClient().get(url)
@@ -322,7 +322,7 @@ async def test_crumb_capture_client_error_async(
     ],
 )
 def test_option_trace_propagation_targets_sync(
-    sentry_init,
+    mytracelight_init,
     httpx2_mock,
     trace_propagation_targets,
     url,
@@ -330,7 +330,7 @@ def test_option_trace_propagation_targets_sync(
 ):
     httpx2_mock.add_response()
 
-    sentry_init(
+    mytracelight_init(
         release="test",
         trace_propagation_targets=trace_propagation_targets,
         traces_sample_rate=1.0,
@@ -399,7 +399,7 @@ def test_option_trace_propagation_targets_sync(
     ],
 )
 async def test_option_trace_propagation_targets_async(
-    sentry_init,
+    mytracelight_init,
     httpx2_mock,
     trace_propagation_targets,
     url,
@@ -407,7 +407,7 @@ async def test_option_trace_propagation_targets_async(
 ):
     httpx2_mock.add_response()
 
-    sentry_init(
+    mytracelight_init(
         release="test",
         trace_propagation_targets=trace_propagation_targets,
         traces_sample_rate=1.0,
@@ -424,10 +424,10 @@ async def test_option_trace_propagation_targets_async(
         assert "sentry-trace" not in request_headers
 
 
-def test_outgoing_trace_headers_sync(sentry_init, capture_items, httpx2_mock):
+def test_outgoing_trace_headers_sync(mytracelight_init, capture_items, httpx2_mock):
     httpx2_mock.add_response()
 
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
         integrations=[Httpx2Integration()],
     )
@@ -436,10 +436,10 @@ def test_outgoing_trace_headers_sync(sentry_init, capture_items, httpx2_mock):
 
     items = capture_items("span")
 
-    with sentry_sdk.start_span(name="test"):
+    with mytracelight_sdk.start_span(name="test"):
         response = httpx2.Client().get(url)
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     http_span = _get_http_client_span(items)
 
@@ -453,10 +453,10 @@ def test_outgoing_trace_headers_sync(sentry_init, capture_items, httpx2_mock):
 
 
 @pytest.mark.asyncio
-async def test_outgoing_trace_headers_async(sentry_init, capture_items, httpx2_mock):
+async def test_outgoing_trace_headers_async(mytracelight_init, capture_items, httpx2_mock):
     httpx2_mock.add_response()
 
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
         integrations=[Httpx2Integration()],
     )
@@ -465,10 +465,10 @@ async def test_outgoing_trace_headers_async(sentry_init, capture_items, httpx2_m
 
     items = capture_items("span")
 
-    with sentry_sdk.start_span(name="test"):
+    with mytracelight_sdk.start_span(name="test"):
         response = await httpx2.AsyncClient().get(url)
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     http_span = _get_http_client_span(items)
 
@@ -482,13 +482,13 @@ async def test_outgoing_trace_headers_async(sentry_init, capture_items, httpx2_m
 
 
 def test_outgoing_trace_headers_append_to_baggage_sync(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     httpx2_mock,
 ):
     httpx2_mock.add_response()
 
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
         integrations=[Httpx2Integration()],
         release="d08ebdb9309e1b004c6f52202de58a09c2268e42",
@@ -498,11 +498,11 @@ def test_outgoing_trace_headers_append_to_baggage_sync(
 
     items = capture_items("span")
 
-    with mock.patch("sentry_sdk.tracing_utils.Random.randrange", return_value=500000):
-        with sentry_sdk.start_span(name="test"):
+    with mock.patch("mytracelight_sdk.tracing_utils.Random.randrange", return_value=500000):
+        with mytracelight_sdk.start_span(name="test"):
             response = httpx2.Client().get(url, headers={"baGGage": "custom=data"})
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     http_span = _get_http_client_span(items)
 
@@ -515,13 +515,13 @@ def test_outgoing_trace_headers_append_to_baggage_sync(
 
 @pytest.mark.asyncio
 async def test_outgoing_trace_headers_append_to_baggage_async(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     httpx2_mock,
 ):
     httpx2_mock.add_response()
 
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
         integrations=[Httpx2Integration()],
         release="d08ebdb9309e1b004c6f52202de58a09c2268e42",
@@ -531,13 +531,13 @@ async def test_outgoing_trace_headers_append_to_baggage_async(
 
     items = capture_items("span")
 
-    with mock.patch("sentry_sdk.tracing_utils.Random.randrange", return_value=500000):
-        with sentry_sdk.start_span(name="test"):
+    with mock.patch("mytracelight_sdk.tracing_utils.Random.randrange", return_value=500000):
+        with mytracelight_sdk.start_span(name="test"):
             response = await httpx2.AsyncClient().get(
                 url, headers={"baGGage": "custom=data"}
             )
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     http_span = _get_http_client_span(items)
 
@@ -548,7 +548,7 @@ async def test_outgoing_trace_headers_append_to_baggage_async(
     assert "sentry-sampled=true" in baggage
 
 
-def test_outgoing_trace_headers_no_current_span(sentry_init, httpx2_mock):
+def test_outgoing_trace_headers_no_current_span(mytracelight_init, httpx2_mock):
     """
     Even when there is no active span, trace propagation headers should still
     be attached to outgoing requests when span streaming is enabled.
@@ -561,7 +561,7 @@ def test_outgoing_trace_headers_no_current_span(sentry_init, httpx2_mock):
     """
     httpx2_mock.add_response()
 
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
         trace_propagation_targets=[MATCH_ALL],
         integrations=[Httpx2Integration()],
@@ -571,7 +571,7 @@ def test_outgoing_trace_headers_no_current_span(sentry_init, httpx2_mock):
 
     httpx2_client = httpx2.Client()
 
-    assert sentry_sdk.get_current_span() is None
+    assert mytracelight_sdk.get_current_span() is None
 
     response = httpx2_client.get(url)
 
@@ -589,7 +589,7 @@ def test_outgoing_trace_headers_no_current_span(sentry_init, httpx2_mock):
 
 
 @pytest.mark.asyncio
-async def test_outgoing_trace_headers_no_current_span_async(sentry_init, httpx2_mock):
+async def test_outgoing_trace_headers_no_current_span_async(mytracelight_init, httpx2_mock):
     """
     The async client must match the sync client: trace propagation headers are
     attached to outgoing requests even when there is no active span and span
@@ -597,7 +597,7 @@ async def test_outgoing_trace_headers_no_current_span_async(sentry_init, httpx2_
     """
     httpx2_mock.add_response()
 
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
         trace_propagation_targets=[MATCH_ALL],
         integrations=[Httpx2Integration()],
@@ -607,7 +607,7 @@ async def test_outgoing_trace_headers_no_current_span_async(sentry_init, httpx2_
 
     httpx2_client = httpx2.AsyncClient()
 
-    assert sentry_sdk.get_current_span() is None
+    assert mytracelight_sdk.get_current_span() is None
 
     response = await httpx2_client.get(url)
 
@@ -624,10 +624,10 @@ async def test_outgoing_trace_headers_no_current_span_async(sentry_init, httpx2_
     assert f"sentry-trace_id={trace_id}" in request_headers["baggage"]
 
 
-def test_request_source_disabled_sync(sentry_init, capture_items, httpx2_mock):
+def test_request_source_disabled_sync(mytracelight_init, capture_items, httpx2_mock):
     httpx2_mock.add_response()
 
-    sentry_init(
+    mytracelight_init(
         integrations=[Httpx2Integration()],
         traces_sample_rate=1.0,
         enable_http_request_source=False,
@@ -638,10 +638,10 @@ def test_request_source_disabled_sync(sentry_init, capture_items, httpx2_mock):
 
     url = "http://example.com/"
 
-    with sentry_sdk.start_span(name="test"):
+    with mytracelight_sdk.start_span(name="test"):
         httpx2.Client().get(url)
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     http_span = _get_http_client_span(items)
 
@@ -652,10 +652,10 @@ def test_request_source_disabled_sync(sentry_init, capture_items, httpx2_mock):
 
 
 @pytest.mark.asyncio
-async def test_request_source_disabled_async(sentry_init, capture_items, httpx2_mock):
+async def test_request_source_disabled_async(mytracelight_init, capture_items, httpx2_mock):
     httpx2_mock.add_response()
 
-    sentry_init(
+    mytracelight_init(
         integrations=[Httpx2Integration()],
         traces_sample_rate=1.0,
         enable_http_request_source=False,
@@ -666,10 +666,10 @@ async def test_request_source_disabled_async(sentry_init, capture_items, httpx2_
 
     url = "http://example.com/"
 
-    with sentry_sdk.start_span(name="test"):
+    with mytracelight_sdk.start_span(name="test"):
         await httpx2.AsyncClient().get(url)
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     http_span = _get_http_client_span(items)
 
@@ -681,31 +681,31 @@ async def test_request_source_disabled_async(sentry_init, capture_items, httpx2_
 
 @pytest.mark.parametrize("enable_http_request_source", [None, True])
 def test_request_source_enabled_sync(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     enable_http_request_source,
     httpx2_mock,
 ):
     httpx2_mock.add_response()
 
-    sentry_options = {
+    mytracelight_options = {
         "integrations": [Httpx2Integration()],
         "traces_sample_rate": 1.0,
         "http_request_source_threshold_ms": 0,
     }
     if enable_http_request_source is not None:
-        sentry_options["enable_http_request_source"] = enable_http_request_source
+        mytracelight_options["enable_http_request_source"] = enable_http_request_source
 
-    sentry_init(**sentry_options)
+    mytracelight_init(**mytracelight_options)
 
     items = capture_items("span")
 
     url = "http://example.com/"
 
-    with sentry_sdk.start_span(name="test"):
+    with mytracelight_sdk.start_span(name="test"):
         httpx2.Client().get(url)
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     http_span = _get_http_client_span(items)
 
@@ -718,31 +718,31 @@ def test_request_source_enabled_sync(
 @pytest.mark.asyncio
 @pytest.mark.parametrize("enable_http_request_source", [None, True])
 async def test_request_source_enabled_async(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     enable_http_request_source,
     httpx2_mock,
 ):
     httpx2_mock.add_response()
 
-    sentry_options = {
+    mytracelight_options = {
         "integrations": [Httpx2Integration()],
         "traces_sample_rate": 1.0,
         "http_request_source_threshold_ms": 0,
     }
     if enable_http_request_source is not None:
-        sentry_options["enable_http_request_source"] = enable_http_request_source
+        mytracelight_options["enable_http_request_source"] = enable_http_request_source
 
-    sentry_init(**sentry_options)
+    mytracelight_init(**mytracelight_options)
 
     items = capture_items("span")
 
     url = "http://example.com/"
 
-    with sentry_sdk.start_span(name="test"):
+    with mytracelight_sdk.start_span(name="test"):
         await httpx2.AsyncClient().get(url)
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     http_span = _get_http_client_span(items)
 
@@ -752,10 +752,10 @@ async def test_request_source_enabled_async(
     assert SPANDATA.CODE_FUNCTION in http_span["attributes"]
 
 
-def test_request_source_sync(sentry_init, capture_items, httpx2_mock):
+def test_request_source_sync(mytracelight_init, capture_items, httpx2_mock):
     httpx2_mock.add_response()
 
-    sentry_init(
+    mytracelight_init(
         integrations=[Httpx2Integration()],
         traces_sample_rate=1.0,
         enable_http_request_source=True,
@@ -766,10 +766,10 @@ def test_request_source_sync(sentry_init, capture_items, httpx2_mock):
 
     url = "http://example.com/"
 
-    with sentry_sdk.start_span(name="test"):
+    with mytracelight_sdk.start_span(name="test"):
         httpx2.Client().get(url)
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     http_span = _get_http_client_span(items)
 
@@ -795,10 +795,10 @@ def test_request_source_sync(sentry_init, capture_items, httpx2_mock):
 
 
 @pytest.mark.asyncio
-async def test_request_source_async(sentry_init, capture_items, httpx2_mock):
+async def test_request_source_async(mytracelight_init, capture_items, httpx2_mock):
     httpx2_mock.add_response()
 
-    sentry_init(
+    mytracelight_init(
         integrations=[Httpx2Integration()],
         traces_sample_rate=1.0,
         enable_http_request_source=True,
@@ -809,10 +809,10 @@ async def test_request_source_async(sentry_init, capture_items, httpx2_mock):
 
     url = "http://example.com/"
 
-    with sentry_sdk.start_span(name="test"):
+    with mytracelight_sdk.start_span(name="test"):
         await httpx2.AsyncClient().get(url)
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     http_span = _get_http_client_span(items)
 
@@ -840,14 +840,14 @@ async def test_request_source_async(sentry_init, capture_items, httpx2_mock):
 
 
 def test_request_source_with_module_in_search_path_sync(
-    sentry_init, capture_items, httpx2_mock
+    mytracelight_init, capture_items, httpx2_mock
 ):
     """
     Test that request source is relative to the path of the module it ran in
     """
     httpx2_mock.add_response()
 
-    sentry_init(
+    mytracelight_init(
         integrations=[Httpx2Integration()],
         traces_sample_rate=1.0,
         enable_http_request_source=True,
@@ -858,12 +858,12 @@ def test_request_source_with_module_in_search_path_sync(
 
     url = "http://example.com/"
 
-    with sentry_sdk.start_span(name="test"):
+    with mytracelight_sdk.start_span(name="test"):
         from httpx2_helpers.helpers import get_request_with_client
 
         get_request_with_client(httpx2.Client(), url)
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     http_span = _get_http_client_span(items)
 
@@ -885,14 +885,14 @@ def test_request_source_with_module_in_search_path_sync(
 
 @pytest.mark.asyncio
 async def test_request_source_with_module_in_search_path_async(
-    sentry_init, capture_items, httpx2_mock
+    mytracelight_init, capture_items, httpx2_mock
 ):
     """
     Test that request source is relative to the path of the module it ran in
     """
     httpx2_mock.add_response()
 
-    sentry_init(
+    mytracelight_init(
         integrations=[Httpx2Integration()],
         traces_sample_rate=1.0,
         enable_http_request_source=True,
@@ -903,12 +903,12 @@ async def test_request_source_with_module_in_search_path_async(
 
     url = "http://example.com/"
 
-    with sentry_sdk.start_span(name="test"):
+    with mytracelight_sdk.start_span(name="test"):
         from httpx2_helpers.helpers import async_get_request_with_client
 
         await async_get_request_with_client(httpx2.AsyncClient(), url)
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     http_span = _get_http_client_span(items)
 
@@ -932,11 +932,11 @@ async def test_request_source_with_module_in_search_path_async(
 
 
 def test_no_request_source_if_duration_too_short_sync(
-    sentry_init, capture_items, httpx2_mock
+    mytracelight_init, capture_items, httpx2_mock
 ):
     httpx2_mock.add_response()
 
-    sentry_init(
+    mytracelight_init(
         integrations=[Httpx2Integration()],
         traces_sample_rate=1.0,
         enable_http_request_source=True,
@@ -948,10 +948,10 @@ def test_no_request_source_if_duration_too_short_sync(
 
     url = "http://example.com/"
 
-    with sentry_sdk.start_span(name="test"):
+    with mytracelight_sdk.start_span(name="test"):
         httpx2.Client().get(url)
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     http_span = _get_http_client_span(items)
 
@@ -963,11 +963,11 @@ def test_no_request_source_if_duration_too_short_sync(
 
 @pytest.mark.asyncio
 async def test_no_request_source_if_duration_too_short_async(
-    sentry_init, capture_items, httpx2_mock
+    mytracelight_init, capture_items, httpx2_mock
 ):
     httpx2_mock.add_response()
 
-    sentry_init(
+    mytracelight_init(
         integrations=[Httpx2Integration()],
         traces_sample_rate=1.0,
         enable_http_request_source=True,
@@ -979,10 +979,10 @@ async def test_no_request_source_if_duration_too_short_async(
 
     url = "http://example.com/"
 
-    with sentry_sdk.start_span(name="test"):
+    with mytracelight_sdk.start_span(name="test"):
         await httpx2.AsyncClient().get(url)
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     http_span = _get_http_client_span(items)
 
@@ -993,11 +993,11 @@ async def test_no_request_source_if_duration_too_short_async(
 
 
 def test_request_source_if_duration_over_threshold_sync(
-    sentry_init, capture_items, httpx2_mock
+    mytracelight_init, capture_items, httpx2_mock
 ):
     httpx2_mock.add_response()
 
-    sentry_init(
+    mytracelight_init(
         integrations=[Httpx2Integration()],
         traces_sample_rate=1.0,
         enable_http_request_source=True,
@@ -1009,10 +1009,10 @@ def test_request_source_if_duration_over_threshold_sync(
 
     url = "http://example.com/"
 
-    with sentry_sdk.start_span(name="test"):
+    with mytracelight_sdk.start_span(name="test"):
         httpx2.Client().get(url)
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     http_span = _get_http_client_span(items)
 
@@ -1042,11 +1042,11 @@ def test_request_source_if_duration_over_threshold_sync(
 
 @pytest.mark.asyncio
 async def test_request_source_if_duration_over_threshold_async(
-    sentry_init, capture_items, httpx2_mock
+    mytracelight_init, capture_items, httpx2_mock
 ):
     httpx2_mock.add_response()
 
-    sentry_init(
+    mytracelight_init(
         integrations=[Httpx2Integration()],
         traces_sample_rate=1.0,
         enable_http_request_source=True,
@@ -1058,10 +1058,10 @@ async def test_request_source_if_duration_over_threshold_async(
 
     url = "http://example.com/"
 
-    with sentry_sdk.start_span(name="test"):
+    with mytracelight_sdk.start_span(name="test"):
         await httpx2.AsyncClient().get(url)
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     http_span = _get_http_client_span(items)
 
@@ -1089,10 +1089,10 @@ async def test_request_source_if_duration_over_threshold_async(
     )
 
 
-def test_span_origin_sync(sentry_init, capture_items, httpx2_mock):
+def test_span_origin_sync(mytracelight_init, capture_items, httpx2_mock):
     httpx2_mock.add_response()
 
-    sentry_init(
+    mytracelight_init(
         integrations=[Httpx2Integration()],
         traces_sample_rate=1.0,
     )
@@ -1101,10 +1101,10 @@ def test_span_origin_sync(sentry_init, capture_items, httpx2_mock):
 
     url = "http://example.com/"
 
-    with sentry_sdk.start_span(name="test"):
+    with mytracelight_sdk.start_span(name="test"):
         httpx2.Client().get(url)
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     http_span = _get_http_client_span(items)
 
@@ -1112,10 +1112,10 @@ def test_span_origin_sync(sentry_init, capture_items, httpx2_mock):
 
 
 @pytest.mark.asyncio
-async def test_span_origin_async(sentry_init, capture_items, httpx2_mock):
+async def test_span_origin_async(mytracelight_init, capture_items, httpx2_mock):
     httpx2_mock.add_response()
 
-    sentry_init(
+    mytracelight_init(
         integrations=[Httpx2Integration()],
         traces_sample_rate=1.0,
     )
@@ -1124,10 +1124,10 @@ async def test_span_origin_async(sentry_init, capture_items, httpx2_mock):
 
     url = "http://example.com/"
 
-    with sentry_sdk.start_span(name="test"):
+    with mytracelight_sdk.start_span(name="test"):
         await httpx2.AsyncClient().get(url)
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     http_span = _get_http_client_span(items)
 
@@ -1152,7 +1152,7 @@ async def test_span_origin_async(sentry_init, capture_items, httpx2_mock):
     ],
 )
 def test_http_url_attributes_sync(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     httpx2_mock,
     data_collection,
@@ -1161,7 +1161,7 @@ def test_http_url_attributes_sync(
 ):
     httpx2_mock.add_response()
 
-    sentry_init(
+    mytracelight_init(
         integrations=[Httpx2Integration()],
         traces_sample_rate=1.0,
         data_collection=data_collection,
@@ -1171,10 +1171,10 @@ def test_http_url_attributes_sync(
 
     url = "http://example.com/?foo=bar#frag"
 
-    with sentry_sdk.start_span(name="test"):
+    with mytracelight_sdk.start_span(name="test"):
         httpx2.Client().get(url)
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     http_span = _get_http_client_span(items)
 
@@ -1207,7 +1207,7 @@ def test_http_url_attributes_sync(
     ],
 )
 async def test_http_url_attributes_async(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     httpx2_mock,
     data_collection,
@@ -1216,7 +1216,7 @@ async def test_http_url_attributes_async(
 ):
     httpx2_mock.add_response()
 
-    sentry_init(
+    mytracelight_init(
         integrations=[Httpx2Integration()],
         traces_sample_rate=1.0,
         data_collection=data_collection,
@@ -1226,10 +1226,10 @@ async def test_http_url_attributes_async(
 
     url = "http://example.com/?foo=bar#frag"
 
-    with sentry_sdk.start_span(name="test"):
+    with mytracelight_sdk.start_span(name="test"):
         await httpx2.AsyncClient().get(url)
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     http_span = _get_http_client_span(items)
 
@@ -1244,11 +1244,11 @@ async def test_http_url_attributes_async(
 
 
 def test_http_url_attributes_no_query_or_fragment_sync(
-    sentry_init, capture_items, httpx2_mock
+    mytracelight_init, capture_items, httpx2_mock
 ):
     httpx2_mock.add_response()
 
-    sentry_init(
+    mytracelight_init(
         integrations=[Httpx2Integration()],
         traces_sample_rate=1.0,
     )
@@ -1257,10 +1257,10 @@ def test_http_url_attributes_no_query_or_fragment_sync(
 
     url = "http://example.com/"
 
-    with sentry_sdk.start_span(name="test"):
+    with mytracelight_sdk.start_span(name="test"):
         httpx2.Client().get(url)
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     http_span = _get_http_client_span(items)
 
@@ -1273,11 +1273,11 @@ def test_http_url_attributes_no_query_or_fragment_sync(
 
 @pytest.mark.asyncio
 async def test_http_url_attributes_no_query_or_fragment_async(
-    sentry_init, capture_items, httpx2_mock
+    mytracelight_init, capture_items, httpx2_mock
 ):
     httpx2_mock.add_response()
 
-    sentry_init(
+    mytracelight_init(
         integrations=[Httpx2Integration()],
         traces_sample_rate=1.0,
     )
@@ -1286,10 +1286,10 @@ async def test_http_url_attributes_no_query_or_fragment_async(
 
     url = "http://example.com/"
 
-    with sentry_sdk.start_span(name="test"):
+    with mytracelight_sdk.start_span(name="test"):
         await httpx2.AsyncClient().get(url)
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     http_span = _get_http_client_span(items)
 
@@ -1336,7 +1336,7 @@ async def test_http_url_attributes_no_query_or_fragment_async(
     ],
 )
 def test_url_query_data_collection_sync(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     httpx2_mock,
     data_collection,
@@ -1345,7 +1345,7 @@ def test_url_query_data_collection_sync(
 ):
     httpx2_mock.add_response()
 
-    sentry_init(
+    mytracelight_init(
         integrations=[Httpx2Integration()],
         traces_sample_rate=1.0,
         data_collection=data_collection,
@@ -1355,10 +1355,10 @@ def test_url_query_data_collection_sync(
 
     url = "http://example.com/?toy=tennisball&color=red&auth=secret#frag"
 
-    with sentry_sdk.start_span(name="test"):
+    with mytracelight_sdk.start_span(name="test"):
         httpx2.Client().get(url)
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     http_span = _get_http_client_span(items)
 
@@ -1407,7 +1407,7 @@ def test_url_query_data_collection_sync(
     ],
 )
 async def test_url_query_data_collection_async(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     httpx2_mock,
     data_collection,
@@ -1416,7 +1416,7 @@ async def test_url_query_data_collection_async(
 ):
     httpx2_mock.add_response()
 
-    sentry_init(
+    mytracelight_init(
         integrations=[Httpx2Integration()],
         traces_sample_rate=1.0,
         data_collection=data_collection,
@@ -1426,10 +1426,10 @@ async def test_url_query_data_collection_async(
 
     url = "http://example.com/?toy=tennisball&color=red&auth=secret#frag"
 
-    with sentry_sdk.start_span(name="test"):
+    with mytracelight_sdk.start_span(name="test"):
         await httpx2.AsyncClient().get(url)
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     http_span = _get_http_client_span(items)
 
@@ -1468,7 +1468,7 @@ async def test_url_query_data_collection_async(
     ],
 )
 def test_crumb_url_query_data_collection_sync(
-    sentry_init,
+    mytracelight_init,
     capture_events,
     httpx2_mock,
     data_collection,
@@ -1478,14 +1478,14 @@ def test_crumb_url_query_data_collection_sync(
 ):
     httpx2_mock.add_response()
 
-    sentry_init(
+    mytracelight_init(
         integrations=[Httpx2Integration()],
         data_collection=data_collection,
     )
 
     url = "http://example.com/?toy=tennisball&color=red&auth=secret#frag"
 
-    with sentry_sdk.start_span(name="segment"):
+    with mytracelight_sdk.start_span(name="segment"):
         events = capture_events()
 
         httpx2.Client().get(url)
@@ -1528,7 +1528,7 @@ def test_crumb_url_query_data_collection_sync(
     ],
 )
 async def test_crumb_url_query_data_collection_async(
-    sentry_init,
+    mytracelight_init,
     capture_events,
     httpx2_mock,
     data_collection,
@@ -1538,14 +1538,14 @@ async def test_crumb_url_query_data_collection_async(
 ):
     httpx2_mock.add_response()
 
-    sentry_init(
+    mytracelight_init(
         integrations=[Httpx2Integration()],
         data_collection=data_collection,
     )
 
     url = "http://example.com/?toy=tennisball&color=red&auth=secret#frag"
 
-    with sentry_sdk.start_span(name="segment"):
+    with mytracelight_sdk.start_span(name="segment"):
         events = capture_events()
 
         await httpx2.AsyncClient().get(url)
@@ -1562,11 +1562,11 @@ async def test_crumb_url_query_data_collection_async(
 
 @pytest.mark.tests_internal_exceptions
 def test_omit_url_data_if_parsing_fails(
-    sentry_init, capture_events, capture_items, httpx2_mock
+    mytracelight_init, capture_events, capture_items, httpx2_mock
 ):
     httpx2_mock.add_response()
 
-    sentry_init(
+    mytracelight_init(
         integrations=[Httpx2Integration()],
         traces_sample_rate=1.0,
     )
@@ -1575,11 +1575,11 @@ def test_omit_url_data_if_parsing_fails(
 
     url = "http://example.com/?toy=tennisball&color=red&auth=secret#frag"
 
-    with sentry_sdk.start_span(name="segment"):
+    with mytracelight_sdk.start_span(name="segment"):
         events = capture_events()
 
         with mock.patch(
-            "sentry_sdk.integrations.httpx2.parse_url",
+            "mytracelight_sdk.integrations.httpx2.parse_url",
             side_effect=ValueError,
         ):
             httpx2.Client().get(url)
@@ -1588,7 +1588,7 @@ def test_omit_url_data_if_parsing_fails(
 
         (event,) = events
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     http_span = _get_http_client_span(items)
 

@@ -8,16 +8,16 @@ from bottle import debug as set_debug
 from werkzeug.test import Client
 from werkzeug.wrappers import Response
 
-import sentry_sdk
-from sentry_sdk import capture_message
-from sentry_sdk.consts import SPANDATA
-from sentry_sdk.integrations.bottle import BottleIntegration
-from sentry_sdk.integrations.logging import LoggingIntegration
-from sentry_sdk.serializer import MAX_DATABAG_BREADTH
+import mytracelight_sdk
+from mytracelight_sdk import capture_message
+from mytracelight_sdk.consts import SPANDATA
+from mytracelight_sdk.integrations.bottle import BottleIntegration
+from mytracelight_sdk.integrations.logging import LoggingIntegration
+from mytracelight_sdk.serializer import MAX_DATABAG_BREADTH
 
 
 @pytest.fixture(scope="function")
-def app(sentry_init):
+def app(mytracelight_init):
     app = Bottle()
 
     @app.route("/message")
@@ -46,8 +46,8 @@ def get_client(app):
     return inner
 
 
-def test_has_context(sentry_init, app, capture_events, get_client):
-    sentry_init(integrations=[BottleIntegration()])
+def test_has_context(mytracelight_init, app, capture_events, get_client):
+    mytracelight_init(integrations=[BottleIntegration()])
     events = capture_events()
 
     client = get_client()
@@ -62,9 +62,9 @@ def test_has_context(sentry_init, app, capture_events, get_client):
 
 @pytest.mark.parametrize("max_value_length", [1024, None])
 def test_large_json_request(
-    sentry_init, capture_events, app, get_client, max_value_length
+    mytracelight_init, capture_events, app, get_client, max_value_length
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[BottleIntegration()],
         max_request_body_size="always",
         max_value_length=max_value_length,
@@ -103,8 +103,8 @@ def test_large_json_request(
         assert len(event["request"]["data"]["foo"]["bar"]) == 1034
 
 
-def test_attach_stacktrace_doesnt_hang(sentry_init, capture_events, app, get_client):
-    sentry_init(
+def test_attach_stacktrace_doesnt_hang(mytracelight_init, capture_events, app, get_client):
+    mytracelight_init(
         integrations=[BottleIntegration()],
         max_request_body_size="always",
         attach_stacktrace=True,
@@ -137,8 +137,8 @@ def test_attach_stacktrace_doesnt_hang(sentry_init, capture_events, app, get_cli
 
 
 @pytest.mark.parametrize("data", [{}, []], ids=["empty-dict", "empty-list"])
-def test_empty_json_request(sentry_init, capture_events, app, data, get_client):
-    sentry_init(integrations=[BottleIntegration()])
+def test_empty_json_request(mytracelight_init, capture_events, app, data, get_client):
+    mytracelight_init(integrations=[BottleIntegration()])
 
     @app.route("/", method="POST")
     def index():
@@ -162,9 +162,9 @@ def test_empty_json_request(sentry_init, capture_events, app, data, get_client):
 
 @pytest.mark.parametrize("max_value_length", [1024, None])
 def test_medium_formdata_request(
-    sentry_init, capture_events, app, get_client, max_value_length
+    mytracelight_init, capture_events, app, get_client, max_value_length
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[BottleIntegration()],
         max_request_body_size="always",
         max_value_length=max_value_length,
@@ -202,9 +202,9 @@ def test_medium_formdata_request(
 
 @pytest.mark.parametrize("input_char", ["a", b"a"])
 def test_too_large_raw_request(
-    sentry_init, input_char, capture_events, app, get_client
+    mytracelight_init, input_char, capture_events, app, get_client
 ):
-    sentry_init(integrations=[BottleIntegration()], max_request_body_size="small")
+    mytracelight_init(integrations=[BottleIntegration()], max_request_body_size="small")
 
     data = input_char * 2000
 
@@ -232,8 +232,8 @@ def test_too_large_raw_request(
 
 
 @pytest.mark.parametrize("max_value_length", [1024, None])
-def test_files_and_form(sentry_init, capture_events, app, get_client, max_value_length):
-    sentry_init(
+def test_files_and_form(mytracelight_init, capture_events, app, get_client, max_value_length):
+    mytracelight_init(
         integrations=[BottleIntegration()],
         max_request_body_size="always",
         max_value_length=max_value_length,
@@ -281,9 +281,9 @@ def test_files_and_form(sentry_init, capture_events, app, get_client, max_value_
 
 
 def test_json_not_truncated_if_max_request_body_size_is_always(
-    sentry_init, capture_events, app, get_client
+    mytracelight_init, capture_events, app, get_client
 ):
-    sentry_init(integrations=[BottleIntegration()], max_request_body_size="always")
+    mytracelight_init(integrations=[BottleIntegration()], max_request_body_size="always")
 
     data = {
         "key{}".format(i): "value{}".format(i) for i in range(MAX_DATABAG_BREADTH + 10)
@@ -317,9 +317,9 @@ def test_json_not_truncated_if_max_request_body_size_is_always(
     ],
 )
 def test_errors_not_reported_twice(
-    sentry_init, integrations, capture_events, app, get_client
+    mytracelight_init, integrations, capture_events, app, get_client
 ):
-    sentry_init(integrations=integrations)
+    mytracelight_init(integrations=integrations)
 
     app.catchall = False
 
@@ -343,8 +343,8 @@ def test_errors_not_reported_twice(
     assert len(events) == 1
 
 
-def test_mount(app, capture_exceptions, capture_events, sentry_init):
-    sentry_init(integrations=[BottleIntegration()])
+def test_mount(app, capture_exceptions, capture_events, mytracelight_init):
+    mytracelight_init(integrations=[BottleIntegration()])
 
     app.catchall = False
 
@@ -370,8 +370,8 @@ def test_mount(app, capture_exceptions, capture_events, sentry_init):
     assert event["exception"]["values"][0]["mechanism"]["handled"] is False
 
 
-def test_error_in_errorhandler(sentry_init, capture_events, app, get_client):
-    sentry_init(integrations=[BottleIntegration()])
+def test_error_in_errorhandler(mytracelight_init, capture_events, app, get_client):
+    mytracelight_init(integrations=[BottleIntegration()])
 
     set_debug(False)
     app.catchall = True
@@ -400,8 +400,8 @@ def test_error_in_errorhandler(sentry_init, capture_events, app, get_client):
     assert exception["type"] == "ZeroDivisionError"
 
 
-def test_bad_request_not_captured(sentry_init, capture_events, app, get_client):
-    sentry_init(integrations=[BottleIntegration()])
+def test_bad_request_not_captured(mytracelight_init, capture_events, app, get_client):
+    mytracelight_init(integrations=[BottleIntegration()])
     events = capture_events()
 
     @app.route("/")
@@ -415,8 +415,8 @@ def test_bad_request_not_captured(sentry_init, capture_events, app, get_client):
     assert not events
 
 
-def test_no_exception_on_redirect(sentry_init, capture_events, app, get_client):
-    sentry_init(integrations=[BottleIntegration()])
+def test_no_exception_on_redirect(mytracelight_init, capture_events, app, get_client):
+    mytracelight_init(integrations=[BottleIntegration()])
     events = capture_events()
 
     @app.route("/")
@@ -435,11 +435,11 @@ def test_no_exception_on_redirect(sentry_init, capture_events, app, get_client):
 
 
 def test_span_origin(
-    sentry_init,
+    mytracelight_init,
     get_client,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[BottleIntegration()],
         traces_sample_rate=1.0,
     )
@@ -449,15 +449,15 @@ def test_span_origin(
     client = get_client()
     client.get("/message")
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     segment = spans[-1]
     assert segment["is_segment"] is True
     assert segment["attributes"]["sentry.origin"] == "auto.http.bottle"
 
 
-def test_basic(sentry_init, capture_items):
-    sentry_init(
+def test_basic(mytracelight_init, capture_items):
+    mytracelight_init(
         integrations=[BottleIntegration()],
         traces_sample_rate=1.0,
     )
@@ -472,7 +472,7 @@ def test_basic(sentry_init, capture_items):
     client = Client(app)
     client.get("/message")
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     spans = [item.payload for item in items]
     assert len(spans) == 1
@@ -498,13 +498,13 @@ def test_basic(sentry_init, capture_items):
     ],
 )
 def test_segment_name_and_source(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     url,
     expected_name,
     expected_source,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[BottleIntegration()],
         traces_sample_rate=1.0,
     )
@@ -527,7 +527,7 @@ def test_segment_name_and_source(
     client = Client(app)
     client.get(url)
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     spans = [item.payload for item in items]
     assert len(spans) == 1
@@ -541,10 +541,10 @@ def test_segment_name_and_source(
 
 
 def test_http_route(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[BottleIntegration()],
         traces_sample_rate=1.0,
     )
@@ -559,7 +559,7 @@ def test_http_route(
     client = Client(app)
     client.get("/message/123456")
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     (segment,) = (item.payload for item in items if item.payload.get("is_segment"))
     assert segment["attributes"][SPANDATA.HTTP_ROUTE] == "/message/<message_id>"
@@ -567,8 +567,8 @@ def test_http_route(
 
 @pytest.mark.parametrize("debug", (True, False), ids=["debug", "nodebug"])
 @pytest.mark.parametrize("catchall", (True, False), ids=["catchall", "nocatchall"])
-def test_errors(sentry_init, capture_items, debug, catchall):
-    sentry_init(
+def test_errors(mytracelight_init, capture_items, debug, catchall):
+    mytracelight_init(
         integrations=[BottleIntegration()],
         traces_sample_rate=1.0,
     )
@@ -589,7 +589,7 @@ def test_errors(sentry_init, capture_items, debug, catchall):
     except ZeroDivisionError:
         pass
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     events = [item.payload for item in items if item.type == "event"]
     spans = [item.payload for item in items if item.type == "span"]
@@ -626,12 +626,12 @@ def test_errors(sentry_init, capture_items, debug, catchall):
     ],
 )
 def test_http_error_status(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     status_code,
     expected_span_status,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[BottleIntegration()],
         traces_sample_rate=1.0,
     )
@@ -646,7 +646,7 @@ def test_http_error_status(
     client = Client(app)
     client.get("/")
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     spans = [item.payload for item in items]
     assert len(spans) == 1
@@ -671,14 +671,14 @@ def test_http_error_status(
     ),
 )
 def test_failed_request_status_codes(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     integration_kwargs,
     status_code,
     should_capture,
     raise_error,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[BottleIntegration(**integration_kwargs)],
         traces_sample_rate=1.0,
     )
@@ -696,7 +696,7 @@ def test_failed_request_status_codes(
     client = Client(app, Response)
     client.get("/")
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     events = [item.payload for item in items if item.type == "event"]
     spans = [item.payload for item in items if item.type == "span"]
@@ -714,12 +714,12 @@ def test_failed_request_status_codes(
         assert len(events) == 0
 
 
-def test_failed_request_status_codes_non_http_exception(sentry_init, capture_events):
+def test_failed_request_status_codes_non_http_exception(mytracelight_init, capture_events):
     """
     If an exception, which is not an instance of HTTPResponse, is raised, it should be captured, even if
     failed_request_status_codes is empty.
     """
-    sentry_init(integrations=[BottleIntegration(failed_request_status_codes=set())])
+    mytracelight_init(integrations=[BottleIntegration(failed_request_status_codes=set())])
     events = capture_events()
 
     app = Bottle()
@@ -759,9 +759,9 @@ def test_failed_request_status_codes_non_http_exception(sentry_init, capture_eve
     ],
 )
 def test_request_body_data_collection(
-    sentry_init, capture_events, app, get_client, data_collection, expect_body
+    mytracelight_init, capture_events, app, get_client, data_collection, expect_body
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[BottleIntegration()],
         data_collection=data_collection,
     )
@@ -787,9 +787,9 @@ def test_request_body_data_collection(
 
 
 def test_request_body_dropped_with_form_and_files_data_collection(
-    sentry_init, capture_events, app, get_client
+    mytracelight_init, capture_events, app, get_client
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[BottleIntegration()],
         max_request_body_size="always",
         data_collection={"http_bodies": []},
@@ -820,13 +820,13 @@ def test_request_body_dropped_with_form_and_files_data_collection(
     assert "data" not in event.get("_meta", {}).get("request", {})
 
 
-def test_error_event_has_transaction_name(sentry_init, capture_events):
+def test_error_event_has_transaction_name(mytracelight_init, capture_events):
     """
     Error events captured during request handling should have the correct
     transaction name set by the event processor, even though the inline
     set_transaction_name call happens after the handler returns.
     """
-    sentry_init(integrations=[BottleIntegration()])
+    mytracelight_init(integrations=[BottleIntegration()])
     events = capture_events()
 
     app = Bottle()
@@ -849,13 +849,13 @@ def test_error_event_has_transaction_name(sentry_init, capture_events):
 
 
 def test_oversized_request_body_not_annotated_data_collection(
-    sentry_init, capture_events, app, get_client
+    mytracelight_init, capture_events, app, get_client
 ):
     """
     The gating happens before the size check, so an oversized body is dropped
     outright instead of being reported as removed because of the size limit.
     """
-    sentry_init(
+    mytracelight_init(
         integrations=[BottleIntegration()],
         max_request_body_size="small",
         data_collection={"http_bodies": []},

@@ -10,9 +10,9 @@ try:
 except ImportError:
     from django.core.urlresolvers import reverse
 
-import sentry_sdk
-from sentry_sdk.integrations.django import DjangoIntegration
-from sentry_sdk.integrations.django.caching import _get_span_description
+import mytracelight_sdk
+from mytracelight_sdk.integrations.django import DjangoIntegration
+from mytracelight_sdk.integrations.django.caching import _get_span_description
 from tests.integrations.django.myapp.wsgi import application
 from tests.integrations.django.utils import pytest_mark_django_db_decorator
 
@@ -91,12 +91,12 @@ def use_django_caching_with_cluster(settings):
 @pytest.mark.forked
 @pytest_mark_django_db_decorator()
 def test_cache_spans_disabled_middleware(
-    sentry_init,
+    mytracelight_init,
     client,
     capture_items,
     use_django_caching_with_middlewares,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[
             DjangoIntegration(
                 cache_spans=False,
@@ -111,7 +111,7 @@ def test_cache_spans_disabled_middleware(
     client.get(reverse("not_cached_view"))
     client.get(reverse("not_cached_view"))
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     assert len(spans) == 2
 
@@ -119,12 +119,12 @@ def test_cache_spans_disabled_middleware(
 @pytest.mark.forked
 @pytest_mark_django_db_decorator()
 def test_cache_spans_disabled_decorator(
-    sentry_init,
+    mytracelight_init,
     client,
     capture_items,
     use_django_caching,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[
             DjangoIntegration(
                 cache_spans=False,
@@ -139,7 +139,7 @@ def test_cache_spans_disabled_decorator(
     client.get(reverse("cached_view"))
     client.get(reverse("cached_view"))
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     assert len(spans) == 2
 
@@ -147,12 +147,12 @@ def test_cache_spans_disabled_decorator(
 @pytest.mark.forked
 @pytest_mark_django_db_decorator()
 def test_cache_spans_disabled_templatetag(
-    sentry_init,
+    mytracelight_init,
     client,
     capture_items,
     use_django_caching,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[
             DjangoIntegration(
                 cache_spans=False,
@@ -167,7 +167,7 @@ def test_cache_spans_disabled_templatetag(
     client.get(reverse("view_with_cached_template_fragment"))
     client.get(reverse("view_with_cached_template_fragment"))
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     assert len(spans) == 2
 
@@ -175,12 +175,12 @@ def test_cache_spans_disabled_templatetag(
 @pytest.mark.forked
 @pytest_mark_django_db_decorator()
 def test_cache_spans_middleware(
-    sentry_init,
+    mytracelight_init,
     client,
     capture_items,
     use_django_caching_with_middlewares,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[
             DjangoIntegration(
                 cache_spans=True,
@@ -196,7 +196,7 @@ def test_cache_spans_middleware(
 
     client.get(reverse("not_cached_view"))
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     # first_event - cache.get
     assert spans[0]["attributes"]["sentry.op"] == "cache.get"
@@ -219,7 +219,7 @@ def test_cache_spans_middleware(
 
     client.get(reverse("not_cached_view"))
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     # second_event - cache.get
     assert spans[4]["attributes"]["sentry.op"] == "cache.get"
@@ -244,12 +244,12 @@ def test_cache_spans_middleware(
 @pytest.mark.forked
 @pytest_mark_django_db_decorator()
 def test_cache_spans_enabled_by_default(
-    sentry_init,
+    mytracelight_init,
     client,
     capture_items,
     use_django_caching_with_middlewares,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[
             DjangoIntegration(
                 middleware_spans=False,
@@ -264,7 +264,7 @@ def test_cache_spans_enabled_by_default(
 
     client.get(reverse("not_cached_view"))
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     assert spans[0]["attributes"]["sentry.op"] == "cache.get"
     assert spans[0]["name"].startswith("views.decorators.cache.cache_header.")
@@ -275,12 +275,12 @@ def test_cache_spans_enabled_by_default(
 @pytest.mark.forked
 @pytest_mark_django_db_decorator()
 def test_cache_spans_decorator(
-    sentry_init,
+    mytracelight_init,
     client,
     capture_items,
     use_django_caching,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[
             DjangoIntegration(
                 cache_spans=True,
@@ -293,7 +293,7 @@ def test_cache_spans_decorator(
     items = capture_items("span")
 
     client.get(reverse("cached_view"))
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     # first_event - cache.get
     assert spans[0]["attributes"]["sentry.op"] == "cache.get"
@@ -315,7 +315,7 @@ def test_cache_spans_decorator(
     assert spans[1]["attributes"]["cache.item_size"] == 2
 
     client.get(reverse("cached_view"))
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     # second_event - cache.get
     assert spans[5]["attributes"]["sentry.op"] == "cache.get"
@@ -331,12 +331,12 @@ def test_cache_spans_decorator(
 @pytest.mark.forked
 @pytest_mark_django_db_decorator()
 def test_cache_spans_templatetag(
-    sentry_init,
+    mytracelight_init,
     client,
     capture_items,
     use_django_caching,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[
             DjangoIntegration(
                 cache_spans=True,
@@ -349,7 +349,7 @@ def test_cache_spans_templatetag(
     items = capture_items("span")
 
     client.get(reverse("view_with_cached_template_fragment"))
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     # first_event - cache.get
     assert spans[0]["attributes"]["sentry.op"] == "cache.get"
@@ -371,7 +371,7 @@ def test_cache_spans_templatetag(
     assert spans[1]["attributes"]["cache.item_size"] == 51
 
     client.get(reverse("view_with_cached_template_fragment"))
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
 
     assert len(spans) == 5
@@ -422,12 +422,12 @@ def test_cache_spans_get_span_name(method_name, args, kwargs, expected_name):
 @pytest.mark.forked
 @pytest_mark_django_db_decorator()
 def test_cache_spans_location_with_port(
-    sentry_init,
+    mytracelight_init,
     client,
     capture_items,
     use_django_caching_with_port,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[
             DjangoIntegration(
                 cache_spans=True,
@@ -442,7 +442,7 @@ def test_cache_spans_location_with_port(
     client.get(reverse("cached_view"))
     client.get(reverse("cached_view"))
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
 
     for span in spans:
@@ -458,12 +458,12 @@ def test_cache_spans_location_with_port(
 @pytest.mark.forked
 @pytest_mark_django_db_decorator()
 def test_cache_spans_location_without_port(
-    sentry_init,
+    mytracelight_init,
     client,
     capture_items,
     use_django_caching_without_port,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[
             DjangoIntegration(
                 cache_spans=True,
@@ -478,7 +478,7 @@ def test_cache_spans_location_without_port(
     client.get(reverse("cached_view"))
     client.get(reverse("cached_view"))
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
 
     for span in spans:
@@ -492,12 +492,12 @@ def test_cache_spans_location_without_port(
 @pytest.mark.forked
 @pytest_mark_django_db_decorator()
 def test_cache_spans_location_with_cluster(
-    sentry_init,
+    mytracelight_init,
     client,
     capture_items,
     use_django_caching_with_cluster,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[
             DjangoIntegration(
                 cache_spans=True,
@@ -512,7 +512,7 @@ def test_cache_spans_location_with_cluster(
     client.get(reverse("cached_view"))
     client.get(reverse("cached_view"))
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
 
     for span in spans:
@@ -524,12 +524,12 @@ def test_cache_spans_location_with_cluster(
 @pytest.mark.forked
 @pytest_mark_django_db_decorator()
 def test_cache_spans_item_size(
-    sentry_init,
+    mytracelight_init,
     client,
     capture_items,
     use_django_caching,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[
             DjangoIntegration(
                 cache_spans=True,
@@ -542,7 +542,7 @@ def test_cache_spans_item_size(
     items = capture_items("span")
 
     client.get(reverse("cached_view"))
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
 
     assert spans[0]["attributes"]["sentry.op"] == "cache.get"
@@ -558,7 +558,7 @@ def test_cache_spans_item_size(
     assert spans[2]["attributes"]["cache.item_size"] == 58
 
     client.get(reverse("cached_view"))
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
 
     assert len(spans) == 7
@@ -575,11 +575,11 @@ def test_cache_spans_item_size(
 @pytest.mark.forked
 @pytest_mark_django_db_decorator()
 def test_cache_spans_get_custom_default(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     use_django_caching,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[
             DjangoIntegration(
                 cache_spans=True,
@@ -596,7 +596,7 @@ def test_cache_spans_get_custom_default(
 
     items = capture_items("span")
 
-    with sentry_sdk.start_span(name="custom parent"):
+    with mytracelight_sdk.start_span(name="custom parent"):
         cache.set(f"S{id}", "Sensitive1")
         cache.set(f"S{id + 1}", "")
 
@@ -609,7 +609,7 @@ def test_cache_spans_get_custom_default(
         cache.get(f"S{id + 2}", "null")
         cache.get(f"S{id + 2}", default="null")
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     assert len(spans) == 9
 
@@ -641,11 +641,11 @@ def test_cache_spans_get_custom_default(
 @pytest.mark.forked
 @pytest_mark_django_db_decorator()
 def test_cache_spans_get_many(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     use_django_caching,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[
             DjangoIntegration(
                 cache_spans=True,
@@ -662,12 +662,12 @@ def test_cache_spans_get_many(
 
     items = capture_items("span")
 
-    with sentry_sdk.start_span(name="custom parent"):
+    with mytracelight_sdk.start_span(name="custom parent"):
         cache.get_many([f"S{id}", f"S{id + 1}"])
         cache.set(f"S{id}", "Sensitive1")
         cache.get_many([f"S{id}", f"S{id + 1}"])
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     assert len(spans) == 8
 
@@ -702,11 +702,11 @@ def test_cache_spans_get_many(
 @pytest.mark.forked
 @pytest_mark_django_db_decorator()
 def test_cache_spans_set_many(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     use_django_caching,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[
             DjangoIntegration(
                 cache_spans=True,
@@ -723,11 +723,11 @@ def test_cache_spans_set_many(
 
     items = capture_items("span")
 
-    with sentry_sdk.start_span(name="custom parent"):
+    with mytracelight_sdk.start_span(name="custom parent"):
         cache.set_many({f"S{id}": "Sensitive1", f"S{id + 1}": "Sensitive2"})
         cache.get(f"S{id}")
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     assert len(spans) == 5
 
@@ -747,12 +747,12 @@ def test_cache_spans_set_many(
 @pytest.mark.forked
 @pytest_mark_django_db_decorator()
 def test_span_origin_cache(
-    sentry_init,
+    mytracelight_init,
     client,
     capture_items,
     use_django_caching,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[
             DjangoIntegration(
                 middleware_spans=True,
@@ -767,7 +767,7 @@ def test_span_origin_cache(
 
     client.get(reverse("cached_view"))
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
 
     assert spans[1]["attributes"]["sentry.origin"] == "auto.http.django"

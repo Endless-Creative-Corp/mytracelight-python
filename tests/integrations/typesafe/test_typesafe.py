@@ -20,9 +20,9 @@ try:
 except ImportError:
     Image = None  # type: ignore[assignment, misc]
 
-import sentry_sdk
-from sentry_sdk.consts import OP, SPANDATA
-from sentry_sdk.integrations.typesafe import TypeSafeIntegration
+import mytracelight_sdk
+from mytracelight_sdk.consts import OP, SPANDATA
+from mytracelight_sdk.integrations.typesafe import TypeSafeIntegration
 
 
 @pytest.fixture
@@ -59,8 +59,8 @@ def typesafe_response():
     )
 
 
-def test_system_one(sentry_init, capture_items, typesafe_response):
-    sentry_init(
+def test_system_one(mytracelight_init, capture_items, typesafe_response):
+    mytracelight_init(
         integrations=[TypeSafeIntegration()],
         traces_sample_rate=1.0,
         data_collection={
@@ -104,7 +104,7 @@ def test_system_one(sentry_init, capture_items, typesafe_response):
             },
         )
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     spans = [item.payload for item in items]
     (span,) = (
@@ -207,8 +207,8 @@ def test_system_one(sentry_init, capture_items, typesafe_response):
 
 
 @pytest.mark.asyncio
-async def test_system_one_async(sentry_init, capture_items, typesafe_response):
-    sentry_init(
+async def test_system_one_async(mytracelight_init, capture_items, typesafe_response):
+    mytracelight_init(
         integrations=[TypeSafeIntegration()],
         traces_sample_rate=1.0,
         data_collection={
@@ -257,7 +257,7 @@ async def test_system_one_async(sentry_init, capture_items, typesafe_response):
             },
         )
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     spans = [item.payload for item in items]
     (span,) = (
@@ -363,11 +363,11 @@ async def test_system_one_async(sentry_init, capture_items, typesafe_response):
     Image is None, reason="Image was added in version v0.7.5 of typesafe-sdk"
 )
 def test_system_one_with_inline_image(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     typesafe_response,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[TypeSafeIntegration()],
         traces_sample_rate=1.0,
         data_collection={
@@ -397,7 +397,7 @@ def test_system_one_with_inline_image(
             },
         )
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     (span,) = spans
 
@@ -431,11 +431,11 @@ def test_system_one_with_inline_image(
     Image is None, reason="Image was added in version v0.7.5 of typesafe-sdk"
 )
 async def test_system_one_async_with_inline_image(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     typesafe_response,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[TypeSafeIntegration()],
         traces_sample_rate=1.0,
         data_collection={
@@ -470,7 +470,7 @@ async def test_system_one_async_with_inline_image(
             },
         )
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     (span,) = spans
 

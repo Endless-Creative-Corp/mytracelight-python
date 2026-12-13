@@ -10,8 +10,8 @@ from unittest import mock
 
 import pytest
 
-import sentry_sdk
-from sentry_sdk import (
+import mytracelight_sdk
+from mytracelight_sdk import (
     Client,
     add_breadcrumb,
     capture_event,
@@ -19,14 +19,14 @@ from sentry_sdk import (
     capture_message,
     set_tag,
 )
-from sentry_sdk._compat import PY38
-from sentry_sdk.consts import DEFAULT_MAX_BREADCRUMBS
-from sentry_sdk.integrations.asyncio import AsyncioIntegration
-from sentry_sdk.integrations.executing import ExecutingIntegration
-from sentry_sdk.serializer import MAX_DATABAG_BREADTH
-from sentry_sdk.spotlight import DEFAULT_SPOTLIGHT_URL
-from sentry_sdk.transport import AsyncHttpTransport, Transport
-from sentry_sdk.utils import capture_internal_exception
+from mytracelight_sdk._compat import PY38
+from mytracelight_sdk.consts import DEFAULT_MAX_BREADCRUMBS
+from mytracelight_sdk.integrations.asyncio import AsyncioIntegration
+from mytracelight_sdk.integrations.executing import ExecutingIntegration
+from mytracelight_sdk.serializer import MAX_DATABAG_BREADTH
+from mytracelight_sdk.spotlight import DEFAULT_SPOTLIGHT_URL
+from mytracelight_sdk.transport import AsyncHttpTransport, Transport
+from mytracelight_sdk.utils import capture_internal_exception
 
 try:
     import gevent  # noqa: F401
@@ -45,7 +45,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable
     from typing import Optional, Union
 
-    from sentry_sdk._types import Event, Hint
+    from mytracelight_sdk._types import Event, Hint
 
 
 maximum_python_312 = pytest.mark.skipif(
@@ -55,7 +55,7 @@ maximum_python_312 = pytest.mark.skipif(
 
 PROXY_TESTCASES = [
     {
-        "dsn": "http://foo@sentry.io/123",
+        "dsn": "http://foo@mytracelight.my.id/123",
         "env_http_proxy": None,
         "env_https_proxy": None,
         "arg_http_proxy": "http://localhost/123",
@@ -63,7 +63,7 @@ PROXY_TESTCASES = [
         "expected_proxy_scheme": "http",
     },
     {
-        "dsn": "https://foo@sentry.io/123",
+        "dsn": "https://foo@mytracelight.my.id/123",
         "env_http_proxy": None,
         "env_https_proxy": None,
         "arg_http_proxy": "https://localhost/123",
@@ -71,7 +71,7 @@ PROXY_TESTCASES = [
         "expected_proxy_scheme": "https",
     },
     {
-        "dsn": "http://foo@sentry.io/123",
+        "dsn": "http://foo@mytracelight.my.id/123",
         "env_http_proxy": None,
         "env_https_proxy": None,
         "arg_http_proxy": "http://localhost/123",
@@ -79,7 +79,7 @@ PROXY_TESTCASES = [
         "expected_proxy_scheme": "http",
     },
     {
-        "dsn": "https://foo@sentry.io/123",
+        "dsn": "https://foo@mytracelight.my.id/123",
         "env_http_proxy": None,
         "env_https_proxy": None,
         "arg_http_proxy": "http://localhost/123",
@@ -87,7 +87,7 @@ PROXY_TESTCASES = [
         "expected_proxy_scheme": "https",
     },
     {
-        "dsn": "https://foo@sentry.io/123",
+        "dsn": "https://foo@mytracelight.my.id/123",
         "env_http_proxy": None,
         "env_https_proxy": None,
         "arg_http_proxy": "http://localhost/123",
@@ -95,7 +95,7 @@ PROXY_TESTCASES = [
         "expected_proxy_scheme": "http",
     },
     {
-        "dsn": "http://foo@sentry.io/123",
+        "dsn": "http://foo@mytracelight.my.id/123",
         "env_http_proxy": None,
         "env_https_proxy": None,
         "arg_http_proxy": None,
@@ -103,7 +103,7 @@ PROXY_TESTCASES = [
         "expected_proxy_scheme": None,
     },
     {
-        "dsn": "http://foo@sentry.io/123",
+        "dsn": "http://foo@mytracelight.my.id/123",
         "env_http_proxy": "http://localhost/123",
         "env_https_proxy": None,
         "arg_http_proxy": None,
@@ -111,7 +111,7 @@ PROXY_TESTCASES = [
         "expected_proxy_scheme": "http",
     },
     {
-        "dsn": "https://foo@sentry.io/123",
+        "dsn": "https://foo@mytracelight.my.id/123",
         "env_http_proxy": None,
         "env_https_proxy": "https://localhost/123",
         "arg_http_proxy": None,
@@ -119,7 +119,7 @@ PROXY_TESTCASES = [
         "expected_proxy_scheme": "https",
     },
     {
-        "dsn": "https://foo@sentry.io/123",
+        "dsn": "https://foo@mytracelight.my.id/123",
         "env_http_proxy": "http://localhost/123",
         "env_https_proxy": None,
         "arg_http_proxy": None,
@@ -127,7 +127,7 @@ PROXY_TESTCASES = [
         "expected_proxy_scheme": "http",
     },
     {
-        "dsn": "https://foo@sentry.io/123",
+        "dsn": "https://foo@mytracelight.my.id/123",
         "env_http_proxy": "http://localhost/123",
         "env_https_proxy": "https://localhost/123",
         "arg_http_proxy": "",
@@ -135,7 +135,7 @@ PROXY_TESTCASES = [
         "expected_proxy_scheme": None,
     },
     {
-        "dsn": "https://foo@sentry.io/123",
+        "dsn": "https://foo@mytracelight.my.id/123",
         "env_http_proxy": "http://localhost/123",
         "env_https_proxy": "https://localhost/123",
         "arg_http_proxy": None,
@@ -143,7 +143,7 @@ PROXY_TESTCASES = [
         "expected_proxy_scheme": "https",
     },
     {
-        "dsn": "https://foo@sentry.io/123",
+        "dsn": "https://foo@mytracelight.my.id/123",
         "env_http_proxy": "http://localhost/123",
         "env_https_proxy": None,
         "arg_http_proxy": None,
@@ -151,7 +151,7 @@ PROXY_TESTCASES = [
         "expected_proxy_scheme": "http",
     },
     {
-        "dsn": "https://foo@sentry.io/123",
+        "dsn": "https://foo@mytracelight.my.id/123",
         "env_http_proxy": "http://localhost/123",
         "env_https_proxy": "https://localhost/123",
         "arg_http_proxy": None,
@@ -159,7 +159,7 @@ PROXY_TESTCASES = [
         "expected_proxy_scheme": "http",
     },
     {
-        "dsn": "https://foo@sentry.io/123",
+        "dsn": "https://foo@mytracelight.my.id/123",
         "env_http_proxy": "http://localhost/123",
         "env_https_proxy": "https://localhost/123",
         "arg_http_proxy": "",
@@ -167,7 +167,7 @@ PROXY_TESTCASES = [
         "expected_proxy_scheme": "https",
     },
     {
-        "dsn": "https://foo@sentry.io/123",
+        "dsn": "https://foo@mytracelight.my.id/123",
         "env_http_proxy": None,
         "env_https_proxy": "https://localhost/123",
         "arg_http_proxy": None,
@@ -175,7 +175,7 @@ PROXY_TESTCASES = [
         "expected_proxy_scheme": None,
     },
     {
-        "dsn": "http://foo@sentry.io/123",
+        "dsn": "http://foo@mytracelight.my.id/123",
         "env_http_proxy": "http://localhost/123",
         "env_https_proxy": "https://localhost/123",
         "arg_http_proxy": None,
@@ -184,46 +184,46 @@ PROXY_TESTCASES = [
     },
     # NO_PROXY testcases
     {
-        "dsn": "http://foo@sentry.io/123",
+        "dsn": "http://foo@mytracelight.my.id/123",
         "env_http_proxy": "http://localhost/123",
         "env_https_proxy": None,
-        "env_no_proxy": "sentry.io,example.com",
+        "env_no_proxy": "mytracelight.my.id,example.com",
         "arg_http_proxy": None,
         "arg_https_proxy": None,
         "expected_proxy_scheme": None,
     },
     {
-        "dsn": "https://foo@sentry.io/123",
+        "dsn": "https://foo@mytracelight.my.id/123",
         "env_http_proxy": None,
         "env_https_proxy": "https://localhost/123",
-        "env_no_proxy": "example.com,sentry.io",
+        "env_no_proxy": "example.com,mytracelight.my.id",
         "arg_http_proxy": None,
         "arg_https_proxy": None,
         "expected_proxy_scheme": None,
     },
     {
-        "dsn": "http://foo@sentry.io/123",
+        "dsn": "http://foo@mytracelight.my.id/123",
         "env_http_proxy": None,
         "env_https_proxy": None,
-        "env_no_proxy": "sentry.io,example.com",
+        "env_no_proxy": "mytracelight.my.id,example.com",
         "arg_http_proxy": "http://localhost/123",
         "arg_https_proxy": None,
         "expected_proxy_scheme": "http",
     },
     {
-        "dsn": "https://foo@sentry.io/123",
+        "dsn": "https://foo@mytracelight.my.id/123",
         "env_http_proxy": None,
         "env_https_proxy": None,
-        "env_no_proxy": "sentry.io,example.com",
+        "env_no_proxy": "mytracelight.my.id,example.com",
         "arg_http_proxy": None,
         "arg_https_proxy": "https://localhost/123",
         "expected_proxy_scheme": "https",
     },
     {
-        "dsn": "https://foo@sentry.io/123",
+        "dsn": "https://foo@mytracelight.my.id/123",
         "env_http_proxy": None,
         "env_https_proxy": None,
-        "env_no_proxy": "sentry.io,example.com",
+        "env_no_proxy": "mytracelight.my.id,example.com",
         "arg_http_proxy": None,
         "arg_https_proxy": "https://localhost/123",
         "expected_proxy_scheme": "https",
@@ -233,55 +233,55 @@ PROXY_TESTCASES = [
 
 SOCKS_PROXY_TESTCASES = [
     {
-        "dsn": "https://foo@sentry.io/123",
+        "dsn": "https://foo@mytracelight.my.id/123",
         "arg_http_proxy": "http://localhost/123",
         "arg_https_proxy": None,
         "should_be_socks_proxy": False,
     },
     {
-        "dsn": "https://foo@sentry.io/123",
+        "dsn": "https://foo@mytracelight.my.id/123",
         "arg_http_proxy": "socks4a://localhost/123",
         "arg_https_proxy": None,
         "should_be_socks_proxy": True,
     },
     {
-        "dsn": "https://foo@sentry.io/123",
+        "dsn": "https://foo@mytracelight.my.id/123",
         "arg_http_proxy": "socks4://localhost/123",
         "arg_https_proxy": None,
         "should_be_socks_proxy": True,
     },
     {
-        "dsn": "https://foo@sentry.io/123",
+        "dsn": "https://foo@mytracelight.my.id/123",
         "arg_http_proxy": "socks5h://localhost/123",
         "arg_https_proxy": None,
         "should_be_socks_proxy": True,
     },
     {
-        "dsn": "https://foo@sentry.io/123",
+        "dsn": "https://foo@mytracelight.my.id/123",
         "arg_http_proxy": "socks5://localhost/123",
         "arg_https_proxy": None,
         "should_be_socks_proxy": True,
     },
     {
-        "dsn": "https://foo@sentry.io/123",
+        "dsn": "https://foo@mytracelight.my.id/123",
         "arg_http_proxy": None,
         "arg_https_proxy": "socks4a://localhost/123",
         "should_be_socks_proxy": True,
     },
     {
-        "dsn": "https://foo@sentry.io/123",
+        "dsn": "https://foo@mytracelight.my.id/123",
         "arg_http_proxy": None,
         "arg_https_proxy": "socks4://localhost/123",
         "should_be_socks_proxy": True,
     },
     {
-        "dsn": "https://foo@sentry.io/123",
+        "dsn": "https://foo@mytracelight.my.id/123",
         "arg_http_proxy": None,
         "arg_https_proxy": "socks5h://localhost/123",
         "should_be_socks_proxy": True,
     },
     {
-        "dsn": "https://foo@sentry.io/123",
+        "dsn": "https://foo@mytracelight.my.id/123",
         "arg_http_proxy": None,
         "arg_https_proxy": "socks5://localhost/123",
         "should_be_socks_proxy": True,
@@ -299,15 +299,15 @@ class _TestTransport(Transport):
 
 
 def test_transport_option(monkeypatch):
-    if "SENTRY_DSN" in os.environ:
-        monkeypatch.delenv("SENTRY_DSN")
+    if "MYTRACELIGHT_DSN" in os.environ:
+        monkeypatch.delenv("MYTRACELIGHT_DSN")
 
-    dsn = "https://foo@sentry.io/123"
-    dsn2 = "https://bar@sentry.io/124"
+    dsn = "https://foo@mytracelight.my.id/123"
+    dsn2 = "https://bar@mytracelight.my.id/124"
     assert str(Client(dsn=dsn).dsn) == dsn
     assert Client().dsn is None
 
-    monkeypatch.setenv("SENTRY_DSN", dsn)
+    monkeypatch.setenv("MYTRACELIGHT_DSN", dsn)
     transport = _TestTransport({"dsn": dsn2})
     assert str(transport.parsed_dsn) == dsn2
     assert str(Client(transport=transport).dsn) == dsn
@@ -390,8 +390,8 @@ def test_socks_proxy(testcase, http2):
     )
 
 
-def test_ignore_errors(sentry_init, capture_events):
-    sentry_init(ignore_errors=[ZeroDivisionError])
+def test_ignore_errors(mytracelight_init, capture_events):
+    mytracelight_init(ignore_errors=[ZeroDivisionError])
     events = capture_events()
 
     class MyDivisionError(ZeroDivisionError):
@@ -411,8 +411,8 @@ def test_ignore_errors(sentry_init, capture_events):
     assert events[0]["exception"]["values"][0]["type"] == "ValueError"
 
 
-def test_stack_frame_variables_enabled(sentry_init, capture_events):
-    sentry_init(data_collection={"stack_frame_variables": True})
+def test_stack_frame_variables_enabled(mytracelight_init, capture_events):
+    mytracelight_init(data_collection={"stack_frame_variables": True})
     events = capture_events()
     try:
         1 / 0
@@ -427,8 +427,8 @@ def test_stack_frame_variables_enabled(sentry_init, capture_events):
     )
 
 
-def test_stack_frame_variables_disabled(sentry_init, capture_events):
-    sentry_init(data_collection={"stack_frame_variables": False})
+def test_stack_frame_variables_disabled(mytracelight_init, capture_events):
+    mytracelight_init(data_collection={"stack_frame_variables": False})
     events = capture_events()
     try:
         1 / 0
@@ -443,8 +443,8 @@ def test_stack_frame_variables_disabled(sentry_init, capture_events):
     )
 
 
-def test_frame_source_context_enabled(sentry_init, capture_events):
-    sentry_init(data_collection={"frame_context_lines": 5})
+def test_frame_source_context_enabled(mytracelight_init, capture_events):
+    mytracelight_init(data_collection={"frame_context_lines": 5})
     events = capture_events()
     try:
         1 / 0
@@ -459,8 +459,8 @@ def test_frame_source_context_enabled(sentry_init, capture_events):
     assert "context_line" in frame
 
 
-def test_frame_source_context_disabled(sentry_init, capture_events):
-    sentry_init(data_collection={"frame_context_lines": False})
+def test_frame_source_context_disabled(mytracelight_init, capture_events):
+    mytracelight_init(data_collection={"frame_context_lines": False})
     events = capture_events()
     try:
         1 / 0
@@ -476,8 +476,8 @@ def test_frame_source_context_disabled(sentry_init, capture_events):
 
 
 @pytest.mark.parametrize("integrations", [[], [ExecutingIntegration()]])
-def test_function_names(sentry_init, capture_events, integrations):
-    sentry_init(integrations=integrations)
+def test_function_names(mytracelight_init, capture_events, integrations):
+    mytracelight_init(integrations=integrations)
     events = capture_events()
 
     def foo():
@@ -504,8 +504,8 @@ def test_function_names(sentry_init, capture_events, integrations):
         assert functions == ["foo", "bar"]
 
 
-def test_attach_stacktrace_default(sentry_init, capture_events):
-    sentry_init()
+def test_attach_stacktrace_default(mytracelight_init, capture_events):
+    mytracelight_init()
     events = capture_events()
 
     def foo():
@@ -523,8 +523,8 @@ def test_attach_stacktrace_default(sentry_init, capture_events):
     assert functions[-2:] == ["foo", "bar"]
 
 
-def test_attach_stacktrace_enabled(sentry_init, capture_events):
-    sentry_init(attach_stacktrace=True)
+def test_attach_stacktrace_enabled(mytracelight_init, capture_events):
+    mytracelight_init(attach_stacktrace=True)
     events = capture_events()
 
     def foo():
@@ -542,8 +542,8 @@ def test_attach_stacktrace_enabled(sentry_init, capture_events):
     assert functions[-2:] == ["foo", "bar"]
 
 
-def test_attach_stacktrace_enabled_no_stack_trace_vars(sentry_init, capture_events):
-    sentry_init(
+def test_attach_stacktrace_enabled_no_stack_trace_vars(mytracelight_init, capture_events):
+    mytracelight_init(
         attach_stacktrace=True, data_collection={"stack_frame_variables": False}
     )
     events = capture_events()
@@ -562,8 +562,8 @@ def test_attach_stacktrace_enabled_no_stack_trace_vars(sentry_init, capture_even
     assert local_vars[-2:] == [None, None]
 
 
-def test_attach_stacktrace_in_app(sentry_init, capture_events):
-    sentry_init(attach_stacktrace=True, in_app_exclude=["_pytest"])
+def test_attach_stacktrace_in_app(mytracelight_init, capture_events):
+    mytracelight_init(attach_stacktrace=True, in_app_exclude=["_pytest"])
     events = capture_events()
 
     capture_message("hi")
@@ -576,8 +576,8 @@ def test_attach_stacktrace_in_app(sentry_init, capture_events):
     assert all(f["in_app"] is False for f in pytest_frames)
 
 
-def test_attach_stacktrace_disabled(sentry_init, capture_events):
-    sentry_init(attach_stacktrace=False)
+def test_attach_stacktrace_disabled(mytracelight_init, capture_events):
+    mytracelight_init(attach_stacktrace=False)
     events = capture_events()
     capture_message("HI")
 
@@ -585,8 +585,8 @@ def test_attach_stacktrace_disabled(sentry_init, capture_events):
     assert "threads" not in event
 
 
-def test_capture_event_works(sentry_init):
-    sentry_init(transport=_TestTransport())
+def test_capture_event_works(mytracelight_init):
+    mytracelight_init(transport=_TestTransport())
     pytest.raises(EnvelopeCapturedError, lambda: capture_event({}))
     pytest.raises(EnvelopeCapturedError, lambda: capture_event({}))
 
@@ -608,7 +608,7 @@ def test_atexit(tmpdir, num_messages, http2):
         dedent(
             """
     import time
-    from sentry_sdk import init, transport, capture_message
+    from mytracelight_sdk import init, transport, capture_message
 
     def capture_envelope(self, envelope):
         time.sleep(0.1)
@@ -636,8 +636,8 @@ def test_atexit(tmpdir, num_messages, http2):
 
 
 @pytest.mark.tests_internal_exceptions
-def test_client_debug_option_enabled(sentry_init, caplog):
-    sentry_init(debug=True)
+def test_client_debug_option_enabled(mytracelight_init, caplog):
+    mytracelight_init(debug=True)
 
     capture_internal_exception((ValueError, ValueError("OK"), None))
     assert "OK" in caplog.text
@@ -652,8 +652,8 @@ def test_client_debug_option_enabled(sentry_init, caplog):
         ("unknown", True),
     ],
 )
-def test_trace_lifecycle_option(sentry_init, caplog, trace_lifecycle, warns):
-    sentry_init(debug=True, trace_lifecycle=trace_lifecycle)
+def test_trace_lifecycle_option(mytracelight_init, caplog, trace_lifecycle, warns):
+    mytracelight_init(debug=True, trace_lifecycle=trace_lifecycle)
 
     warning = (
         "Span streaming is the only tracing mode. "
@@ -664,24 +664,24 @@ def test_trace_lifecycle_option(sentry_init, caplog, trace_lifecycle, warns):
 
 @pytest.mark.tests_internal_exceptions
 @pytest.mark.parametrize("with_client", (True, False))
-def test_client_debug_option_disabled(with_client, sentry_init, caplog):
+def test_client_debug_option_disabled(with_client, mytracelight_init, caplog):
     if with_client:
-        sentry_init()
+        mytracelight_init()
 
     capture_internal_exception((ValueError, ValueError("OK"), None))
     assert "OK" not in caplog.text
 
 
-def test_weird_chars(sentry_init, capture_events):
-    sentry_init()
+def test_weird_chars(mytracelight_init, capture_events):
+    mytracelight_init()
     events = capture_events()
     capture_message("föö".encode("latin1"))
     (event,) = events
     assert json.loads(json.dumps(event)) == event
 
 
-def test_nan(sentry_init, capture_events):
-    sentry_init()
+def test_nan(mytracelight_init, capture_events):
+    mytracelight_init()
     events = capture_events()
 
     try:
@@ -701,8 +701,8 @@ def test_nan(sentry_init, capture_events):
     assert event["tags"]["mynan"] == "nan"
 
 
-def test_cyclic_frame_vars(sentry_init, capture_events):
-    sentry_init()
+def test_cyclic_frame_vars(mytracelight_init, capture_events):
+    mytracelight_init()
     events = capture_events()
 
     try:
@@ -718,8 +718,8 @@ def test_cyclic_frame_vars(sentry_init, capture_events):
     }
 
 
-def test_cyclic_data(sentry_init, capture_events):
-    sentry_init()
+def test_cyclic_data(mytracelight_init, capture_events):
+    mytracelight_init()
     events = capture_events()
 
     data = {}
@@ -728,7 +728,7 @@ def test_cyclic_data(sentry_init, capture_events):
     other_data = ""
     data["not_cyclic"] = other_data
     data["not_cyclic2"] = other_data
-    sentry_sdk.get_isolation_scope().set_extra("foo", data)
+    mytracelight_sdk.get_isolation_scope().set_extra("foo", data)
 
     capture_message("hi")
     (event,) = events
@@ -737,8 +737,8 @@ def test_cyclic_data(sentry_init, capture_events):
     assert data == {"not_cyclic2": "", "not_cyclic": "", "is_cyclic": "<cyclic>"}
 
 
-def test_databag_depth_stripping(sentry_init, capture_events):
-    sentry_init()
+def test_databag_depth_stripping(mytracelight_init, capture_events):
+    mytracelight_init()
     events = capture_events()
 
     value = ["a"]
@@ -776,8 +776,8 @@ def test_databag_depth_stripping(sentry_init, capture_events):
     assert type(inner_value_repr) == str
 
 
-def test_databag_string_stripping(sentry_init, capture_events):
-    sentry_init(max_value_length=1024)
+def test_databag_string_stripping(mytracelight_init, capture_events):
+    mytracelight_init(max_value_length=1024)
     events = capture_events()
 
     del events[:]
@@ -792,8 +792,8 @@ def test_databag_string_stripping(sentry_init, capture_events):
     assert len(json.dumps(event)) < 10240
 
 
-def test_databag_breadth_stripping(sentry_init, capture_events):
-    sentry_init()
+def test_databag_breadth_stripping(mytracelight_init, capture_events):
+    mytracelight_init()
     events = capture_events()
 
     del events[:]
@@ -812,8 +812,8 @@ def test_databag_breadth_stripping(sentry_init, capture_events):
     assert len(json.dumps(event)) < 10000
 
 
-def test_chained_exceptions(sentry_init, capture_events):
-    sentry_init()
+def test_chained_exceptions(mytracelight_init, capture_events):
+    mytracelight_init()
     events = capture_events()
 
     try:
@@ -836,8 +836,8 @@ def test_chained_exceptions(sentry_init, capture_events):
 
 
 @pytest.mark.tests_internal_exceptions
-def test_broken_mapping(sentry_init, capture_events):
-    sentry_init()
+def test_broken_mapping(mytracelight_init, capture_events):
+    mytracelight_init()
     events = capture_events()
 
     class C(Mapping):
@@ -866,8 +866,8 @@ def test_broken_mapping(sentry_init, capture_events):
     )
 
 
-def test_mapping_sends_exception(sentry_init, capture_events):
-    sentry_init()
+def test_mapping_sends_exception(mytracelight_init, capture_events):
+    mytracelight_init()
     events = capture_events()
 
     class C(Mapping):
@@ -902,8 +902,8 @@ def test_mapping_sends_exception(sentry_init, capture_events):
     }
 
 
-def test_object_sends_exception(sentry_init, capture_events):
-    sentry_init()
+def test_object_sends_exception(mytracelight_init, capture_events):
+    mytracelight_init()
     events = capture_events()
 
     class C:
@@ -928,8 +928,8 @@ def test_object_sends_exception(sentry_init, capture_events):
     )
 
 
-def test_errno_errors(sentry_init, capture_events):
-    sentry_init()
+def test_errno_errors(mytracelight_init, capture_events):
+    mytracelight_init()
     events = capture_events()
 
     class FooError(Exception):
@@ -944,11 +944,11 @@ def test_errno_errors(sentry_init, capture_events):
 
 
 @maximum_python_312
-def test_non_string_variables(sentry_init, capture_events):
+def test_non_string_variables(mytracelight_init, capture_events):
     """There is some extremely terrible code in the wild that
     inserts non-strings as variable names into `locals()`."""
 
-    sentry_init()
+    mytracelight_init()
     events = capture_events()
 
     try:
@@ -965,14 +965,14 @@ def test_non_string_variables(sentry_init, capture_events):
     assert frame["vars"]["42"] == "True"
 
 
-def test_dict_changed_during_iteration(sentry_init, capture_events):
+def test_dict_changed_during_iteration(mytracelight_init, capture_events):
     """
     Some versions of Bottle modify the WSGI environment inside of this __repr__
     impl: https://github.com/bottlepy/bottle/blob/0.12.16/bottle.py#L1386
 
-    See https://github.com/getsentry/sentry-python/pull/298 for discussion
+    See https://github.com/enrichoalkalas01/mytracelight-python/pull/298 for discussion
     """
-    sentry_init()
+    mytracelight_init()
     events = capture_events()
 
     class TooSmartClass:
@@ -999,7 +999,7 @@ def test_dict_changed_during_iteration(sentry_init, capture_events):
     assert frame["vars"]["environ"] == {"a": "<This is me>"}
 
 
-def test_custom_repr_on_vars(sentry_init, capture_events):
+def test_custom_repr_on_vars(mytracelight_init, capture_events):
     class Foo:
         pass
 
@@ -1014,7 +1014,7 @@ def test_custom_repr_on_vars(sentry_init, capture_events):
         else:
             return None
 
-    sentry_init(custom_repr=custom_repr)
+    mytracelight_init(custom_repr=custom_repr)
     events = capture_events()
 
     try:
@@ -1032,10 +1032,10 @@ def test_custom_repr_on_vars(sentry_init, capture_events):
     assert "Fail object" in my_vars["fail"]
 
 
-def test_init_string_types(sentry_init):
-    sentry_init("http://894b7d594095440f8dfea9b300e6f572@localhost:8000/2")
+def test_init_string_types(mytracelight_init):
+    mytracelight_init("http://894b7d594095440f8dfea9b300e6f572@localhost:8000/2")
     assert (
-        sentry_sdk.get_client().dsn
+        mytracelight_sdk.get_client().dsn
         == "http://894b7d594095440f8dfea9b300e6f572@localhost:8000/2"
     )
 
@@ -1045,9 +1045,9 @@ def test_init_string_types(sentry_init):
     [({}, DEFAULT_MAX_BREADCRUMBS), ({"max_breadcrumbs": 50}, 50)],
 )
 def test_max_breadcrumbs_option(
-    sentry_init, capture_events, sdk_options, expected_breadcrumbs
+    mytracelight_init, capture_events, sdk_options, expected_breadcrumbs
 ):
-    sentry_init(sdk_options)
+    mytracelight_init(sdk_options)
     events = capture_events()
 
     for _ in range(1231):
@@ -1058,14 +1058,14 @@ def test_max_breadcrumbs_option(
     assert len(events[0]["breadcrumbs"]["values"]) == expected_breadcrumbs
 
 
-def test_multiple_positional_args(sentry_init):
+def test_multiple_positional_args(mytracelight_init):
     with pytest.raises(TypeError) as exinfo:
-        sentry_init(1, None)
+        mytracelight_init(1, None)
     assert "Only single positional argument is expected" in str(exinfo.value)
 
 
-def test_max_value_length_option(sentry_init, capture_events):
-    sentry_init(max_value_length=2024)
+def test_max_value_length_option(mytracelight_init, capture_events):
+    mytracelight_init(max_value_length=2024)
     events = capture_events()
 
     capture_message("a" * (3024))
@@ -1091,19 +1091,19 @@ def test_max_value_length_option(sentry_init, capture_events):
 )
 @pytest.mark.tests_internal_exceptions
 def test_debug_option(
-    sentry_init,
+    mytracelight_init,
     monkeypatch,
     caplog,
     client_option,
     env_var_value,
     debug_output_expected,
 ):
-    monkeypatch.setenv("SENTRY_DEBUG", env_var_value)
+    monkeypatch.setenv("MYTRACELIGHT_DEBUG", env_var_value)
 
     if client_option is None:
-        sentry_init()
+        mytracelight_init()
     else:
-        sentry_init(debug=client_option)
+        mytracelight_init(debug=client_option)
 
     capture_internal_exception((ValueError, ValueError("something is wrong"), None))
     if debug_output_expected:
@@ -1131,23 +1131,23 @@ def test_debug_option(
     ],
 )
 def test_spotlight_option(
-    sentry_init,
+    mytracelight_init,
     monkeypatch,
     client_option,
     env_var_value,
     spotlight_url_expected,
 ):
     if env_var_value is None:
-        monkeypatch.delenv("SENTRY_SPOTLIGHT", raising=False)
+        monkeypatch.delenv("MYTRACELIGHT_SPOTLIGHT", raising=False)
     else:
-        monkeypatch.setenv("SENTRY_SPOTLIGHT", env_var_value)
+        monkeypatch.setenv("MYTRACELIGHT_SPOTLIGHT", env_var_value)
 
     if client_option is None:
-        sentry_init()
+        mytracelight_init()
     else:
-        sentry_init(spotlight=client_option)
+        mytracelight_init(spotlight=client_option)
 
-    client = sentry_sdk.get_client()
+    client = mytracelight_sdk.get_client()
     url = client.spotlight.url if client.spotlight else None
     assert url == spotlight_url_expected, (
         f"With config {client_option} and env {env_var_value}"
@@ -1171,8 +1171,8 @@ class IssuesSamplerTestConfig:
         self.sample_rate = sample_rate
         self.exception_to_raise = exception_to_raise
 
-    def init_sdk(self, sentry_init: "Callable[..., None]") -> None:
-        sentry_init(
+    def init_sdk(self, mytracelight_init: "Callable[..., None]") -> None:
+        mytracelight_init(
             error_sampler=self.sampler_function_mock, sample_rate=self.sample_rate
         )
 
@@ -1180,7 +1180,7 @@ class IssuesSamplerTestConfig:
         raise self.exception_to_raise()
 
 
-@mock.patch("sentry_sdk.client.random.random", return_value=0.618)
+@mock.patch("mytracelight_sdk.client.random.random", return_value=0.618)
 @pytest.mark.parametrize(
     "test_config",
     (
@@ -1245,8 +1245,8 @@ class IssuesSamplerTestConfig:
         ),
     ),
 )
-def test_error_sampler(_, sentry_init, capture_events, test_config):
-    test_config.init_sdk(sentry_init)
+def test_error_sampler(_, mytracelight_init, capture_events, test_config):
+    test_config.init_sdk(mytracelight_init)
 
     events = capture_events()
 
@@ -1289,12 +1289,12 @@ def test_error_sampler(_, sentry_init, capture_events, test_config):
         [{"py-call-uwsgi-fork-hooks": True}, ["--enable-threads"]],
     ],
 )
-def test_uwsgi_warnings(sentry_init, opt, missing_flags):
+def test_uwsgi_warnings(mytracelight_init, opt, missing_flags):
     uwsgi = mock.MagicMock()
     uwsgi.opt = opt
-    with mock.patch("sentry_sdk._compat.logger") as mock_logger:
+    with mock.patch("mytracelight_sdk._compat.logger") as mock_logger:
         with mock.patch.dict("sys.modules", uwsgi=uwsgi):
-            sentry_init()
+            mytracelight_init()
             if missing_flags:
                 assert mock_logger.warning.call_count == 1
                 message = mock_logger.warning.call_args[0][0]
@@ -1354,12 +1354,12 @@ def test_keep_alive(env_value, arg_value, expected_value):
     transport_cls = make_options_transport_cls()
     keep_alive_kwarg = {} if arg_value is None else {"keep_alive": arg_value}
 
-    with clear_env_var("SENTRY_KEEP_ALIVE"):
+    with clear_env_var("MYTRACELIGHT_KEEP_ALIVE"):
         if env_value is not None:
-            os.environ["SENTRY_KEEP_ALIVE"] = env_value
+            os.environ["MYTRACELIGHT_KEEP_ALIVE"] = env_value
 
-        sentry_sdk.init(
-            dsn="http://foo@sentry.io/123",
+        mytracelight_sdk.init(
+            dsn="http://foo@mytracelight.my.id/123",
             transport=transport_cls,
             **keep_alive_kwarg,
         )
@@ -1427,13 +1427,13 @@ async def test_async_proxy(monkeypatch, testcase):
 async def test_close_with_async_transport_warns():
     """Test close() with AsyncHttpTransport emits a warning."""
     client = Client(
-        "https://foo@sentry.io/123",
+        "https://foo@mytracelight.my.id/123",
         _experiments={"transport_async": True},
         integrations=[AsyncioIntegration()],
     )
     assert isinstance(client.transport, AsyncHttpTransport)
 
-    with mock.patch("sentry_sdk.client.logger") as mock_logger:
+    with mock.patch("mytracelight_sdk.client.logger") as mock_logger:
         client.close()
         assert any(
             "close_async()" in str(c) for c in mock_logger.warning.call_args_list
@@ -1446,7 +1446,7 @@ async def test_close_with_async_transport_warns():
 async def test_close_async_with_async_transport():
     """Test close_async() properly closes async transport."""
     client = Client(
-        "https://foo@sentry.io/123",
+        "https://foo@mytracelight.my.id/123",
         _experiments={"transport_async": True},
         integrations=[AsyncioIntegration()],
     )
@@ -1461,10 +1461,10 @@ async def test_close_async_with_async_transport():
 @pytest.mark.skipif(not PY38, reason="Async client methods require Python 3.8+")
 async def test_close_async_with_sync_transport():
     """Test close_async() aborts with non-async transport."""
-    client = Client("https://foo@sentry.io/123")
+    client = Client("https://foo@mytracelight.my.id/123")
     assert not isinstance(client.transport, AsyncHttpTransport)
 
-    with mock.patch("sentry_sdk.client.logger") as mock_logger:
+    with mock.patch("mytracelight_sdk.client.logger") as mock_logger:
         await client.close_async()
         mock_logger.debug.assert_any_call(
             "close_async() used with non-async transport, aborting. Please use close() instead."
@@ -1479,7 +1479,7 @@ async def test_close_async_with_sync_transport():
 @pytest.mark.skipif(not PY38, reason="Async client methods require Python 3.8+")
 async def test_close_async_no_transport():
     """Test close_async() does nothing when transport is None."""
-    client = Client("https://foo@sentry.io/123")
+    client = Client("https://foo@mytracelight.my.id/123")
     client.transport = None
     # Should not raise
     await client.close_async()
@@ -1491,13 +1491,13 @@ async def test_close_async_no_transport():
 async def test_flush_with_async_transport_warns():
     """Test flush() with AsyncHttpTransport emits a warning and returns."""
     client = Client(
-        "https://foo@sentry.io/123",
+        "https://foo@mytracelight.my.id/123",
         _experiments={"transport_async": True},
         integrations=[AsyncioIntegration()],
     )
     assert isinstance(client.transport, AsyncHttpTransport)
 
-    with mock.patch("sentry_sdk.client.logger") as mock_logger:
+    with mock.patch("mytracelight_sdk.client.logger") as mock_logger:
         client.flush(timeout=1.0)
         assert any(
             "flush_async()" in str(c) for c in mock_logger.warning.call_args_list
@@ -1511,7 +1511,7 @@ async def test_flush_with_async_transport_warns():
 async def test_flush_async_with_async_transport():
     """Test flush_async() works with async transport."""
     client = Client(
-        "https://foo@sentry.io/123",
+        "https://foo@mytracelight.my.id/123",
         _experiments={"transport_async": True},
         integrations=[AsyncioIntegration()],
     )
@@ -1528,7 +1528,7 @@ async def test_flush_async_with_async_transport():
 async def test_flush_async_uses_shutdown_timeout_default():
     """Test flush_async() uses shutdown_timeout when no timeout provided."""
     client = Client(
-        "https://foo@sentry.io/123",
+        "https://foo@mytracelight.my.id/123",
         _experiments={"transport_async": True},
         integrations=[AsyncioIntegration()],
         shutdown_timeout=5.0,
@@ -1546,10 +1546,10 @@ async def test_flush_async_uses_shutdown_timeout_default():
 @pytest.mark.skipif(not PY38, reason="Async client methods require Python 3.8+")
 async def test_flush_async_with_sync_transport():
     """Test flush_async() aborts with non-async transport."""
-    client = Client("https://foo@sentry.io/123")
+    client = Client("https://foo@mytracelight.my.id/123")
     assert not isinstance(client.transport, AsyncHttpTransport)
 
-    with mock.patch("sentry_sdk.client.logger") as mock_logger:
+    with mock.patch("mytracelight_sdk.client.logger") as mock_logger:
         await client.flush_async()
         mock_logger.debug.assert_any_call(
             "flush_async() used with non-async transport, aborting. Please use flush() instead."
@@ -1562,7 +1562,7 @@ async def test_flush_async_with_sync_transport():
 @pytest.mark.skipif(not PY38, reason="Async client methods require Python 3.8+")
 async def test_flush_async_no_transport():
     """Test flush_async() does nothing when transport is None."""
-    client = Client("https://foo@sentry.io/123")
+    client = Client("https://foo@mytracelight.my.id/123")
     client.transport = None
     # Should not raise
     await client.flush_async()
@@ -1574,7 +1574,7 @@ async def test_flush_async_no_transport():
 async def test_client_async_context_manager():
     """Test Client works as async context manager."""
     async with Client(
-        "https://foo@sentry.io/123",
+        "https://foo@mytracelight.my.id/123",
         _experiments={"transport_async": True},
         integrations=[AsyncioIntegration()],
     ) as client:
@@ -1589,7 +1589,7 @@ async def test_client_async_context_manager():
 @pytest.mark.skipif(not PY38, reason="Async client methods require Python 3.8+")
 async def test_client_async_context_manager_with_sync_transport():
     """Test Client async context manager with sync transport is safe."""
-    async with Client("https://foo@sentry.io/123") as client:
+    async with Client("https://foo@mytracelight.my.id/123") as client:
         assert client.is_active()
     # close_async with sync transport is a no-op for transport cleanup
     # Transport won't be None because close_async aborts for non-async transport

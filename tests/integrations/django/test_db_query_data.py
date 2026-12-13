@@ -13,10 +13,10 @@ except ImportError:
 
 from werkzeug.test import Client
 
-import sentry_sdk
-from sentry_sdk.consts import SPANDATA
-from sentry_sdk.integrations.django import DjangoIntegration
-from sentry_sdk.tracing_utils import (
+import mytracelight_sdk
+from mytracelight_sdk.consts import SPANDATA
+from mytracelight_sdk.integrations.django import DjangoIntegration
+from mytracelight_sdk.tracing_utils import (
     record_sql_queries,
 )
 from tests.conftest import unpack_werkzeug_response
@@ -32,11 +32,11 @@ def client():
 @pytest.mark.forked
 @pytest_mark_django_db_decorator(transaction=True)
 def test_query_source_disabled(
-    sentry_init,
+    mytracelight_init,
     client,
     capture_items,
 ):
-    sentry_options = {
+    mytracelight_options = {
         "integrations": [DjangoIntegration()],
         "data_collection": {},
         "traces_sample_rate": 1.0,
@@ -44,7 +44,7 @@ def test_query_source_disabled(
         "db_query_source_threshold_ms": 0,
     }
 
-    sentry_init(**sentry_options)
+    mytracelight_init(**mytracelight_options)
 
     if "postgres" not in connections:
         pytest.skip("postgres tests disabled")
@@ -57,7 +57,7 @@ def test_query_source_disabled(
     _, status, _ = unpack_werkzeug_response(client.get(reverse("postgres_select_orm")))
     assert status == "200 OK"
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
 
     for span in spans:
@@ -79,12 +79,12 @@ def test_query_source_disabled(
 @pytest_mark_django_db_decorator(transaction=True)
 @pytest.mark.parametrize("enable_db_query_source", [None, True])
 def test_query_source_enabled(
-    sentry_init,
+    mytracelight_init,
     client,
     capture_items,
     enable_db_query_source,
 ):
-    sentry_options = {
+    mytracelight_options = {
         "integrations": [DjangoIntegration()],
         "data_collection": {},
         "traces_sample_rate": 1.0,
@@ -92,9 +92,9 @@ def test_query_source_enabled(
     }
 
     if enable_db_query_source is not None:
-        sentry_options["enable_db_query_source"] = enable_db_query_source
+        mytracelight_options["enable_db_query_source"] = enable_db_query_source
 
-    sentry_init(**sentry_options)
+    mytracelight_init(**mytracelight_options)
 
     if "postgres" not in connections:
         pytest.skip("postgres tests disabled")
@@ -107,7 +107,7 @@ def test_query_source_enabled(
     _, status, _ = unpack_werkzeug_response(client.get(reverse("postgres_select_orm")))
     assert status == "200 OK"
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
 
     for span in spans:
@@ -128,11 +128,11 @@ def test_query_source_enabled(
 @pytest.mark.forked
 @pytest_mark_django_db_decorator(transaction=True)
 def test_query_source(
-    sentry_init,
+    mytracelight_init,
     client,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[DjangoIntegration()],
         traces_sample_rate=1.0,
         enable_db_query_source=True,
@@ -150,7 +150,7 @@ def test_query_source(
     _, status, _ = unpack_werkzeug_response(client.get(reverse("postgres_select_orm")))
     assert status == "200 OK"
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
 
     for span in spans:
@@ -187,7 +187,7 @@ def test_query_source(
 @pytest.mark.forked
 @pytest_mark_django_db_decorator(transaction=True)
 def test_query_source_with_module_in_search_path(
-    sentry_init,
+    mytracelight_init,
     client,
     capture_items,
 ):
@@ -196,7 +196,7 @@ def test_query_source_with_module_in_search_path(
     """
     client = Client(application)
 
-    sentry_init(
+    mytracelight_init(
         integrations=[DjangoIntegration()],
         traces_sample_rate=1.0,
         enable_db_query_source=True,
@@ -216,7 +216,7 @@ def test_query_source_with_module_in_search_path(
     )
     assert status == "200 OK"
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
 
     for span in spans:
@@ -247,11 +247,11 @@ def test_query_source_with_module_in_search_path(
 @pytest.mark.forked
 @pytest_mark_django_db_decorator(transaction=True)
 def test_query_source_with_in_app_exclude(
-    sentry_init,
+    mytracelight_init,
     client,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[DjangoIntegration()],
         traces_sample_rate=1.0,
         enable_db_query_source=True,
@@ -270,7 +270,7 @@ def test_query_source_with_in_app_exclude(
     _, status, _ = unpack_werkzeug_response(client.get(reverse("postgres_select_orm")))
     assert status == "200 OK"
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
 
     for span in spans:
@@ -316,11 +316,11 @@ def test_query_source_with_in_app_exclude(
 @pytest.mark.forked
 @pytest_mark_django_db_decorator(transaction=True)
 def test_query_source_with_in_app_include(
-    sentry_init,
+    mytracelight_init,
     client,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[DjangoIntegration()],
         traces_sample_rate=1.0,
         enable_db_query_source=True,
@@ -339,7 +339,7 @@ def test_query_source_with_in_app_include(
     _, status, _ = unpack_werkzeug_response(client.get(reverse("postgres_select_orm")))
     assert status == "200 OK"
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
 
     for span in spans:
@@ -372,11 +372,11 @@ def test_query_source_with_in_app_include(
 @pytest.mark.forked
 @pytest_mark_django_db_decorator(transaction=True)
 def test_no_query_source_if_duration_too_short(
-    sentry_init,
+    mytracelight_init,
     client,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[DjangoIntegration()],
         traces_sample_rate=1.0,
         enable_db_query_source=True,
@@ -410,7 +410,7 @@ def test_no_query_source_if_duration_too_short(
     items = capture_items("span")
 
     with mock.patch(
-        "sentry_sdk.integrations.django.record_sql_queries",
+        "mytracelight_sdk.integrations.django.record_sql_queries",
         fake_record_sql_queries,
     ):
         _, status, _ = unpack_werkzeug_response(
@@ -419,7 +419,7 @@ def test_no_query_source_if_duration_too_short(
 
     assert status == "200 OK"
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
 
     for span in spans:
@@ -440,11 +440,11 @@ def test_no_query_source_if_duration_too_short(
 @pytest.mark.forked
 @pytest_mark_django_db_decorator(transaction=True)
 def test_query_source_if_duration_over_threshold(
-    sentry_init,
+    mytracelight_init,
     client,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[DjangoIntegration()],
         traces_sample_rate=1.0,
         enable_db_query_source=True,
@@ -478,7 +478,7 @@ def test_query_source_if_duration_over_threshold(
     items = capture_items("span")
 
     with mock.patch(
-        "sentry_sdk.integrations.django.record_sql_queries",
+        "mytracelight_sdk.integrations.django.record_sql_queries",
         fake_record_sql_queries,
     ):
         _, status, _ = unpack_werkzeug_response(
@@ -487,7 +487,7 @@ def test_query_source_if_duration_over_threshold(
 
     assert status == "200 OK"
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
 
     for span in spans:
@@ -524,11 +524,11 @@ def test_query_source_if_duration_over_threshold(
 @pytest.mark.forked
 @pytest_mark_django_db_decorator(transaction=True)
 def test_db_span_origin_execute(
-    sentry_init,
+    mytracelight_init,
     client,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[DjangoIntegration()],
         traces_sample_rate=1.0,
     )
@@ -543,7 +543,7 @@ def test_db_span_origin_execute(
 
     client.get(reverse("postgres_select_orm"))
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
 
     assert spans[1]["attributes"]["sentry.origin"] == "auto.http.django"
@@ -558,10 +558,10 @@ def test_db_span_origin_execute(
 @pytest.mark.forked
 @pytest_mark_django_db_decorator(transaction=True)
 def test_db_span_origin_executemany(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[DjangoIntegration()],
         traces_sample_rate=1.0,
     )
@@ -570,7 +570,7 @@ def test_db_span_origin_executemany(
         pytest.skip("postgres tests disabled")
 
     items = capture_items("span")
-    with sentry_sdk.start_span(name="custom parent"):
+    with mytracelight_sdk.start_span(name="custom parent"):
         from django.db import connection, transaction
 
         cursor = connection.cursor()
@@ -590,7 +590,7 @@ def test_db_span_origin_executemany(
 
         transaction.commit()
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
 
     assert spans[1]["attributes"]["sentry.origin"] == "manual"

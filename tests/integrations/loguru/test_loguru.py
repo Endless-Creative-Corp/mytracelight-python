@@ -5,16 +5,16 @@ import pytest
 from loguru import logger
 from loguru._recattrs import RecordFile, RecordLevel
 
-import sentry_sdk
-from sentry_sdk.consts import VERSION
-from sentry_sdk.integrations.loguru import LoggingLevels, LoguruIntegration
+import mytracelight_sdk
+from mytracelight_sdk.consts import VERSION
+from mytracelight_sdk.integrations.loguru import LoggingLevels, LoguruIntegration
 
 logger.remove(0)  # don't print to console
 
 
-def test_defaults(sentry_init, capture_events):
+def test_defaults(mytracelight_init, capture_events):
     """No logs, events, breadcrumbs captured by default."""
-    sentry_init()
+    mytracelight_init()
 
     events = capture_events()
 
@@ -23,16 +23,16 @@ def test_defaults(sentry_init, capture_events):
     assert not events
 
 
-def test_defaults_enabled(sentry_init, capture_items):
+def test_defaults_enabled(mytracelight_init, capture_items):
     """Logs and breadcrumbs captured by default if integration is enabled."""
-    sentry_init(integrations=[LoguruIntegration()])
+    mytracelight_init(integrations=[LoguruIntegration()])
 
     items = capture_items()
 
     logger.error("test")
-    sentry_sdk.capture_message("oh no")
+    mytracelight_sdk.capture_message("oh no")
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     events = [item for item in items if item.type == "event"]
     logs = [item for item in items if item.type == "log"]
@@ -67,7 +67,7 @@ def test_defaults_enabled(sentry_init, capture_items):
 @pytest.mark.parametrize("disable_events", [True, False])
 @pytest.mark.parametrize("disable_logs", [True, False])
 def test_levels(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     level,
     created_event,
@@ -84,7 +84,7 @@ def test_levels(
     uninstall_integration("loguru")
     request.addfinalizer(logger.remove)
 
-    sentry_init(
+    mytracelight_init(
         integrations=[
             LoguruIntegration(
                 breadcrumb_level=None
@@ -99,7 +99,7 @@ def test_levels(
 
     getattr(logger, level.name.lower())("test")
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     expected_pattern = (
         r" \| "
@@ -107,7 +107,7 @@ def test_levels(
         + r"\| tests\.integrations\.loguru\.test_loguru:test_levels:\d+ - test$"
     )
 
-    breadcrumbs = sentry_sdk.get_isolation_scope()._breadcrumbs
+    breadcrumbs = mytracelight_sdk.get_isolation_scope()._breadcrumbs
     if not disable_breadcrumbs and created_breadcrumb:
         (breadcrumb,) = breadcrumbs
         assert breadcrumb["level"] == expected_event_level
@@ -135,11 +135,11 @@ def test_levels(
         assert log.payload["attributes"]["sentry.origin"] == "auto.log.loguru"
 
 
-def test_breadcrumb_format(sentry_init, uninstall_integration, request):
+def test_breadcrumb_format(mytracelight_init, uninstall_integration, request):
     uninstall_integration("loguru")
     request.addfinalizer(logger.remove)
 
-    sentry_init(
+    mytracelight_init(
         integrations=[
             LoguruIntegration(
                 breadcrumb_level=LoggingLevels.INFO.value,
@@ -153,16 +153,16 @@ def test_breadcrumb_format(sentry_init, uninstall_integration, request):
     logger.info("test")
     formatted_message = "test"
 
-    breadcrumbs = sentry_sdk.get_isolation_scope()._breadcrumbs
+    breadcrumbs = mytracelight_sdk.get_isolation_scope()._breadcrumbs
     (breadcrumb,) = breadcrumbs
     assert breadcrumb["message"] == formatted_message
 
 
-def test_event_format(sentry_init, capture_events, uninstall_integration, request):
+def test_event_format(mytracelight_init, capture_events, uninstall_integration, request):
     uninstall_integration("loguru")
     request.addfinalizer(logger.remove)
 
-    sentry_init(
+    mytracelight_init(
         integrations=[
             LoguruIntegration(
                 level=None,
@@ -181,18 +181,18 @@ def test_event_format(sentry_init, capture_events, uninstall_integration, reques
     assert event["logentry"]["message"] == formatted_message
 
 
-def test_sentry_logs_warning(
-    sentry_init, capture_items, uninstall_integration, request
+def test_mytracelight_logs_warning(
+    mytracelight_init, capture_items, uninstall_integration, request
 ):
     uninstall_integration("loguru")
     request.addfinalizer(logger.remove)
 
-    sentry_init(integrations=[LoguruIntegration()])
+    mytracelight_init(integrations=[LoguruIntegration()])
     items = capture_items("log")
 
     logger.warning("this is {} a {}", "just", "template")
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     logs = [item.payload for item in items]
 
     attrs = logs[0]["attributes"]
@@ -205,26 +205,26 @@ def test_sentry_logs_warning(
     assert logs[0]["attributes"]["sentry.severity_text"] == "warn"
 
 
-def test_sentry_logs_debug(
-    sentry_init, capture_envelopes, uninstall_integration, request
+def test_mytracelight_logs_debug(
+    mytracelight_init, capture_envelopes, uninstall_integration, request
 ):
     uninstall_integration("loguru")
     request.addfinalizer(logger.remove)
 
-    sentry_init(integrations=[LoguruIntegration()])
+    mytracelight_init(integrations=[LoguruIntegration()])
     envelopes = capture_envelopes()
 
     logger.debug("this is %s a template %s", "1", "2")
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     assert len(envelopes) == 0
 
 
-def test_sentry_log_levels(sentry_init, capture_items, uninstall_integration, request):
+def test_mytracelight_log_levels(mytracelight_init, capture_items, uninstall_integration, request):
     uninstall_integration("loguru")
     request.addfinalizer(logger.remove)
 
-    sentry_init(
+    mytracelight_init(
         integrations=[LoguruIntegration(level=LoggingLevels.SUCCESS)],
     )
     items = capture_items("log")
@@ -237,7 +237,7 @@ def test_sentry_log_levels(sentry_init, capture_items, uninstall_integration, re
     logger.error("this is a log")
     logger.critical("this is a log")
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     logs = [item.payload for item in items]
     assert len(logs) == 4
 
@@ -252,12 +252,12 @@ def test_sentry_log_levels(sentry_init, capture_items, uninstall_integration, re
 
 
 def test_disable_loguru_logs(
-    sentry_init, capture_items, uninstall_integration, request
+    mytracelight_init, capture_items, uninstall_integration, request
 ):
     uninstall_integration("loguru")
     request.addfinalizer(logger.remove)
 
-    sentry_init(
+    mytracelight_init(
         integrations=[LoguruIntegration(level=None)],
     )
     items = capture_items("log")
@@ -270,18 +270,18 @@ def test_disable_loguru_logs(
     logger.error("this is a log")
     logger.critical("this is a log")
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     logs = [item.payload for item in items]
     assert len(logs) == 0
 
 
-def test_disable_sentry_logs_by_default(
-    sentry_init, capture_items, uninstall_integration, request
+def test_disable_mytracelight_logs_by_default(
+    mytracelight_init, capture_items, uninstall_integration, request
 ):
     uninstall_integration("loguru")
     request.addfinalizer(logger.remove)
 
-    sentry_init()
+    mytracelight_init()
     items = capture_items("log")
 
     logger.trace("this is a log")
@@ -292,13 +292,13 @@ def test_disable_sentry_logs_by_default(
     logger.error("this is a log")
     logger.critical("this is a log")
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     logs = [item.payload for item in items]
     assert len(logs) == 0
 
 
 def test_no_log_infinite_loop(
-    sentry_init, capture_envelopes, uninstall_integration, request
+    mytracelight_init, capture_envelopes, uninstall_integration, request
 ):
     """
     In debug mode, there should be no infinite loops even when a low log level is set.
@@ -306,26 +306,26 @@ def test_no_log_infinite_loop(
     uninstall_integration("loguru")
     request.addfinalizer(logger.remove)
 
-    sentry_init(
+    mytracelight_init(
         integrations=[LoguruIntegration(level=LoggingLevels.DEBUG)],
         debug=True,
     )
     envelopes = capture_envelopes()
 
     logger.debug("this is %s a template %s", "1", "2")
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     assert len(envelopes) == 1
 
 
 def test_logging_errors(
-    sentry_init, capture_envelopes, capture_items, uninstall_integration, request
+    mytracelight_init, capture_envelopes, capture_items, uninstall_integration, request
 ):
     """We're able to log errors without erroring."""
     uninstall_integration("loguru")
     request.addfinalizer(logger.remove)
 
-    sentry_init(
+    mytracelight_init(
         integrations=[
             LoguruIntegration(
                 level=LoggingLevels.INFO.value, event_level=LoggingLevels.ERROR.value
@@ -337,7 +337,7 @@ def test_logging_errors(
 
     logger.error(Exception("test exc 1"))
     logger.error("error is %s", Exception("test exc 2"))
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     error_event_1 = envelopes[0].items[0].payload.json
     assert error_event_1["level"] == "error"
@@ -355,12 +355,12 @@ def test_logging_errors(
 
 
 def test_log_strips_project_root(
-    sentry_init, capture_items, uninstall_integration, request
+    mytracelight_init, capture_items, uninstall_integration, request
 ):
     uninstall_integration("loguru")
     request.addfinalizer(logger.remove)
 
-    sentry_init(
+    mytracelight_init(
         integrations=[LoguruIntegration()],
         project_root="/custom/test",
     )
@@ -395,7 +395,7 @@ def test_log_strips_project_root(
     with patch("loguru._handler.Message", FakeMessage):
         logger.error("some message")
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     logs = [item.payload for item in items]
     assert len(logs) == 1
@@ -404,12 +404,12 @@ def test_log_strips_project_root(
 
 
 def test_log_keeps_full_path_if_not_in_project_root(
-    sentry_init, capture_items, uninstall_integration, request
+    mytracelight_init, capture_items, uninstall_integration, request
 ):
     uninstall_integration("loguru")
     request.addfinalizer(logger.remove)
 
-    sentry_init(
+    mytracelight_init(
         integrations=[LoguruIntegration()],
         project_root="/custom/test",
     )
@@ -444,7 +444,7 @@ def test_log_keeps_full_path_if_not_in_project_root(
     with patch("loguru._handler.Message", FakeMessage):
         logger.error("some message")
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     logs = [item.payload for item in items]
     assert len(logs) == 1
@@ -453,16 +453,16 @@ def test_log_keeps_full_path_if_not_in_project_root(
 
 
 def test_logger_with_all_attributes(
-    sentry_init, capture_items, uninstall_integration, request
+    mytracelight_init, capture_items, uninstall_integration, request
 ):
     uninstall_integration("loguru")
     request.addfinalizer(logger.remove)
 
-    sentry_init(integrations=[LoguruIntegration()])
+    mytracelight_init(integrations=[LoguruIntegration()])
     items = capture_items("log")
 
     logger.warning("log #{}", 1)
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     logs = [item.payload for item in items]
 
@@ -506,7 +506,7 @@ def test_logger_with_all_attributes(
     assert isinstance(attributes["thread.name"], str)
     del attributes["thread.name"]
 
-    assert attributes.pop("sentry.sdk.name").startswith("sentry.python")
+    assert attributes.pop("sentry.sdk.name").startswith("mytracelight.python")
 
     # Assert on the remaining non-dynamic attributes.
     assert attributes == {
@@ -522,7 +522,7 @@ def test_logger_with_all_attributes(
 
 
 def test_logger_capture_parameters_from_args(
-    sentry_init, capture_items, uninstall_integration, request
+    mytracelight_init, capture_items, uninstall_integration, request
 ):
     # This is currently not supported as regular args don't get added to extra
     # (which we use for populating parameters). Adding this test to make that
@@ -530,12 +530,12 @@ def test_logger_capture_parameters_from_args(
     uninstall_integration("loguru")
     request.addfinalizer(logger.remove)
 
-    sentry_init(integrations=[LoguruIntegration()])
+    mytracelight_init(integrations=[LoguruIntegration()])
     items = capture_items("log")
 
     logger.warning("Task ID: {}", 123)
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     logs = [item.payload for item in items]
 
@@ -544,17 +544,17 @@ def test_logger_capture_parameters_from_args(
 
 
 def test_logger_capture_parameters_from_kwargs(
-    sentry_init, capture_items, uninstall_integration, request
+    mytracelight_init, capture_items, uninstall_integration, request
 ):
     uninstall_integration("loguru")
     request.addfinalizer(logger.remove)
 
-    sentry_init(integrations=[LoguruIntegration()])
+    mytracelight_init(integrations=[LoguruIntegration()])
     items = capture_items("log")
 
     logger.warning("Task ID: {task_id}", task_id=123)
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     logs = [item.payload for item in items]
 
@@ -563,18 +563,18 @@ def test_logger_capture_parameters_from_kwargs(
 
 
 def test_logger_capture_parameters_from_contextualize(
-    sentry_init, capture_items, uninstall_integration, request
+    mytracelight_init, capture_items, uninstall_integration, request
 ):
     uninstall_integration("loguru")
     request.addfinalizer(logger.remove)
 
-    sentry_init(integrations=[LoguruIntegration()])
+    mytracelight_init(integrations=[LoguruIntegration()])
     items = capture_items("log")
 
     with logger.contextualize(task_id=123):
         logger.warning("Log")
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     logs = [item.payload for item in items]
 
@@ -583,16 +583,16 @@ def test_logger_capture_parameters_from_contextualize(
 
 
 def test_logger_capture_parameters_from_bind(
-    sentry_init, capture_items, uninstall_integration, request
+    mytracelight_init, capture_items, uninstall_integration, request
 ):
     uninstall_integration("loguru")
     request.addfinalizer(logger.remove)
 
-    sentry_init(integrations=[LoguruIntegration()])
+    mytracelight_init(integrations=[LoguruIntegration()])
     items = capture_items("log")
 
     logger.bind(task_id=123).warning("Log")
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     logs = [item.payload for item in items]
 
@@ -601,16 +601,16 @@ def test_logger_capture_parameters_from_bind(
 
 
 def test_logger_capture_parameters_from_patch(
-    sentry_init, capture_items, uninstall_integration, request
+    mytracelight_init, capture_items, uninstall_integration, request
 ):
     uninstall_integration("loguru")
     request.addfinalizer(logger.remove)
 
-    sentry_init(integrations=[LoguruIntegration()])
+    mytracelight_init(integrations=[LoguruIntegration()])
     items = capture_items("log")
 
     logger.patch(lambda record: record["extra"].update(task_id=123)).warning("Log")
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     logs = [item.payload for item in items]
 
@@ -619,16 +619,16 @@ def test_logger_capture_parameters_from_patch(
 
 
 def test_no_parameters_no_template(
-    sentry_init, capture_items, uninstall_integration, request
+    mytracelight_init, capture_items, uninstall_integration, request
 ):
     uninstall_integration("loguru")
     request.addfinalizer(logger.remove)
 
-    sentry_init(integrations=[LoguruIntegration()])
+    mytracelight_init(integrations=[LoguruIntegration()])
     items = capture_items("log")
 
     logger.warning("Logging a hardcoded warning")
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     logs = [item.payload for item in items]
 

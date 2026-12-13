@@ -4,19 +4,19 @@ import threading
 
 import pytest
 
-import sentry_sdk
-from sentry_sdk.feature_flags import FlagBuffer, add_feature_flag
+import mytracelight_sdk
+from mytracelight_sdk.feature_flags import FlagBuffer, add_feature_flag
 
 
-def test_featureflags_integration(sentry_init, capture_events):
-    sentry_init()
+def test_featureflags_integration(mytracelight_init, capture_events):
+    mytracelight_init()
 
     add_feature_flag("hello", False)
     add_feature_flag("world", True)
     add_feature_flag("other", False)
 
     events = capture_events()
-    sentry_sdk.capture_exception(Exception("something wrong!"))
+    mytracelight_sdk.capture_exception(Exception("something wrong!"))
 
     assert len(events) == 1
     assert events[0]["contexts"]["flags"] == {
@@ -29,8 +29,8 @@ def test_featureflags_integration(sentry_init, capture_events):
 
 
 @pytest.mark.asyncio
-async def test_featureflags_integration_spans_async(sentry_init, capture_events):
-    sentry_init(
+async def test_featureflags_integration_spans_async(mytracelight_init, capture_events):
+    mytracelight_init(
         traces_sample_rate=1.0,
     )
     events = capture_events()
@@ -38,11 +38,11 @@ async def test_featureflags_integration_spans_async(sentry_init, capture_events)
     add_feature_flag("hello", False)
 
     try:
-        with sentry_sdk.start_span(name="test-span"):
-            with sentry_sdk.start_span(name="test-span-2"):
+        with mytracelight_sdk.start_span(name="test-span"):
+            with mytracelight_sdk.start_span(name="test-span-2"):
                 raise ValueError("something wrong!")
     except ValueError as e:
-        sentry_sdk.capture_exception(e)
+        mytracelight_sdk.capture_exception(e)
 
     found = False
     for event in events:
@@ -57,8 +57,8 @@ async def test_featureflags_integration_spans_async(sentry_init, capture_events)
     assert found, "No event with exception found"
 
 
-def test_featureflags_integration_spans_sync(sentry_init, capture_events):
-    sentry_init(
+def test_featureflags_integration_spans_sync(mytracelight_init, capture_events):
+    mytracelight_init(
         traces_sample_rate=1.0,
     )
     events = capture_events()
@@ -66,11 +66,11 @@ def test_featureflags_integration_spans_sync(sentry_init, capture_events):
     add_feature_flag("hello", False)
 
     try:
-        with sentry_sdk.start_span(name="test-span"):
-            with sentry_sdk.start_span(name="test-span-2"):
+        with mytracelight_sdk.start_span(name="test-span"):
+            with mytracelight_sdk.start_span(name="test-span-2"):
                 raise ValueError("something wrong!")
     except ValueError as e:
-        sentry_sdk.capture_exception(e)
+        mytracelight_sdk.capture_exception(e)
 
     found = False
     for event in events:
@@ -85,8 +85,8 @@ def test_featureflags_integration_spans_sync(sentry_init, capture_events):
     assert found, "No event with exception found"
 
 
-def test_featureflags_integration_threaded(sentry_init, capture_events):
-    sentry_init()
+def test_featureflags_integration_threaded(mytracelight_init, capture_events):
+    mytracelight_init()
     events = capture_events()
 
     # Capture an eval before we split isolation scopes.
@@ -95,19 +95,19 @@ def test_featureflags_integration_threaded(sentry_init, capture_events):
     def task(flag_key):
         # Creates a new isolation scope for the thread.
         # This means the evaluations in each task are captured separately.
-        with sentry_sdk.isolation_scope():
+        with mytracelight_sdk.isolation_scope():
             add_feature_flag(flag_key, False)
             # use a tag to identify to identify events later on
-            sentry_sdk.set_tag("task_id", flag_key)
-            sentry_sdk.capture_exception(Exception("something wrong!"))
+            mytracelight_sdk.set_tag("task_id", flag_key)
+            mytracelight_sdk.capture_exception(Exception("something wrong!"))
 
     # Run tasks in separate threads
     with cf.ThreadPoolExecutor(max_workers=2) as pool:
         pool.map(task, ["world", "other"])
 
     # Capture error in original scope
-    sentry_sdk.set_tag("task_id", "0")
-    sentry_sdk.capture_exception(Exception("something wrong!"))
+    mytracelight_sdk.set_tag("task_id", "0")
+    mytracelight_sdk.capture_exception(Exception("something wrong!"))
 
     assert len(events) == 3
     events.sort(key=lambda e: e["tags"]["task_id"])
@@ -131,10 +131,10 @@ def test_featureflags_integration_threaded(sentry_init, capture_events):
     }
 
 
-def test_featureflags_integration_asyncio(sentry_init, capture_events):
+def test_featureflags_integration_asyncio(mytracelight_init, capture_events):
     asyncio = pytest.importorskip("asyncio")
 
-    sentry_init()
+    mytracelight_init()
     events = capture_events()
 
     # Capture an eval before we split isolation scopes.
@@ -143,11 +143,11 @@ def test_featureflags_integration_asyncio(sentry_init, capture_events):
     async def task(flag_key):
         # Creates a new isolation scope for the thread.
         # This means the evaluations in each task are captured separately.
-        with sentry_sdk.isolation_scope():
+        with mytracelight_sdk.isolation_scope():
             add_feature_flag(flag_key, False)
             # use a tag to identify to identify events later on
-            sentry_sdk.set_tag("task_id", flag_key)
-            sentry_sdk.capture_exception(Exception("something wrong!"))
+            mytracelight_sdk.set_tag("task_id", flag_key)
+            mytracelight_sdk.capture_exception(Exception("something wrong!"))
 
     async def runner():
         return asyncio.gather(task("world"), task("other"))
@@ -155,8 +155,8 @@ def test_featureflags_integration_asyncio(sentry_init, capture_events):
     asyncio.run(runner())
 
     # Capture error in original scope
-    sentry_sdk.set_tag("task_id", "0")
-    sentry_sdk.capture_exception(Exception("something wrong!"))
+    mytracelight_sdk.set_tag("task_id", "0")
+    mytracelight_sdk.capture_exception(Exception("something wrong!"))
 
     assert len(events) == 3
     events.sort(key=lambda e: e["tags"]["task_id"])

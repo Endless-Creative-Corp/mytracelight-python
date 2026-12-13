@@ -5,37 +5,37 @@ from unittest import mock
 
 import pytest
 
-import sentry_sdk
-from sentry_sdk._span_batcher import SpanBatcher
+import mytracelight_sdk
+from mytracelight_sdk._span_batcher import SpanBatcher
 
 
-def test_envelope_by_trace_id(sentry_init, capture_envelopes):
+def test_envelope_by_trace_id(mytracelight_init, capture_envelopes):
     """Envelopes only contain spans of one trace ID."""
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
     )
 
     envelopes = capture_envelopes()
 
-    with sentry_sdk.new_scope():
-        sentry_sdk.new_trace()
+    with mytracelight_sdk.new_scope():
+        mytracelight_sdk.new_trace()
         # Keep parent open as its bucket in the batcher would be emptied when it is finished.
-        parent_a = sentry_sdk.start_span(name="parent a")
-        with sentry_sdk.start_span(name="span 1a", parent_span=parent_a) as span1:
+        parent_a = mytracelight_sdk.start_span(name="parent a")
+        with mytracelight_sdk.start_span(name="span 1a", parent_span=parent_a) as span1:
             trace_id1 = span1.trace_id
-        with sentry_sdk.start_span(name="span 1b", parent_span=parent_a):
+        with mytracelight_sdk.start_span(name="span 1b", parent_span=parent_a):
             pass
 
-    with sentry_sdk.new_scope():
-        sentry_sdk.new_trace()
-        parent_b = sentry_sdk.start_span(name="parent b")
+    with mytracelight_sdk.new_scope():
+        mytracelight_sdk.new_trace()
+        parent_b = mytracelight_sdk.start_span(name="parent b")
         # Keep parent open as its bucket in the batcher would be emptied when it is finished.
-        with sentry_sdk.start_span(name="span 2a", parent_span=parent_b) as span2:
+        with mytracelight_sdk.start_span(name="span 2a", parent_span=parent_b) as span2:
             trace_id2 = span2.trace_id
-        with sentry_sdk.start_span(name="span 2b", parent_span=parent_b):
+        with mytracelight_sdk.start_span(name="span 2b", parent_span=parent_b):
             pass
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     assert len(envelopes) == 2
 
@@ -54,32 +54,32 @@ def test_envelope_by_trace_id(sentry_init, capture_envelopes):
     assert envelopes[1].items[0].payload.json["items"][1]["trace_id"] == trace_id2
 
 
-def test_max_envelope_size(sentry_init, capture_envelopes, monkeypatch):
+def test_max_envelope_size(mytracelight_init, capture_envelopes, monkeypatch):
     """Envelope max size is respected."""
     monkeypatch.setattr(SpanBatcher, "MAX_ENVELOPE_SIZE", 2)
     # set the time-based flush limit to something huge so that we're not observing
     # time-based flushes
     monkeypatch.setattr(SpanBatcher, "FLUSH_WAIT_TIME", 100000)
 
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
     )
 
     envelopes = capture_envelopes()
 
-    with sentry_sdk.start_span(name="custom parent"):
-        with sentry_sdk.start_span(name="span 1"):
+    with mytracelight_sdk.start_span(name="custom parent"):
+        with mytracelight_sdk.start_span(name="span 1"):
             pass
-        with sentry_sdk.start_span(name="span 2"):
+        with mytracelight_sdk.start_span(name="span 2"):
             pass
-        with sentry_sdk.start_span(name="span 3"):
+        with mytracelight_sdk.start_span(name="span 3"):
             pass
-        with sentry_sdk.start_span(name="span 4"):
+        with mytracelight_sdk.start_span(name="span 4"):
             pass
-        with sentry_sdk.start_span(name="span 5"):
+        with mytracelight_sdk.start_span(name="span 5"):
             pass
 
-        sentry_sdk.flush()
+        mytracelight_sdk.flush()
 
         assert len(envelopes) == 3
 
@@ -94,7 +94,7 @@ def test_max_envelope_size(sentry_init, capture_envelopes, monkeypatch):
 
 
 def test_drop_after_max_reached(
-    sentry_init, capture_envelopes, capture_record_lost_event_calls, monkeypatch
+    mytracelight_init, capture_envelopes, capture_record_lost_event_calls, monkeypatch
 ):
     """New spans are dropped if a bucket reaches MAX_BEFORE_DROP spans."""
     monkeypatch.setattr(SpanBatcher, "MAX_BEFORE_DROP", 2)
@@ -102,22 +102,22 @@ def test_drop_after_max_reached(
     # prematurely
     monkeypatch.setattr(SpanBatcher, "FLUSH_WAIT_TIME", 100000)
 
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
     )
 
     envelopes = capture_envelopes()
     record_lost_event_calls = capture_record_lost_event_calls()
 
-    with sentry_sdk.start_span(name="custom parent"):
-        with sentry_sdk.start_span(name="span 1"):
+    with mytracelight_sdk.start_span(name="custom parent"):
+        with mytracelight_sdk.start_span(name="span 1"):
             pass
-        with sentry_sdk.start_span(name="span 2"):
+        with mytracelight_sdk.start_span(name="span 2"):
             pass
-        with sentry_sdk.start_span(name="span 3"):
+        with mytracelight_sdk.start_span(name="span 3"):
             pass
 
-        sentry_sdk.flush()
+        mytracelight_sdk.flush()
 
         assert len(envelopes) == 1
 
@@ -129,39 +129,39 @@ def test_drop_after_max_reached(
 
 
 def test_drop_isolated_per_bucket(
-    sentry_init, capture_envelopes, capture_record_lost_event_calls, monkeypatch
+    mytracelight_init, capture_envelopes, capture_record_lost_event_calls, monkeypatch
 ):
     """A bucket reaching MAX_BEFORE_DROP only drops spans from that trace."""
     monkeypatch.setattr(SpanBatcher, "MAX_BEFORE_DROP", 2)
     monkeypatch.setattr(SpanBatcher, "FLUSH_WAIT_TIME", 100000)
 
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
     )
 
     envelopes = capture_envelopes()
     record_lost_event_calls = capture_record_lost_event_calls()
 
-    with sentry_sdk.new_scope():
+    with mytracelight_sdk.new_scope():
         # Keep parent open as its bucket in the batcher would be emptied when it is finished.
-        parent_a = sentry_sdk.start_span(name="parent a")
-        with sentry_sdk.start_span(name="a1", parent_span=parent_a) as span_a:
+        parent_a = mytracelight_sdk.start_span(name="parent a")
+        with mytracelight_sdk.start_span(name="a1", parent_span=parent_a) as span_a:
             trace_id_a = span_a.trace_id
-        with sentry_sdk.start_span(name="a2", parent_span=parent_a):
+        with mytracelight_sdk.start_span(name="a2", parent_span=parent_a):
             pass
-        with sentry_sdk.start_span(name="a3"):
+        with mytracelight_sdk.start_span(name="a3"):
             pass
 
-    with sentry_sdk.new_scope():
-        sentry_sdk.new_trace()
+    with mytracelight_sdk.new_scope():
+        mytracelight_sdk.new_trace()
         # Keep parent open as its bucket in the batcher would be emptied when it is finished.
-        parent_b = sentry_sdk.start_span(name="parent b")
-        with sentry_sdk.start_span(name="b1", parent_span=parent_b) as span_b:
+        parent_b = mytracelight_sdk.start_span(name="parent b")
+        with mytracelight_sdk.start_span(name="b1", parent_span=parent_b) as span_b:
             trace_id_b = span_b.trace_id
-        with sentry_sdk.start_span(name="b2", parent_span=parent_b):
+        with mytracelight_sdk.start_span(name="b2", parent_span=parent_b):
             pass
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     assert len(envelopes) == 2
 
@@ -178,21 +178,21 @@ def test_drop_isolated_per_bucket(
     assert record_lost_event_calls.count(("queue_overflow", "span", None, 1)) == 1
 
 
-def test_length_based_flushing(sentry_init, capture_items, monkeypatch):
+def test_length_based_flushing(mytracelight_init, capture_items, monkeypatch):
     """A flush event is triggered when a bucket contains MAX_BEFORE_FLUSH spans."""
     monkeypatch.setattr(SpanBatcher, "MAX_BEFORE_FLUSH", 1)
     # set the time-based flush limit to something huge so that we're not hitting
     # it since we want to test MAX_BEFORE_FLUSH instead
     monkeypatch.setattr(SpanBatcher, "FLUSH_WAIT_TIME", 100000)
 
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
     )
 
     items = capture_items("span")
 
-    with sentry_sdk.start_span(name="custom parent"):
-        with sentry_sdk.start_span(name="span"):
+    with mytracelight_sdk.start_span(name="custom parent"):
+        with mytracelight_sdk.start_span(name="span"):
             pass
 
         time.sleep(0.1)
@@ -201,21 +201,21 @@ def test_length_based_flushing(sentry_init, capture_items, monkeypatch):
         assert items[0].payload["name"] == "span"
 
 
-def test_weight_based_flushing(sentry_init, capture_envelopes, monkeypatch):
+def test_weight_based_flushing(mytracelight_init, capture_envelopes, monkeypatch):
     """When a bucket reaches MAX_BYTES_BEFORE_FLUSH, it'll be flushed."""
     monkeypatch.setattr(SpanBatcher, "MAX_BYTES_BEFORE_FLUSH", 1)
     # set the time-based flush limit to something huge so that it doesn't
     # interfere
     monkeypatch.setattr(SpanBatcher, "FLUSH_WAIT_TIME", 100000)
 
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
     )
 
     envelopes = capture_envelopes()
 
-    with sentry_sdk.start_span(name="custom parent"):
-        with sentry_sdk.start_span(name="span"):
+    with mytracelight_sdk.start_span(name="custom parent"):
+        with mytracelight_sdk.start_span(name="span"):
             pass
 
         time.sleep(0.1)
@@ -227,20 +227,20 @@ def test_weight_based_flushing(sentry_init, capture_envelopes, monkeypatch):
 
 
 def test_weight_based_flushing_by_attribute_size(
-    sentry_init, capture_envelopes, monkeypatch
+    mytracelight_init, capture_envelopes, monkeypatch
 ):
     """Attribute size is taken into account when using MAX_BYTES_BEFORE_FLUSH."""
     monkeypatch.setattr(SpanBatcher, "FLUSH_WAIT_TIME", 100000)
     monkeypatch.setattr(SpanBatcher, "MAX_BEFORE_FLUSH", 100000)
 
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
     )
 
     envelopes = capture_envelopes()
 
-    with sentry_sdk.start_span(name="custom parent"):
-        with sentry_sdk.start_span(name="small span") as bare_span:
+    with mytracelight_sdk.start_span(name="custom parent"):
+        with mytracelight_sdk.start_span(name="small span") as bare_span:
             pass
 
         bare_span_size = SpanBatcher._estimate_size(bare_span._to_json())
@@ -253,7 +253,7 @@ def test_weight_based_flushing_by_attribute_size(
         # The first span alone is well under the byte limit, so no flush yet.
         assert len(envelopes) == 0
 
-        with sentry_sdk.start_span(name="big span", attributes={"big": big_attr}):
+        with mytracelight_sdk.start_span(name="big span", attributes={"big": big_attr}):
             pass
 
         time.sleep(0.1)
@@ -263,32 +263,32 @@ def test_weight_based_flushing_by_attribute_size(
         assert envelopes[0].items[0].payload.json["items"][1]["name"] == "big span"
 
 
-def test_bucket_recreated_after_flush(sentry_init, capture_envelopes, monkeypatch):
+def test_bucket_recreated_after_flush(mytracelight_init, capture_envelopes, monkeypatch):
     """Spans for a trace that arrive after that trace's bucket was flushed land in a fresh bucket."""
     monkeypatch.setattr(SpanBatcher, "MAX_BEFORE_FLUSH", 2)
     monkeypatch.setattr(SpanBatcher, "FLUSH_WAIT_TIME", 100000)
 
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
     )
 
     envelopes = capture_envelopes()
 
-    sentry_sdk.new_trace()
+    mytracelight_sdk.new_trace()
 
-    with sentry_sdk.start_span(name="custom parent"):
-        with sentry_sdk.start_span(name="span 1") as span1:
+    with mytracelight_sdk.start_span(name="custom parent"):
+        with mytracelight_sdk.start_span(name="span 1") as span1:
             trace_id = span1.trace_id
-        with sentry_sdk.start_span(name="span 2"):
+        with mytracelight_sdk.start_span(name="span 2"):
             pass
 
         time.sleep(0.1)
 
         assert len(envelopes) == 1
 
-        with sentry_sdk.start_span(name="span 3"):
+        with mytracelight_sdk.start_span(name="span 3"):
             pass
-        with sentry_sdk.start_span(name="span 4"):
+        with mytracelight_sdk.start_span(name="span 4"):
             pass
 
         time.sleep(0.1)
@@ -310,21 +310,21 @@ def test_bucket_recreated_after_flush(sentry_init, capture_envelopes, monkeypatc
         assert envelopes[1].items[0].payload.json["items"][1]["trace_id"] == trace_id
 
 
-def test_quiet_buckets_flush_eventually(sentry_init, capture_envelopes, monkeypatch):
+def test_quiet_buckets_flush_eventually(mytracelight_init, capture_envelopes, monkeypatch):
     """Even if a bucket doesn't trigger any size limits, it'll get flushed eventually."""
     monkeypatch.setattr(SpanBatcher, "FLUSH_WAIT_TIME", 0.1)
     # these are purposefully high so as to never trigger in this test scenario
     monkeypatch.setattr(SpanBatcher, "MAX_BEFORE_FLUSH", 10000000)
     monkeypatch.setattr(SpanBatcher, "MAX_BYTES_BEFORE_FLUSH", 10000000)
 
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
     )
 
     envelopes = capture_envelopes()
 
-    with sentry_sdk.start_span(name="custom parent"):
-        with sentry_sdk.start_span(name="span 1"):
+    with mytracelight_sdk.start_span(name="custom parent"):
+        with mytracelight_sdk.start_span(name="span 1"):
             pass
 
         time.sleep(0.3)
@@ -336,35 +336,35 @@ def test_quiet_buckets_flush_eventually(sentry_init, capture_envelopes, monkeypa
 
 
 def test_quiet_buckets_flushed_with_busy_neighbors(
-    sentry_init, capture_envelopes, monkeypatch
+    mytracelight_init, capture_envelopes, monkeypatch
 ):
     """When there are both busy and quiet buckets, all buckets get flushed eventually."""
     monkeypatch.setattr(SpanBatcher, "FLUSH_WAIT_TIME", 0.1)
     monkeypatch.setattr(SpanBatcher, "MAX_BEFORE_FLUSH", 5)
 
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
     )
 
     envelopes = capture_envelopes()
 
-    sentry_sdk.new_trace()
+    mytracelight_sdk.new_trace()
 
-    with sentry_sdk.new_scope():
+    with mytracelight_sdk.new_scope():
         # Keep parent open as its bucket in the batcher would be emptied when it is finished.
-        parent_a = sentry_sdk.start_span(name="parent a")
-        with sentry_sdk.start_span(name="span 1", parent_span=parent_a) as span1:
+        parent_a = mytracelight_sdk.start_span(name="parent a")
+        with mytracelight_sdk.start_span(name="span 1", parent_span=parent_a) as span1:
             trace_id1 = span1.trace_id
 
-    with sentry_sdk.new_scope():
-        sentry_sdk.new_trace()
+    with mytracelight_sdk.new_scope():
+        mytracelight_sdk.new_trace()
         # Keep parent open as its bucket in the batcher would be emptied when it is finished.
-        parent_b = sentry_sdk.start_span(name="parent b")
-        with sentry_sdk.start_span(name="span 2", parent_span=parent_b) as span2:
+        parent_b = mytracelight_sdk.start_span(name="parent b")
+        with mytracelight_sdk.start_span(name="span 2", parent_span=parent_b) as span2:
             trace_id2 = span2.trace_id
 
         for i in range(3, 10):
-            with sentry_sdk.start_span(name=f"span {i}", parent_span=parent_b):
+            with mytracelight_sdk.start_span(name=f"span {i}", parent_span=parent_b):
                 pass
 
     time.sleep(0.3)
@@ -391,8 +391,8 @@ def test_quiet_buckets_flushed_with_busy_neighbors(
     assert seen == {f"span {i}" for i in range(1, 10)}
 
 
-def test_transport_format(sentry_init, capture_envelopes):
-    sentry_init(
+def test_transport_format(mytracelight_init, capture_envelopes):
+    mytracelight_init(
         server_name="test-server",
         release="1.0.0",
         traces_sample_rate=1.0,
@@ -400,10 +400,10 @@ def test_transport_format(sentry_init, capture_envelopes):
 
     envelopes = capture_envelopes()
 
-    with sentry_sdk.start_span(name="test"):
+    with mytracelight_sdk.start_span(name="test"):
         ...
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     assert len(envelopes) == 1
     assert len(envelopes[0].items) == 1
@@ -443,16 +443,16 @@ def test_transport_format(sentry_init, capture_envelopes):
 
 
 def test_trace_bucket_flushes_when_segment_ends(
-    sentry_init, capture_items, monkeypatch
+    mytracelight_init, capture_items, monkeypatch
 ):
     """All currently completed spans in a trace are flushed when the segment is finished."""
     monkeypatch.setattr(SpanBatcher, "FLUSH_WAIT_TIME", 100000)
 
-    sentry_init(traces_sample_rate=1.0)
+    mytracelight_init(traces_sample_rate=1.0)
     items = capture_items("span")
 
-    with sentry_sdk.start_span(name="segment span"):
-        with sentry_sdk.start_span(name="child"):
+    with mytracelight_sdk.start_span(name="segment span"):
+        with mytracelight_sdk.start_span(name="child"):
             pass
 
     time.sleep(0.1)
@@ -468,7 +468,7 @@ def test_trace_bucket_flushes_when_segment_ends(
     or not hasattr(os, "register_at_fork"),
     reason="requires POSIX fork and os.register_at_fork (Python 3.7+)",
 )
-def test_span_batcher_lock_reset_in_child_after_fork(sentry_init):
+def test_span_batcher_lock_reset_in_child_after_fork(mytracelight_init):
     """Regression test for the SpanBatcher fork-deadlock fix.
 
     If os.fork() runs while another thread holds SpanBatcher._lock, the
@@ -479,10 +479,10 @@ def test_span_batcher_lock_reset_in_child_after_fork(sentry_init):
     _flusher / _flusher_pid / _span_buffer / _running_size / _active /
     _flush_event.
     """
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
     )
-    batcher = sentry_sdk.get_client().span_batcher
+    batcher = mytracelight_sdk.get_client().span_batcher
     assert batcher is not None
 
     original_lock = batcher._lock

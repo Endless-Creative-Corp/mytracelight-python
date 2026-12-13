@@ -41,16 +41,16 @@ try:
 except (ImportError, RuntimeError):
     TestClient = None  # type: ignore[assignment, misc]
 
-import sentry_sdk
-import sentry_sdk.utils
-from sentry_sdk.envelope import Envelope, parse_json
-from sentry_sdk.integrations import (
+import mytracelight_sdk
+import mytracelight_sdk.utils
+from mytracelight_sdk.envelope import Envelope, parse_json
+from mytracelight_sdk.integrations import (
     _installed_integrations,
     _processed_integrations,
 )
-from sentry_sdk.profiler.continuous_profiler import teardown_continuous_profiler
-from sentry_sdk.transport import Transport
-from sentry_sdk.utils import package_version, reraise
+from mytracelight_sdk.profiler.continuous_profiler import teardown_continuous_profiler
+from mytracelight_sdk.transport import Transport
+from mytracelight_sdk.utils import package_version, reraise
 
 try:
     import openai
@@ -129,19 +129,19 @@ except ImportError:
     _IS_MCP_V2 = False
 
 
-SENTRY_EVENT_SCHEMA = "./checkouts/data-schemas/relay/event.schema.json"
+MYTRACELIGHT_EVENT_SCHEMA = "./checkouts/data-schemas/relay/event.schema.json"
 
 # The suite may itself run under a coding agent. The hint tests turn hints back on.
-os.environ["SENTRY_AGENT_HINTS"] = "0"
+os.environ["MYTRACELIGHT_AGENT_HINTS"] = "0"
 
-if not os.path.isfile(SENTRY_EVENT_SCHEMA):
-    SENTRY_EVENT_SCHEMA = None
+if not os.path.isfile(MYTRACELIGHT_EVENT_SCHEMA):
+    MYTRACELIGHT_EVENT_SCHEMA = None
 else:
-    with open(SENTRY_EVENT_SCHEMA) as f:
-        SENTRY_EVENT_SCHEMA = json.load(f)
+    with open(MYTRACELIGHT_EVENT_SCHEMA) as f:
+        MYTRACELIGHT_EVENT_SCHEMA = json.load(f)
 
 
-from sentry_sdk import scope
+from mytracelight_sdk import scope
 
 
 @pytest.fixture(autouse=True)
@@ -170,7 +170,7 @@ def internal_exceptions(request):
         for e in errors:
             reraise(*e)
 
-    sentry_sdk.utils.capture_internal_exception = _capture_internal_exception
+    mytracelight_sdk.utils.capture_internal_exception = _capture_internal_exception
 
     return errors
 
@@ -189,7 +189,7 @@ def _capture_internal_warnings():
         except NameError:
             pass
 
-        if "sentry_sdk" not in str(warning.filename) and "sentry-sdk" not in str(
+        if "mytracelight_sdk" not in str(warning.filename) and "mytracelight-sdk" not in str(
             warning.filename
         ):
             continue
@@ -237,7 +237,7 @@ def _capture_internal_warnings():
         # enumerate installed modules, which emits a DeprecationWarning.
         if "pkg_resources is deprecated as an API" in str(
             warning.message
-        ) and warning.filename.endswith("sentry_sdk/utils.py"):
+        ) and warning.filename.endswith("mytracelight_sdk/utils.py"):
             continue
 
         raise AssertionError(warning)
@@ -247,8 +247,8 @@ def _capture_internal_warnings():
 def validate_event_schema(tmpdir):
     def inner(event):
         assert jsonschema is not None
-        if SENTRY_EVENT_SCHEMA:
-            jsonschema.validate(instance=event, schema=SENTRY_EVENT_SCHEMA)
+        if MYTRACELIGHT_EVENT_SCHEMA:
+            jsonschema.validate(instance=event, schema=MYTRACELIGHT_EVENT_SCHEMA)
 
     return inner
 
@@ -268,7 +268,7 @@ def reset_integrations():
 
 @pytest.fixture
 def uninstall_integration():
-    """Use to force the next call to sentry_init to re-install/setup an integration."""
+    """Use to force the next call to mytracelight_init to re-install/setup an integration."""
 
     def inner(identifier):
         _processed_integrations.discard(identifier)
@@ -277,13 +277,13 @@ def uninstall_integration():
     return inner
 
 
-def _install_flush_completion_handshake(client: "sentry_sdk.Client") -> None:
+def _install_flush_completion_handshake(client: "mytracelight_sdk.Client") -> None:
     """Make batcher.flush() wait for the flusher thread to drain.
 
     Otherwise, test assertions can run before envelopes are captured.
     The span batcher flushes pending items asynchronously with the main thread.
     Flushes triggered by segments finishing are asynchronous, and can collect buckets
-    that would have otherwise been flushed synchronously by `sentry_sdk.flush()`.
+    that would have otherwise been flushed synchronously by `mytracelight_sdk.flush()`.
     """
     batcher = client.span_batcher
     if batcher is None:
@@ -337,14 +337,14 @@ def _install_flush_completion_handshake(client: "sentry_sdk.Client") -> None:
 
 
 @pytest.fixture
-def sentry_init(request):
+def mytracelight_init(request):
     client = None
 
     def inner(*a, **kw):
         kw.setdefault("transport", TestTransport())
-        client = sentry_sdk.Client(*a, **kw)
+        client = mytracelight_sdk.Client(*a, **kw)
         _install_flush_completion_handshake(client)
-        sentry_sdk.get_global_scope().set_client(client)
+        mytracelight_sdk.get_global_scope().set_client(client)
 
     if request.node.get_closest_marker("forked"):
         # Do not run isolation if the test is already running in
@@ -352,12 +352,12 @@ def sentry_init(request):
         # fork)
         yield inner
     else:
-        old_client = sentry_sdk.get_global_scope().client
+        old_client = mytracelight_sdk.get_global_scope().client
         try:
-            sentry_sdk.get_current_scope().set_client(None)
+            mytracelight_sdk.get_current_scope().set_client(None)
             yield inner
         finally:
-            sentry_sdk.get_global_scope().set_client(old_client)
+            mytracelight_sdk.get_global_scope().set_client(old_client)
             if client is not None:
                 client.close()
 
@@ -388,7 +388,7 @@ class TestTransportWithOptions(Transport):
 def capture_events(monkeypatch):
     def inner():
         events = []
-        test_client = sentry_sdk.get_client()
+        test_client = mytracelight_sdk.get_client()
         old_capture_envelope = test_client.transport.capture_envelope
 
         def append_event(envelope):
@@ -408,7 +408,7 @@ def capture_events(monkeypatch):
 def capture_envelopes(monkeypatch):
     def inner():
         envelopes = []
-        test_client = sentry_sdk.get_client()
+        test_client = mytracelight_sdk.get_client()
         old_capture_envelope = test_client.transport.capture_envelope
 
         def append_envelope(envelope):
@@ -439,7 +439,7 @@ def capture_items(monkeypatch):
 
     def inner(*types):
         telemetry = []
-        test_client = sentry_sdk.get_client()
+        test_client = mytracelight_sdk.get_client()
         old_capture_envelope = test_client.transport.capture_envelope
 
         def append_envelope(envelope):
@@ -472,7 +472,7 @@ def capture_items(monkeypatch):
 def capture_record_lost_event_calls(monkeypatch):
     def inner():
         calls = []
-        test_client = sentry_sdk.get_client()
+        test_client = mytracelight_sdk.get_client()
 
         def record_lost_event(reason, data_category=None, item=None, *, quantity=1):
             calls.append((reason, data_category, item, quantity))
@@ -494,7 +494,7 @@ def capture_items_forksafe(monkeypatch, capture_items, request):
         items_r = os.fdopen(items_r, "rb", 0)
         items_w = os.fdopen(items_w, "wb", 0)
 
-        test_client = sentry_sdk.get_client()
+        test_client = mytracelight_sdk.get_client()
         old_capture_envelope = test_client.transport.capture_envelope
 
         telemetry = []

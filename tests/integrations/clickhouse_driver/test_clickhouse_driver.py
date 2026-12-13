@@ -10,9 +10,9 @@ from typing import Any
 import clickhouse_driver
 from clickhouse_driver import Client, connect
 
-import sentry_sdk
-from sentry_sdk import capture_message
-from sentry_sdk.integrations.clickhouse_driver import ClickhouseDriverIntegration
+import mytracelight_sdk
+from mytracelight_sdk import capture_message
+from mytracelight_sdk.integrations.clickhouse_driver import ClickhouseDriverIntegration
 from tests.conftest import ApproxDict
 
 EXPECT_PARAMS_IN_SELECT = True
@@ -20,8 +20,8 @@ if clickhouse_driver.VERSION < (0, 2, 6):
     EXPECT_PARAMS_IN_SELECT = False
 
 
-def test_clickhouse_client_breadcrumbs(sentry_init, capture_events) -> None:
-    sentry_init(
+def test_clickhouse_client_breadcrumbs(mytracelight_init, capture_events) -> None:
+    mytracelight_init(
         integrations=[ClickhouseDriverIntegration()],
     )
     events = capture_events()
@@ -123,9 +123,9 @@ def test_clickhouse_client_breadcrumbs(sentry_init, capture_events) -> None:
 
 
 def test_clickhouse_client_breadcrumbs_with_data_collection(
-    sentry_init, capture_events
+    mytracelight_init, capture_events
 ) -> None:
-    sentry_init(
+    mytracelight_init(
         integrations=[ClickhouseDriverIntegration()],
         data_collection={"database_query_data": True},
     )
@@ -225,9 +225,9 @@ def test_clickhouse_client_breadcrumbs_with_data_collection(
 
 
 def test_clickhouse_client_breadcrumbs_with_data_collection_disabled(
-    sentry_init, capture_events
+    mytracelight_init, capture_events
 ) -> None:
-    sentry_init(
+    mytracelight_init(
         integrations=[ClickhouseDriverIntegration()],
         data_collection={"database_query_data": False},
     )
@@ -323,15 +323,15 @@ def test_clickhouse_client_breadcrumbs_with_data_collection_disabled(
     assert event["breadcrumbs"]["values"] == expected_breadcrumbs
 
 
-def test_clickhouse_client(sentry_init, capture_items) -> None:
-    sentry_init(
+def test_clickhouse_client(mytracelight_init, capture_items) -> None:
+    mytracelight_init(
         integrations=[ClickhouseDriverIntegration()],
         traces_sample_rate=1.0,
         data_collection={"database_query_data": True},
     )
     items = capture_items("span")
 
-    with sentry_sdk.start_span(name="custom parent"):
+    with mytracelight_sdk.start_span(name="custom parent"):
         client = Client("localhost")
         client.execute("DROP TABLE IF EXISTS test")
         client.execute("CREATE TABLE test (x Int32) ENGINE = Memory")
@@ -341,7 +341,7 @@ def test_clickhouse_client(sentry_init, capture_items) -> None:
         res = client.execute("SELECT sum(x) FROM test WHERE x > %(minv)i", {"minv": 2})
         assert res[0][0] == 100
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     spans = [item.payload for item in items]
     assert len(spans) > 1  # sanity check that db spans were actually streamed
@@ -354,8 +354,8 @@ def test_clickhouse_client(sentry_init, capture_items) -> None:
         assert "db.result" not in attribute_keys
 
 
-def test_clickhouse_client_send_data_generator(sentry_init, capture_events) -> None:
-    sentry_init(
+def test_clickhouse_client_send_data_generator(mytracelight_init, capture_events) -> None:
+    mytracelight_init(
         integrations=[ClickhouseDriverIntegration()],
         data_collection={"database_query_data": True},
     )
@@ -383,9 +383,9 @@ def test_clickhouse_client_send_data_generator(sentry_init, capture_events) -> N
 
 
 def test_clickhouse_client_send_data_generator_with_data_collection_disabled(
-    sentry_init, capture_events
+    mytracelight_init, capture_events
 ) -> None:
-    sentry_init(
+    mytracelight_init(
         integrations=[ClickhouseDriverIntegration()],
         data_collection={"database_query_data": False},
     )
@@ -413,10 +413,10 @@ def test_clickhouse_client_send_data_generator_with_data_collection_disabled(
 
 
 def test_clickhouse_client_spans(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[ClickhouseDriverIntegration()],
         traces_sample_rate=1.0,
     )
@@ -425,7 +425,7 @@ def test_clickhouse_client_spans(
     trace_id = None
     span_id = None
 
-    with sentry_sdk.start_span(name="custom parent") as span:
+    with mytracelight_sdk.start_span(name="custom parent") as span:
         trace_id = span.trace_id
         span_id = span.span_id
 
@@ -440,7 +440,7 @@ def test_clickhouse_client_spans(
         )
         assert res[0][0] == 370
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
 
     expected_spans = [
@@ -544,8 +544,8 @@ def test_clickhouse_client_spans(
     assert spans == expected_spans
 
 
-def test_clickhouse_dbapi_breadcrumbs(sentry_init, capture_events) -> None:
-    sentry_init(
+def test_clickhouse_dbapi_breadcrumbs(mytracelight_init, capture_events) -> None:
+    mytracelight_init(
         integrations=[ClickhouseDriverIntegration()],
     )
     events = capture_events()
@@ -643,10 +643,10 @@ def test_clickhouse_dbapi_breadcrumbs(sentry_init, capture_events) -> None:
 
 
 def test_clickhouse_dbapi_spans(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[ClickhouseDriverIntegration()],
         traces_sample_rate=1.0,
     )
@@ -655,7 +655,7 @@ def test_clickhouse_dbapi_spans(
     trace_id = None
     span_id = None
 
-    with sentry_sdk.start_span(name="custom parent") as span:
+    with mytracelight_sdk.start_span(name="custom parent") as span:
         trace_id = span.trace_id
         span_id = span.span_id
 
@@ -667,7 +667,7 @@ def test_clickhouse_dbapi_spans(
         cursor.executemany("INSERT INTO test (x) VALUES", [[170], [200]])
         cursor.execute("SELECT sum(x) FROM test WHERE x > %(minv)i", {"minv": 150})
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
 
     expected_spans = [
@@ -771,19 +771,19 @@ def test_clickhouse_dbapi_spans(
     assert spans == expected_spans
 
 
-def test_span_origin(sentry_init, capture_items):
-    sentry_init(
+def test_span_origin(mytracelight_init, capture_items):
+    mytracelight_init(
         integrations=[ClickhouseDriverIntegration()],
         traces_sample_rate=1.0,
     )
     items = capture_items("span")
 
-    with sentry_sdk.start_span(name="custom parent"):
+    with mytracelight_sdk.start_span(name="custom parent"):
         conn = connect("clickhouse://localhost")
         cursor = conn.cursor()
         cursor.execute("SELECT 1")
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
 
     assert spans[1]["attributes"]["sentry.origin"] == "manual"

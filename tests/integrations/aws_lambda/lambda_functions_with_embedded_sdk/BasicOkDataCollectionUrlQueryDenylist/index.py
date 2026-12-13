@@ -1,10 +1,10 @@
 import os
 
-import sentry_sdk
-from sentry_sdk.integrations.aws_lambda import AwsLambdaIntegration
+import mytracelight_sdk
+from mytracelight_sdk.integrations.aws_lambda import AwsLambdaIntegration
 
-sentry_sdk.init(
-    dsn=os.environ.get("SENTRY_DSN"),
+mytracelight_sdk.init(
+    dsn=os.environ.get("MYTRACELIGHT_DSN"),
     traces_sample_rate=1.0,
     integrations=[AwsLambdaIntegration()],
     data_collection={

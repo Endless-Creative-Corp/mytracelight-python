@@ -13,9 +13,9 @@ sys.path.insert(0, os.path.abspath(".."))
 
 # -- Project information -----------------------------------------------------
 
-project = "sentry-python"
-copyright = "2019-{}, Sentry Team and Contributors".format(datetime.now().year)
-author = "Sentry Team and Contributors"
+project = "mytracelight-python"
+copyright = "2019-{}, MyTraceLight Team and Contributors".format(datetime.now().year)
+author = "MyTraceLight Team and Contributors"
 
 release = "3.1.0"
 version = ".".join(release.split(".")[:2])  # The short X.Y version.
@@ -81,9 +81,7 @@ html_theme = "shibuya"
 # documentation.
 #
 html_theme_options = {
-    "light_logo": "_static/logo-light.svg",
-    "dark_logo": "_static/logo-dark.svg",
-    "github_url": "https://github.com/getsentry/sentry-python",
+    "github_url": "https://github.com/enrichoalkalas01/mytracelight-python",
 }
 
 # Add any paths that contain custom static files (such as style sheets) here,
@@ -105,7 +103,7 @@ html_static_path = ["_static"]
 # -- Options for HTMLHelp output ---------------------------------------------
 
 # Output file base name for HTML help builder.
-htmlhelp_basename = "sentry-pythondoc"
+htmlhelp_basename = "mytracelight-pythondoc"
 
 
 # -- Options for LaTeX output ------------------------------------------------
@@ -131,9 +129,9 @@ latex_elements = {
 latex_documents = [
     (
         master_doc,
-        "sentry-python.tex",
-        "sentry-python Documentation",
-        "Sentry Team and Contributors",
+        "mytracelight-python.tex",
+        "mytracelight-python Documentation",
+        "MyTraceLight Team and Contributors",
         "manual",
     )
 ]
@@ -143,7 +141,7 @@ latex_documents = [
 
 # One entry per manual page. List of tuples
 # (source start file, name, description, authors, manual section).
-man_pages = [(master_doc, "sentry-python", "sentry-python Documentation", [author], 1)]
+man_pages = [(master_doc, "mytracelight-python", "mytracelight-python Documentation", [author], 1)]
 
 
 # -- Options for Texinfo output ----------------------------------------------
@@ -154,11 +152,11 @@ man_pages = [(master_doc, "sentry-python", "sentry-python Documentation", [autho
 texinfo_documents = [
     (
         master_doc,
-        "sentry-python",
-        "sentry-python Documentation",
+        "mytracelight-python",
+        "mytracelight-python Documentation",
         author,
-        "sentry-python",
-        "The official Sentry SDK for Python.",
+        "mytracelight-python",
+        "The official MyTraceLight SDK for Python.",
         "Miscellaneous",
     )
 ]

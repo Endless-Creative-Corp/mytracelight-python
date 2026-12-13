@@ -81,17 +81,17 @@ class LocalLambdaStack(Stack):
         self.template_options.template_format_version = "2010-09-09"
         self.template_options.transforms = ["AWS::Serverless-2016-10-31"]
 
-        print("[LocalLambdaStack] Create Sentry Lambda layer package")
-        filename = "sentry-sdk-lambda-layer.zip"
+        print("[LocalLambdaStack] Create MyTraceLight Lambda layer package")
+        filename = "mytracelight-sdk-lambda-layer.zip"
         subprocess.check_call(["uv", "build", "-o", DIST_PATH])
         build_packaged_zip(out_zip_filename=filename)
 
         print(
-            "[LocalLambdaStack] Add Sentry Lambda layer containing the Sentry SDK to the SAM stack"
+            "[LocalLambdaStack] Add MyTraceLight Lambda layer containing the MyTraceLight SDK to the SAM stack"
         )
-        self.sentry_layer = CfnResource(
+        self.mytracelight_layer = CfnResource(
             self,
-            "SentryPythonServerlessSDK",
+            "MyTraceLightPythonServerlessSDK",
             type="AWS::Serverless::LayerVersion",
             properties={
                 "ContentUri": os.path.join(DIST_PATH, filename),
@@ -102,7 +102,7 @@ class LocalLambdaStack(Stack):
         )
 
         dsn = f"http://123@{get_host_ip()}:9999/0"
-        print("[LocalLambdaStack] Using Sentry DSN: %s" % dsn)
+        print("[LocalLambdaStack] Using MyTraceLight DSN: %s" % dsn)
 
         print(
             "[LocalLambdaStack] Add all Lambda functions defined in "
@@ -120,20 +120,20 @@ class LocalLambdaStack(Stack):
                 type="AWS::Serverless::Function",
                 properties={
                     "CodeUri": os.path.join(LAMBDA_FUNCTION_DIR, lambda_dir),
-                    "Handler": "sentry_sdk.integrations.init_serverless_sdk.sentry_lambda_handler",
+                    "Handler": "mytracelight_sdk.integrations.init_serverless_sdk.mytracelight_lambda_handler",
                     "Runtime": PYTHON_VERSION,
                     "Architectures": [ARCHITECTURE],
                     "Timeout": LAMBDA_FUNCTION_TIMEOUT,
                     "Layers": [
-                        {"Ref": self.sentry_layer.logical_id}
-                    ],  # Add layer containing the Sentry SDK to function.
+                        {"Ref": self.mytracelight_layer.logical_id}
+                    ],  # Add layer containing the MyTraceLight SDK to function.
                     "Environment": {
                         "Variables": {
-                            "SENTRY_DSN": dsn,
-                            "SENTRY_INITIAL_HANDLER": INITIAL_HANDLERS.get(
+                            "MYTRACELIGHT_DSN": dsn,
+                            "MYTRACELIGHT_INITIAL_HANDLER": INITIAL_HANDLERS.get(
                                 lambda_dir, "index.handler"
                             ),
-                            "SENTRY_TRACES_SAMPLE_RATE": "1.0",
+                            "MYTRACELIGHT_TRACES_SAMPLE_RATE": "1.0",
                         }
                     },
                 },
@@ -156,17 +156,17 @@ class LocalLambdaStack(Stack):
             if os.path.isdir(os.path.join(LAMBDA_FUNCTION_WITH_EMBEDDED_SDK_DIR, d))
         ]
         for lambda_dir in lambda_dirs:
-            # Copy the Sentry SDK into the function directory
+            # Copy the MyTraceLight SDK into the function directory
             sdk_path = os.path.join(
-                LAMBDA_FUNCTION_WITH_EMBEDDED_SDK_DIR, lambda_dir, "sentry_sdk"
+                LAMBDA_FUNCTION_WITH_EMBEDDED_SDK_DIR, lambda_dir, "mytracelight_sdk"
             )
             # refresh the embedded SDK so repeated runs cannot use stale source files.
-            import sentry_sdk as sdk_module
+            import mytracelight_sdk as sdk_module
 
             sdk_source = os.path.dirname(sdk_module.__file__)
             shutil.copytree(sdk_source, sdk_path, dirs_exist_ok=True)
 
-            # Install the requirements of Sentry SDK into the function directory
+            # Install the requirements of MyTraceLight SDK into the function directory
             subprocess.check_call(
                 [
                     "uv",
@@ -180,7 +180,7 @@ class LocalLambdaStack(Stack):
                 ]
             )
 
-            environment = {"SENTRY_DSN": dsn}
+            environment = {"MYTRACELIGHT_DSN": dsn}
             if lambda_dir in QUALIFIED_FUNCTIONS:
                 qualifier, function_version = QUALIFIED_FUNCTIONS[lambda_dir]
                 # SAM builds the invoked ARN from `AWS_LAMBDA_FUNCTION_NAME`,
@@ -241,9 +241,9 @@ class LocalLambdaStack(Stack):
                 continue
 
 
-class SentryServerForTesting:
+class MyTraceLightServerForTesting:
     """
-    A simple Sentry.io style server that accepts envelopes and stores them in a list.
+    A simple MyTraceLight.io style server that accepts envelopes and stores them in a list.
     """
 
     def __init__(self, host="0.0.0.0", port=9999, log_level="warning"):
@@ -256,7 +256,7 @@ class SentryServerForTesting:
 
         @self.app.post("/api/0/envelope/")
         async def envelope(request: Request):
-            print("[SentryServerForTesting] Received envelope")
+            print("[MyTraceLightServerForTesting] Received envelope")
             try:
                 raw_body = await request.body()
             except Exception:
@@ -301,12 +301,12 @@ class SentryServerForTesting:
 
     def start(self):
         print(
-            "[SentryServerForTesting] Starting server on %s:%s" % (self.host, self.port)
+            "[MyTraceLightServerForTesting] Starting server on %s:%s" % (self.host, self.port)
         )
         server_thread = threading.Thread(target=self.run_server, daemon=True)
         server_thread.start()
 
     def clear_envelopes(self):
-        print("[SentryServerForTesting] Clearing envelopes")
+        print("[MyTraceLightServerForTesting] Clearing envelopes")
         self.envelopes = []
         self.span_items = []

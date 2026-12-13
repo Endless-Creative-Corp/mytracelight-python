@@ -16,14 +16,14 @@ from aiohttp.web_exceptions import (
 )
 from aiohttp.web_request import Request
 
-import sentry_sdk
-from sentry_sdk import capture_message
-from sentry_sdk._types import OVER_SIZE_LIMIT_SUBSTITUTE
-from sentry_sdk.consts import SPANDATA
-from sentry_sdk.integrations.aiohttp import (
+import mytracelight_sdk
+from mytracelight_sdk import capture_message
+from mytracelight_sdk._types import OVER_SIZE_LIMIT_SUBSTITUTE
+from mytracelight_sdk.consts import SPANDATA
+from mytracelight_sdk.integrations.aiohttp import (
     AioHttpIntegration,
 )
-from sentry_sdk.utils import SENSITIVE_DATA_SUBSTITUTE
+from mytracelight_sdk.utils import SENSITIVE_DATA_SUBSTITUTE
 from tests.conftest import ApproxDict
 from tests.integrations.utils import (
     DATA_COLLECTION_REMOTE_ADDR_CASES,
@@ -32,8 +32,8 @@ from tests.integrations.utils import (
 
 
 @pytest.mark.asyncio
-async def test_basic(sentry_init, aiohttp_client, capture_events):
-    sentry_init(integrations=[AioHttpIntegration()])
+async def test_basic(mytracelight_init, aiohttp_client, capture_events):
+    mytracelight_init(integrations=[AioHttpIntegration()])
 
     async def hello(request):
         1 / 0
@@ -71,10 +71,10 @@ async def test_basic(sentry_init, aiohttp_client, capture_events):
 
 
 @pytest.mark.asyncio
-async def test_post_body_not_read(sentry_init, aiohttp_client, capture_events):
-    from sentry_sdk.integrations.aiohttp import BODY_NOT_READ_MESSAGE
+async def test_post_body_not_read(mytracelight_init, aiohttp_client, capture_events):
+    from mytracelight_sdk.integrations.aiohttp import BODY_NOT_READ_MESSAGE
 
-    sentry_init(integrations=[AioHttpIntegration()])
+    mytracelight_init(integrations=[AioHttpIntegration()])
 
     body = {"some": "value"}
 
@@ -101,8 +101,8 @@ async def test_post_body_not_read(sentry_init, aiohttp_client, capture_events):
 
 
 @pytest.mark.asyncio
-async def test_post_body_read(sentry_init, aiohttp_client, capture_events):
-    sentry_init(integrations=[AioHttpIntegration()])
+async def test_post_body_read(mytracelight_init, aiohttp_client, capture_events):
+    mytracelight_init(integrations=[AioHttpIntegration()])
 
     body = {"some": "value"}
 
@@ -145,9 +145,9 @@ async def test_post_body_read(sentry_init, aiohttp_client, capture_events):
 )
 @pytest.mark.asyncio
 async def test_aiohttp_request_body_data_collection(
-    sentry_init, aiohttp_client, capture_events, data_collection, expect_body
+    mytracelight_init, aiohttp_client, capture_events, data_collection, expect_body
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[AioHttpIntegration()],
         data_collection=data_collection,
     )
@@ -191,14 +191,14 @@ async def test_aiohttp_request_body_data_collection(
 )
 @pytest.mark.asyncio
 async def test_aiohttp_oversized_request_body_data_collection(
-    sentry_init, aiohttp_client, capture_events, data_collection, expect_annotated
+    mytracelight_init, aiohttp_client, capture_events, data_collection, expect_annotated
 ):
     """
     The gating happens before the size check. When bodies are collected, an
     oversized body is still reported as removed because of the size limit; when
     they are not, it is dropped outright with no annotation.
     """
-    sentry_init(
+    mytracelight_init(
         integrations=[AioHttpIntegration()],
         max_request_body_size="small",
         data_collection=data_collection,
@@ -231,8 +231,8 @@ async def test_aiohttp_oversized_request_body_data_collection(
 
 
 @pytest.mark.asyncio
-async def test_403_not_captured(sentry_init, aiohttp_client, capture_events):
-    sentry_init(integrations=[AioHttpIntegration()])
+async def test_403_not_captured(mytracelight_init, aiohttp_client, capture_events):
+    mytracelight_init(integrations=[AioHttpIntegration()])
 
     async def hello(request):
         raise web.HTTPForbidden()
@@ -251,9 +251,9 @@ async def test_403_not_captured(sentry_init, aiohttp_client, capture_events):
 
 @pytest.mark.asyncio
 async def test_cancelled_error_not_captured(
-    sentry_init, aiohttp_client, capture_events
+    mytracelight_init, aiohttp_client, capture_events
 ):
-    sentry_init(integrations=[AioHttpIntegration()])
+    mytracelight_init(integrations=[AioHttpIntegration()])
 
     async def hello(request):
         raise asyncio.CancelledError()
@@ -273,10 +273,10 @@ async def test_cancelled_error_not_captured(
 
 
 @pytest.mark.asyncio
-async def test_half_initialized(sentry_init, aiohttp_client, capture_events):
-    # Note: the first sentry_init is intentional
-    sentry_init()
-    sentry_init(integrations=[AioHttpIntegration()])
+async def test_half_initialized(mytracelight_init, aiohttp_client, capture_events):
+    # Note: the first mytracelight_init is intentional
+    mytracelight_init()
+    mytracelight_init(integrations=[AioHttpIntegration()])
 
     async def hello(request):
         return web.Response(text="hello")
@@ -295,8 +295,8 @@ async def test_half_initialized(sentry_init, aiohttp_client, capture_events):
 
 @pytest.mark.tests_internal_exceptions
 @pytest.mark.asyncio
-async def test_tracing_unparsable_url(sentry_init, aiohttp_client, capture_items):
-    sentry_init(
+async def test_tracing_unparsable_url(mytracelight_init, aiohttp_client, capture_items):
+    mytracelight_init(
         integrations=[AioHttpIntegration()],
         traces_sample_rate=1.0,
     )
@@ -311,13 +311,13 @@ async def test_tracing_unparsable_url(sentry_init, aiohttp_client, capture_items
 
     client = await aiohttp_client(app)
     with mock.patch(
-        "sentry_sdk.integrations.aiohttp.parse_url", side_effect=ValueError
+        "mytracelight_sdk.integrations.aiohttp.parse_url", side_effect=ValueError
     ):
         resp = await client.get("/")
 
     assert resp.status == 200
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     (span,) = [item.payload for item in items]
 
@@ -326,13 +326,13 @@ async def test_tracing_unparsable_url(sentry_init, aiohttp_client, capture_items
 
 @pytest.mark.asyncio
 async def test_traces_sampler_gets_request_object_in_sampling_context(
-    sentry_init,
+    mytracelight_init,
     aiohttp_client,
     DictionaryContaining,
     ObjectDescribedBy,
 ):
     traces_sampler = mock.Mock()
-    sentry_init(
+    mytracelight_init(
         integrations=[AioHttpIntegration()],
         traces_sampler=traces_sampler,
     )
@@ -359,9 +359,9 @@ async def test_traces_sampler_gets_request_object_in_sampling_context(
 
 @pytest.mark.asyncio
 async def test_has_trace_if_performance_enabled(
-    sentry_init, aiohttp_client, capture_items
+    mytracelight_init, aiohttp_client, capture_items
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[AioHttpIntegration()],
         traces_sample_rate=1.0,
     )
@@ -379,7 +379,7 @@ async def test_has_trace_if_performance_enabled(
     resp = await client.get("/")
     assert resp.status == 500
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     msg_events = [
         i.payload for i in items if i.type == "event" and "exception" not in i.payload
@@ -412,9 +412,9 @@ async def test_has_trace_if_performance_enabled(
 
 @pytest.mark.asyncio
 async def test_has_trace_if_performance_disabled(
-    sentry_init, aiohttp_client, capture_events
+    mytracelight_init, aiohttp_client, capture_events
 ):
-    sentry_init(integrations=[AioHttpIntegration()])
+    mytracelight_init(integrations=[AioHttpIntegration()])
 
     async def hello(request):
         capture_message("It's a good day to try dividing by 0")
@@ -445,9 +445,9 @@ async def test_has_trace_if_performance_disabled(
 
 @pytest.mark.asyncio
 async def test_trace_from_headers_if_performance_enabled(
-    sentry_init, aiohttp_client, capture_items
+    mytracelight_init, aiohttp_client, capture_items
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[AioHttpIntegration()],
         traces_sample_rate=1.0,
     )
@@ -464,12 +464,12 @@ async def test_trace_from_headers_if_performance_enabled(
     client = await aiohttp_client(app)
     resp = await client.get("/")
 
-    sentry_trace_header = resp.request_info.headers.get("sentry-trace")
-    trace_id = sentry_trace_header.split("-")[0]
+    mytracelight_trace_header = resp.request_info.headers.get("sentry-trace")
+    trace_id = mytracelight_trace_header.split("-")[0]
 
     assert resp.status == 500
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     msg_events = [
         i.payload for i in items if i.type == "event" and "exception" not in i.payload
@@ -501,9 +501,9 @@ async def test_trace_from_headers_if_performance_enabled(
 
 @pytest.mark.asyncio
 async def test_trace_from_headers_if_performance_disabled(
-    sentry_init, aiohttp_client, capture_events
+    mytracelight_init, aiohttp_client, capture_events
 ):
-    sentry_init(integrations=[AioHttpIntegration()])
+    mytracelight_init(integrations=[AioHttpIntegration()])
 
     async def hello(request):
         capture_message("It's a good day to try dividing by 0")
@@ -518,8 +518,8 @@ async def test_trace_from_headers_if_performance_disabled(
     # Get the sentry-trace header from the request so we can later compare with transaction events.
     client = await aiohttp_client(app)
     resp = await client.get("/")
-    sentry_trace_header = resp.request_info.headers.get("sentry-trace")
-    trace_id = sentry_trace_header.split("-")[0]
+    mytracelight_trace_header = resp.request_info.headers.get("sentry-trace")
+    trace_id = mytracelight_trace_header.split("-")[0]
 
     assert resp.status == 500
 
@@ -553,7 +553,7 @@ _BREADCRUMB_QUERY_CASES = [
 @pytest.mark.asyncio
 @pytest.mark.parametrize("data_collection, query_expected", _BREADCRUMB_QUERY_CASES)
 async def test_crumb_capture(
-    sentry_init,
+    mytracelight_init,
     aiohttp_raw_server,
     aiohttp_client,
     capture_events,
@@ -564,7 +564,7 @@ async def test_crumb_capture(
         crumb["data"]["extra"] = "foo"
         return crumb
 
-    sentry_init(
+    mytracelight_init(
         integrations=[AioHttpIntegration()],
         before_breadcrumb=before_breadcrumb,
         data_collection=data_collection,
@@ -617,7 +617,7 @@ async def test_crumb_capture(
 @pytest.mark.parametrize("data_collection, query_expected", _BREADCRUMB_QUERY_CASES)
 @pytest.mark.asyncio
 async def test_crumb_capture_client_error(
-    sentry_init,
+    mytracelight_init,
     aiohttp_raw_server,
     aiohttp_client,
     capture_events,
@@ -627,7 +627,7 @@ async def test_crumb_capture_client_error(
     data_collection,
     query_expected,
 ):
-    sentry_init(integrations=[AioHttpIntegration()], data_collection=data_collection)
+    mytracelight_init(integrations=[AioHttpIntegration()], data_collection=data_collection)
 
     async def handler(request):
         return web.Response(status=status_code)
@@ -669,9 +669,9 @@ async def test_crumb_capture_client_error(
 
 @pytest.mark.asyncio
 async def test_outgoing_trace_headers_adds_missing_unsigned_propagation_headers(
-    sentry_init, capture_items, aiohttp_raw_server, aiohttp_client
+    mytracelight_init, capture_items, aiohttp_raw_server, aiohttp_client
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[AioHttpIntegration()],
         traces_sample_rate=1.0,
     )
@@ -683,7 +683,7 @@ async def test_outgoing_trace_headers_adds_missing_unsigned_propagation_headers(
 
     items = capture_items("span")
 
-    with sentry_sdk.start_span(
+    with mytracelight_sdk.start_span(
         name="/interactions/other-dogs/new-dog",
         attributes={
             "sentry.op": "greeting.sniff",
@@ -692,7 +692,7 @@ async def test_outgoing_trace_headers_adds_missing_unsigned_propagation_headers(
         client = await aiohttp_client(raw_server)
         resp = await client.get("/")
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     (request_span,) = (
         span for span in spans if span["attributes"].get("sentry.op") == "http.client"
@@ -709,10 +709,10 @@ async def test_outgoing_trace_headers_adds_missing_unsigned_propagation_headers(
 
 
 @pytest.mark.asyncio
-async def test_outgoing_trace_headers_appends_baggage_but_preserves_sentry_trace(
-    sentry_init, aiohttp_raw_server, aiohttp_client
+async def test_outgoing_trace_headers_appends_baggage_but_preserves_mytracelight_trace(
+    mytracelight_init, aiohttp_raw_server, aiohttp_client
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[AioHttpIntegration()],
         traces_sample_rate=1.0,
         release="d08ebdb9309e1b004c6f52202de58a09c2268e42",
@@ -723,8 +723,8 @@ async def test_outgoing_trace_headers_appends_baggage_but_preserves_sentry_trace
 
     raw_server = await aiohttp_raw_server(handler)
 
-    with mock.patch("sentry_sdk.tracing_utils.Random.randrange", return_value=500000):
-        with sentry_sdk.start_span(
+    with mock.patch("mytracelight_sdk.tracing_utils.Random.randrange", return_value=500000):
+        with mytracelight_sdk.start_span(
             name="/interactions/other-dogs/new-dog",
         ):
             client = await aiohttp_client(raw_server)
@@ -748,7 +748,7 @@ async def test_outgoing_trace_headers_appends_baggage_but_preserves_sentry_trace
     [
         # both propagation headers are named in `SignedHeaders`.
         ("baggage;host;sentry-trace", "vendor=value"),
-        # botocore 1.43.115+ never signs `baggage`; Sentry members were merged by
+        # botocore 1.43.115+ never signs `baggage`; MyTraceLight members were merged by
         # the boto3 integration before signing.
         (
             "host;sentry-trace",
@@ -757,9 +757,9 @@ async def test_outgoing_trace_headers_appends_baggage_but_preserves_sentry_trace
     ],
 )
 async def test_outgoing_trace_headers_preserves_existing_propagation_headers(
-    sentry_init, aiohttp_raw_server, aiohttp_client, signed_headers, baggage
+    mytracelight_init, aiohttp_raw_server, aiohttp_client, signed_headers, baggage
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[AioHttpIntegration()],
         traces_sample_rate=1.0,
     )
@@ -775,7 +775,7 @@ async def test_outgoing_trace_headers_preserves_existing_propagation_headers(
         "Signature=sixtyseven"
     )
 
-    with sentry_sdk.start_span(name="test"):
+    with mytracelight_sdk.start_span(name="test"):
         client = await aiohttp_client(raw_server)
         resp = await client.get(
             "/",
@@ -787,7 +787,7 @@ async def test_outgoing_trace_headers_preserves_existing_propagation_headers(
         )
 
     headers = resp.request_info.headers
-    # signed `baggage` or `baggage` with Sentry members: leave as-is.
+    # signed `baggage` or `baggage` with MyTraceLight members: leave as-is.
     assert headers["baggage"] == baggage
     # signed `sentry-trace`: leave as-is.
     assert headers["sentry-trace"] == "existing-trace"
@@ -795,9 +795,9 @@ async def test_outgoing_trace_headers_preserves_existing_propagation_headers(
 
 @pytest.mark.asyncio
 async def test_outgoing_trace_headers_preserves_query_signed_baggage(
-    sentry_init, aiohttp_raw_server, aiohttp_client
+    mytracelight_init, aiohttp_raw_server, aiohttp_client
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[AioHttpIntegration()],
         traces_sample_rate=1.0,
     )
@@ -817,7 +817,7 @@ async def test_outgoing_trace_headers_preserves_query_signed_baggage(
         "&X-Amz-Signature=sixtyseven"
     )
 
-    with sentry_sdk.start_span(name="test"):
+    with mytracelight_sdk.start_span(name="test"):
         client = await aiohttp_client(raw_server)
         resp = await client.get(path, headers={"baggage": "vendor=value"})
 
@@ -830,12 +830,12 @@ async def test_outgoing_trace_headers_preserves_query_signed_baggage(
 
 @pytest.mark.asyncio
 async def test_request_source_disabled(
-    sentry_init,
+    mytracelight_init,
     aiohttp_raw_server,
     aiohttp_client,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[AioHttpIntegration()],
         traces_sample_rate=1.0,
         enable_http_request_source=False,
@@ -861,7 +861,7 @@ async def test_request_source_disabled(
     client = await aiohttp_client(app)
     await client.get("/")
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     (span, segment) = [item.payload for item in items]
 
@@ -876,7 +876,7 @@ async def test_request_source_disabled(
 @pytest.mark.asyncio
 @pytest.mark.parametrize("enable_http_request_source", [None, True])
 async def test_request_source_enabled(
-    sentry_init,
+    mytracelight_init,
     aiohttp_raw_server,
     aiohttp_client,
     capture_items,
@@ -886,7 +886,7 @@ async def test_request_source_enabled(
     if enable_http_request_source is not None:
         extra_options["enable_http_request_source"] = enable_http_request_source
 
-    sentry_init(
+    mytracelight_init(
         integrations=[AioHttpIntegration()],
         traces_sample_rate=1.0,
         http_request_source_threshold_ms=0,
@@ -912,7 +912,7 @@ async def test_request_source_enabled(
     client = await aiohttp_client(app)
     await client.get("/")
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     (span, segment) = [item.payload for item in items]
 
@@ -926,9 +926,9 @@ async def test_request_source_enabled(
 
 @pytest.mark.asyncio
 async def test_request_source(
-    sentry_init, aiohttp_raw_server, aiohttp_client, capture_items
+    mytracelight_init, aiohttp_raw_server, aiohttp_client, capture_items
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[AioHttpIntegration()],
         traces_sample_rate=1.0,
         enable_http_request_source=True,
@@ -954,7 +954,7 @@ async def test_request_source(
     client = await aiohttp_client(app)
     await client.get("/")
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     (span, segment) = [item.payload for item in items]
 
@@ -983,12 +983,12 @@ async def test_request_source(
 
 @pytest.mark.asyncio
 async def test_request_source_with_module_in_search_path(
-    sentry_init, aiohttp_raw_server, aiohttp_client, capture_items
+    mytracelight_init, aiohttp_raw_server, aiohttp_client, capture_items
 ):
     """
     Test that request source is relative to the path of the module it ran in
     """
-    sentry_init(
+    mytracelight_init(
         integrations=[AioHttpIntegration()],
         traces_sample_rate=1.0,
         enable_http_request_source=True,
@@ -1016,7 +1016,7 @@ async def test_request_source_with_module_in_search_path(
     client = await aiohttp_client(app)
     await client.get("/")
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     (span, segment) = [item.payload for item in items]
 
@@ -1040,9 +1040,9 @@ async def test_request_source_with_module_in_search_path(
 
 @pytest.mark.asyncio
 async def test_no_request_source_if_duration_too_short(
-    sentry_init, aiohttp_raw_server, aiohttp_client, capture_items
+    mytracelight_init, aiohttp_raw_server, aiohttp_client, capture_items
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[AioHttpIntegration()],
         traces_sample_rate=1.0,
         enable_http_request_source=True,
@@ -1068,7 +1068,7 @@ async def test_no_request_source_if_duration_too_short(
     client = await aiohttp_client(app)
     await client.get("/")
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     (
         span,
@@ -1085,9 +1085,9 @@ async def test_no_request_source_if_duration_too_short(
 
 @pytest.mark.asyncio
 async def test_request_source_if_duration_over_threshold(
-    sentry_init, aiohttp_raw_server, aiohttp_client, capture_items
+    mytracelight_init, aiohttp_raw_server, aiohttp_client, capture_items
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[AioHttpIntegration()],
         traces_sample_rate=1.0,
         enable_http_request_source=True,
@@ -1113,7 +1113,7 @@ async def test_request_source_if_duration_over_threshold(
     client = await aiohttp_client(app)
     await client.get("/")
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     (span, segment) = [item.payload for item in items]
 
@@ -1142,12 +1142,12 @@ async def test_request_source_if_duration_over_threshold(
 
 @pytest.mark.asyncio
 async def test_span_origin(
-    sentry_init,
+    mytracelight_init,
     aiohttp_raw_server,
     aiohttp_client,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[AioHttpIntegration()],
         traces_sample_rate=1.0,
     )
@@ -1171,7 +1171,7 @@ async def test_span_origin(
     client = await aiohttp_client(app)
     await client.get("/")
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     (span, segment) = [item.payload for item in items]
     assert span["attributes"]["sentry.origin"] == "auto.http.aiohttp"
@@ -1211,14 +1211,14 @@ async def test_span_origin(
 )
 @pytest.mark.asyncio
 async def test_failed_request_status_codes(
-    sentry_init,
+    mytracelight_init,
     aiohttp_client,
     capture_events,
     integration_kwargs,
     exception_to_raise,
     should_capture,
 ):
-    sentry_init(integrations=[AioHttpIntegration(**integration_kwargs)])
+    mytracelight_init(integrations=[AioHttpIntegration(**integration_kwargs)])
     events = capture_events()
 
     async def handle(_):
@@ -1247,12 +1247,12 @@ async def test_failed_request_status_codes(
 
 @pytest.mark.asyncio
 async def test_failed_request_status_codes_with_returned_status(
-    sentry_init, aiohttp_client, capture_events
+    mytracelight_init, aiohttp_client, capture_events
 ):
     """
-    Returning a web.Response with a failed_request_status_code should not be reported to Sentry.
+    Returning a web.Response with a failed_request_status_code should not be reported to MyTraceLight.
     """
-    sentry_init(
+    mytracelight_init(
         integrations=[AioHttpIntegration(failed_request_status_codes={500})],
     )
     events = capture_events()
@@ -1272,13 +1272,13 @@ async def test_failed_request_status_codes_with_returned_status(
 
 @pytest.mark.asyncio
 async def test_failed_request_status_codes_non_http_exception(
-    sentry_init, aiohttp_client, capture_events
+    mytracelight_init, aiohttp_client, capture_events
 ):
     """
     If an exception, which is not an instance of HTTPException, is raised, it should be captured, even if
     failed_request_status_codes is empty.
     """
-    sentry_init(
+    mytracelight_init(
         integrations=[AioHttpIntegration(failed_request_status_codes=set())],
     )
     events = capture_events()
@@ -1298,8 +1298,8 @@ async def test_failed_request_status_codes_non_http_exception(
 
 
 @pytest.mark.asyncio
-async def test_tracing(sentry_init, aiohttp_client, capture_items):
-    sentry_init(
+async def test_tracing(mytracelight_init, aiohttp_client, capture_items):
+    mytracelight_init(
         integrations=[AioHttpIntegration()],
         traces_sample_rate=1.0,
     )
@@ -1316,7 +1316,7 @@ async def test_tracing(sentry_init, aiohttp_client, capture_items):
     resp = await client.get("/")
     assert resp.status == 200
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     # The server-side http.server span is the only segment. The aiohttp_client
     # fixture's outgoing http.client span is suppressed because there is no
@@ -1356,9 +1356,9 @@ async def test_tracing(sentry_init, aiohttp_client, capture_items):
 @pytest.mark.asyncio
 @pytest.mark.parametrize("data_collection, expect_ip", DATA_COLLECTION_USER_INFO_CASES)
 async def test_user_address_with_data_collection(
-    sentry_init, aiohttp_client, capture_items, data_collection, expect_ip
+    mytracelight_init, aiohttp_client, capture_items, data_collection, expect_ip
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[AioHttpIntegration()],
         traces_sample_rate=1.0,
         data_collection=data_collection,
@@ -1376,7 +1376,7 @@ async def test_user_address_with_data_collection(
     resp = await client.get("/")
     assert resp.status == 200
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     (server_span,) = [item.payload for item in items]
     assert server_span["attributes"]["sentry.origin"] == "auto.http.aiohttp"
@@ -1390,8 +1390,8 @@ async def test_user_address_with_data_collection(
 
 
 @pytest.mark.asyncio
-async def test_sensitive_header_scrubbing(sentry_init, aiohttp_client, capture_items):
-    sentry_init(
+async def test_sensitive_header_scrubbing(mytracelight_init, aiohttp_client, capture_items):
+    mytracelight_init(
         integrations=[AioHttpIntegration()],
         traces_sample_rate=1.0,
     )
@@ -1414,7 +1414,7 @@ async def test_sensitive_header_scrubbing(sentry_init, aiohttp_client, capture_i
     )
     assert resp.status == 200
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     (server_span,) = [item.payload for item in items]
 
@@ -1431,11 +1431,11 @@ async def test_sensitive_header_scrubbing(sentry_init, aiohttp_client, capture_i
 
 @pytest.mark.asyncio
 async def test_transaction_style(
-    sentry_init,
+    mytracelight_init,
     aiohttp_client,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[AioHttpIntegration()],
         traces_sample_rate=1.0,
     )
@@ -1452,7 +1452,7 @@ async def test_transaction_style(
     resp = await client.get("/message")
     assert resp.status == 200
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     assert len(items) == 1
     (server_segment,) = [item.payload for item in items]
@@ -1470,13 +1470,13 @@ async def test_transaction_style(
     ],
 )
 async def test_http_route(
-    sentry_init,
+    mytracelight_init,
     aiohttp_client,
     capture_items,
     url,
     expected_route,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[AioHttpIntegration()],
         traces_sample_rate=1.0,
     )
@@ -1492,14 +1492,14 @@ async def test_http_route(
     client = await aiohttp_client(app)
     await client.get(url)
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     (segment,) = (item.payload for item in items if item.payload.get("is_segment"))
     assert segment["attributes"][SPANDATA.HTTP_ROUTE] == expected_route
 
 
 @pytest.mark.asyncio
-async def test_server_error(sentry_init, aiohttp_client, capture_items):
-    sentry_init(
+async def test_server_error(mytracelight_init, aiohttp_client, capture_items):
+    mytracelight_init(
         integrations=[AioHttpIntegration()],
         traces_sample_rate=1.0,
     )
@@ -1516,7 +1516,7 @@ async def test_server_error(sentry_init, aiohttp_client, capture_items):
     resp = await client.get("/")
     assert resp.status == 500
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     # 1 error event + 1 span (server http.server)
     assert len(items) == 2
@@ -1536,8 +1536,8 @@ async def test_server_error(sentry_init, aiohttp_client, capture_items):
 
 
 @pytest.mark.asyncio
-async def test_http_exception(sentry_init, aiohttp_client, capture_items):
-    sentry_init(
+async def test_http_exception(mytracelight_init, aiohttp_client, capture_items):
+    mytracelight_init(
         integrations=[AioHttpIntegration()],
         traces_sample_rate=1.0,
     )
@@ -1554,7 +1554,7 @@ async def test_http_exception(sentry_init, aiohttp_client, capture_items):
     resp = await client.get("/")
     assert resp.status == 403
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     assert len(items) == 1
     (server_span,) = [item.payload for item in items]
@@ -1566,9 +1566,9 @@ async def test_http_exception(sentry_init, aiohttp_client, capture_items):
 
 @pytest.mark.asyncio
 async def test_http_exception_ok_status_not_overridden(
-    sentry_init, aiohttp_client, capture_items
+    mytracelight_init, aiohttp_client, capture_items
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[AioHttpIntegration()],
         traces_sample_rate=1.0,
     )
@@ -1585,7 +1585,7 @@ async def test_http_exception_ok_status_not_overridden(
     resp = await client.get("/", allow_redirects=False)
     assert resp.status == 302
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     assert len(items) == 1
     (server_span,) = [item.payload for item in items]
@@ -1606,14 +1606,14 @@ async def test_http_exception_ok_status_not_overridden(
     ],
 )
 async def test_outgoing_client_span(
-    sentry_init,
+    mytracelight_init,
     aiohttp_raw_server,
     aiohttp_client,
     capture_items,
     data_collection,
     expect_query,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[AioHttpIntegration()],
         traces_sample_rate=1.0,
         data_collection=data_collection,
@@ -1637,7 +1637,7 @@ async def test_outgoing_client_span(
     client = await aiohttp_client(app)
     await client.get("/")
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     # 2 spans, finished inner-first:
     #   #0 inner http.client (server -> raw_server)
@@ -1670,9 +1670,9 @@ async def test_outgoing_client_span(
 
 @pytest.mark.asyncio
 async def test_outgoing_trace_headers(
-    sentry_init, aiohttp_raw_server, aiohttp_client, capture_items
+    mytracelight_init, aiohttp_raw_server, aiohttp_client, capture_items
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[AioHttpIntegration()],
         traces_sample_rate=1.0,
     )
@@ -1687,7 +1687,7 @@ async def test_outgoing_trace_headers(
     client = await aiohttp_client(raw_server)
     resp = await client.get("/")
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     # The outgoing http.client span is suppressed because there is no active
     # span when the test client makes the request.
@@ -1708,16 +1708,16 @@ async def test_outgoing_trace_headers(
     ],
 )
 async def test_user_ip_address_on_all_spans(
-    sentry_init, aiohttp_client, capture_items, data_collection, expect_user_info
+    mytracelight_init, aiohttp_client, capture_items, data_collection, expect_user_info
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[AioHttpIntegration()],
         traces_sample_rate=1.0,
         data_collection=data_collection,
     )
 
     async def hello(request):
-        with sentry_sdk.start_span(name="child-span"):
+        with mytracelight_sdk.start_span(name="child-span"):
             pass
         return web.Response(text="hello")
 
@@ -1729,7 +1729,7 @@ async def test_user_ip_address_on_all_spans(
     client = await aiohttp_client(app)
     await client.get("/")
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     child_span, server_span = [item.payload for item in items]
 
@@ -1778,9 +1778,9 @@ _QUERY_PARAM_DATA_COLLECTION_CASES = [
     "data_collection, expected_query", _QUERY_PARAM_DATA_COLLECTION_CASES
 )
 async def test_server_url_query_data_collection(
-    sentry_init, aiohttp_client, capture_items, data_collection, expected_query
+    mytracelight_init, aiohttp_client, capture_items, data_collection, expected_query
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[AioHttpIntegration()],
         traces_sample_rate=1.0,
         data_collection=data_collection,
@@ -1798,7 +1798,7 @@ async def test_server_url_query_data_collection(
     resp = await client.get("/?toy=tennisball&color=red&auth=secret")
     assert resp.status == 200
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     (server_span,) = [item.payload for item in items]
 
@@ -1813,14 +1813,14 @@ async def test_server_url_query_data_collection(
     "data_collection, expected_query", _QUERY_PARAM_DATA_COLLECTION_CASES
 )
 async def test_client_url_query_data_collection(
-    sentry_init,
+    mytracelight_init,
     aiohttp_raw_server,
     aiohttp_client,
     capture_items,
     data_collection,
     expected_query,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[AioHttpIntegration()],
         traces_sample_rate=1.0,
         data_collection=data_collection,
@@ -1844,7 +1844,7 @@ async def test_client_url_query_data_collection(
     client = await aiohttp_client(app)
     await client.get("/")
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     inner_client_span = items[0].payload
 
@@ -1859,9 +1859,9 @@ async def test_client_url_query_data_collection(
     "data_collection, expected_query", _QUERY_PARAM_DATA_COLLECTION_CASES
 )
 async def test_server_url_query_data_collection_event_processor(
-    sentry_init, aiohttp_client, capture_events, data_collection, expected_query
+    mytracelight_init, aiohttp_client, capture_events, data_collection, expected_query
 ):
-    sentry_init(integrations=[AioHttpIntegration()], data_collection=data_collection)
+    mytracelight_init(integrations=[AioHttpIntegration()], data_collection=data_collection)
 
     async def hello(request):
         1 / 0
@@ -1892,9 +1892,9 @@ async def test_server_url_query_data_collection_event_processor(
     "data_collection, expect_remote_addr", DATA_COLLECTION_REMOTE_ADDR_CASES
 )
 async def test_remote_addr_data_collection(
-    sentry_init, aiohttp_client, capture_events, data_collection, expect_remote_addr
+    mytracelight_init, aiohttp_client, capture_events, data_collection, expect_remote_addr
 ):
-    sentry_init(integrations=[AioHttpIntegration()], data_collection=data_collection)
+    mytracelight_init(integrations=[AioHttpIntegration()], data_collection=data_collection)
 
     async def hello(request):
         capture_message("hi")
@@ -1928,20 +1928,20 @@ async def test_remote_addr_data_collection(
     ],
 )
 async def test_is_localhost_attribute(
-    sentry_init,
+    mytracelight_init,
     aiohttp_client,
     capture_items,
     forwarded_for,
     host_header,
     is_localhost,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[AioHttpIntegration()],
         traces_sample_rate=1.0,
     )
 
     async def hello(request):
-        with sentry_sdk.start_span(name="child"):
+        with mytracelight_sdk.start_span(name="child"):
             pass
         return web.Response(text="hello")
 
@@ -1959,7 +1959,7 @@ async def test_is_localhost_attribute(
     resp = await client.get("/", headers=headers)
     assert resp.status == 200
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     child_spans = [item.payload for item in items if not item.payload.get("is_segment")]
     server_spans = [item.payload for item in items if item.payload.get("is_segment")]
@@ -1967,19 +1967,19 @@ async def test_is_localhost_attribute(
     assert len(server_spans) == 1
     assert len(child_spans) == 1
 
-    assert server_spans[0]["attributes"][SPANDATA.SENTRY_IS_LOCALHOST] == is_localhost
-    assert child_spans[0]["attributes"][SPANDATA.SENTRY_IS_LOCALHOST] == is_localhost
+    assert server_spans[0]["attributes"][SPANDATA.MYTRACELIGHT_IS_LOCALHOST] == is_localhost
+    assert child_spans[0]["attributes"][SPANDATA.MYTRACELIGHT_IS_LOCALHOST] == is_localhost
 
 
 @pytest.mark.asyncio
-async def test_user_agent_attribute(sentry_init, aiohttp_client, capture_items):
-    sentry_init(
+async def test_user_agent_attribute(mytracelight_init, aiohttp_client, capture_items):
+    mytracelight_init(
         integrations=[AioHttpIntegration()],
         traces_sample_rate=1.0,
     )
 
     async def hello(request):
-        with sentry_sdk.start_span(name="child"):
+        with mytracelight_sdk.start_span(name="child"):
             pass
         return web.Response(text="hello")
 
@@ -1992,7 +1992,7 @@ async def test_user_agent_attribute(sentry_init, aiohttp_client, capture_items):
     resp = await client.get("/", headers={"User-Agent": "TestBrowser/1.0"})
     assert resp.status == 200
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     child_spans = [item.payload for item in items if not item.payload.get("is_segment")]
     server_spans = [item.payload for item in items if item.payload.get("is_segment")]

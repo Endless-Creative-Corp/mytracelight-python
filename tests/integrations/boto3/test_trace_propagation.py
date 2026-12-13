@@ -11,11 +11,11 @@ from botocore.auth import SIGNED_HEADERS_BLACKLIST
 from botocore.config import Config
 from botocore.stub import Stubber
 
-import sentry_sdk
-from sentry_sdk.consts import OP
-from sentry_sdk.integrations.boto3 import Boto3Integration
-from sentry_sdk.integrations.stdlib import StdlibIntegration
-from sentry_sdk.utils import (
+import mytracelight_sdk
+from mytracelight_sdk.consts import OP
+from mytracelight_sdk.integrations.boto3 import Boto3Integration
+from mytracelight_sdk.integrations.stdlib import StdlibIntegration
+from mytracelight_sdk.utils import (
     _get_aws_sigv4_signed_headers_from_authorization_header,
     _get_aws_sigv4_signed_headers_from_url_query_string,
 )
@@ -49,9 +49,9 @@ def _start_server():
 
 
 def test_botocore_merges_propagation_before_sigv4_signing(
-    sentry_init,
+    mytracelight_init,
 ):
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
         default_integrations=False,
         integrations=[Boto3Integration(), StdlibIntegration()],
@@ -84,12 +84,12 @@ def test_botocore_merges_propagation_before_sigv4_signing(
                     header_name
                 )
 
-        # inject third-party and stale Sentry members before Sentry merges them.
+        # inject third-party and stale MyTraceLight members before MyTraceLight merges them.
         client.meta.events.register("before-sign", _inject_third_party_baggage)
         client.meta.events.register_last(
             "before-sign", capture_headers_after_instrumentation
         )
-        with sentry_sdk.start_span(  # type: ignore[attr-defined]
+        with mytracelight_sdk.start_span(  # type: ignore[attr-defined]
             name="incoming"
         ):
             response = client.head_object(
@@ -109,18 +109,18 @@ def test_botocore_merges_propagation_before_sigv4_signing(
         # third-party `baggage` members: leave as-is.
         assert "dd-origin=synthetics" in baggage
         assert "vendor=value" in baggage
-        # stale Sentry `baggage` members: replace with current values.
+        # stale MyTraceLight `baggage` members: replace with current values.
         assert "sentry-trace_id=" in baggage
         assert "sentry-trace_id=stale" not in baggage
-        # each Sentry `baggage` member appears once after merge.
+        # each MyTraceLight `baggage` member appears once after merge.
         assert baggage.count("sentry-trace_id=") == 1
         assert baggage.count("sentry-sample_rand=") == 1
 
         # `sentry-trace`: one value.
-        sentry_trace_headers = headers.get_all("sentry-trace")
-        assert sentry_trace_headers is not None
-        assert len(sentry_trace_headers) == 1
-        assert sentry_trace_headers == signed_request_headers["sentry-trace"]
+        mytracelight_trace_headers = headers.get_all("sentry-trace")
+        assert mytracelight_trace_headers is not None
+        assert len(mytracelight_trace_headers) == 1
+        assert mytracelight_trace_headers == signed_request_headers["sentry-trace"]
         # final `sentry-trace` and `baggage` are named in SignedHeaders.
         signed_headers = _get_aws_sigv4_signed_headers_from_authorization_header(
             headers.get("Authorization", "")
@@ -134,10 +134,10 @@ def test_botocore_merges_propagation_before_sigv4_signing(
 
 
 def test_botocore_without_boto3_integration_preserves_signed_baggage(
-    sentry_init,
+    mytracelight_init,
 ):
     """Leave signed `baggage` as-is; add unsigned `sentry-trace`."""
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
         default_integrations=False,
         integrations=[StdlibIntegration()],
@@ -158,7 +158,7 @@ def test_botocore_without_boto3_integration_preserves_signed_baggage(
 
         # inject `baggage` before SigV4; stdlib-only path cannot change signed fields.
         client.meta.events.register("before-sign", _inject_signed_baggage)
-        with sentry_sdk.start_span(  # type: ignore[attr-defined]
+        with mytracelight_sdk.start_span(  # type: ignore[attr-defined]
             name="incoming"
         ):
             response = client.head_object(
@@ -179,10 +179,10 @@ def test_botocore_without_boto3_integration_preserves_signed_baggage(
             assert headers.get_all("baggage") == ["vendor=value"]
             assert "baggage" in signed_headers
         else:
-            # unsigned `baggage`: append Sentry members as a separate field.
-            vendor_baggage, sentry_baggage = headers.get_all("baggage")
+            # unsigned `baggage`: append MyTraceLight members as a separate field.
+            vendor_baggage, mytracelight_baggage = headers.get_all("baggage")
             assert vendor_baggage == "vendor=value"
-            assert sentry_baggage.startswith("sentry-trace_id=")
+            assert mytracelight_baggage.startswith("sentry-trace_id=")
             assert "baggage" not in signed_headers
     finally:
         server.shutdown()
@@ -190,9 +190,9 @@ def test_botocore_without_boto3_integration_preserves_signed_baggage(
         thread.join()
 
 
-def test_presigned_urls_do_not_require_sentry_headers(sentry_init):
+def test_presigned_urls_do_not_require_mytracelight_headers(mytracelight_init):
     """Do not add or sign `sentry-trace` or `baggage` on a presigned URL."""
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
         default_integrations=False,
         integrations=[Boto3Integration(), StdlibIntegration()],
@@ -219,12 +219,12 @@ def test_presigned_urls_do_not_require_sentry_headers(sentry_init):
     assert "baggage" not in url
 
 
-def _send(sentry_init, capture_items, service, messages, **options):
+def _send(mytracelight_init, capture_items, service, messages, **options):
     """
     Send `messages`, i.e. `(body, message attributes)`, with the service's
     (batch) API; return the publish span and the sent messages.
     """
-    sentry_init(traces_sample_rate=1.0, integrations=[Boto3Integration()], **options)
+    mytracelight_init(traces_sample_rate=1.0, integrations=[Boto3Integration()], **options)
 
     client = boto3.client(  # type: ignore[attr-defined]
         service,
@@ -288,10 +288,10 @@ def _send(sentry_init, capture_items, service, messages, **options):
 @pytest.mark.parametrize("message_count", [1, 2], ids=["single", "batch"])
 @pytest.mark.parametrize("service", ["sqs", "sns"])
 def test_message_attributes_propagation(
-    sentry_init, capture_items, service, message_count
+    mytracelight_init, capture_items, service, message_count
 ):
     span, sent = _send(
-        sentry_init,
+        mytracelight_init,
         capture_items,
         service,
         [("hi", {"orderId": {"DataType": "String", "StringValue": "42"}})]
@@ -351,9 +351,9 @@ def test_message_attributes_propagation(
 )
 @pytest.mark.parametrize("service", ["sqs", "sns"])
 def test_message_attributes_propagation_skipped(
-    sentry_init, capture_items, service, messages, options
+    mytracelight_init, capture_items, service, messages, options
 ):
-    _, sent = _send(sentry_init, capture_items, service, messages, **options)
+    _, sent = _send(mytracelight_init, capture_items, service, messages, **options)
 
     assert [message["MessageAttributes"] for message in sent] == [
         attributes for _, attributes in messages
@@ -361,9 +361,9 @@ def test_message_attributes_propagation_skipped(
 
 
 @pytest.mark.parametrize("service", ["sqs", "sns"])
-def test_message_attributes_round_trip(sentry_init, capture_items, service):
+def test_message_attributes_round_trip(mytracelight_init, capture_items, service):
     """A receive span links to the send span whose context the message carries."""
-    publish_span, (sent,) = _send(sentry_init, capture_items, service, [("hi", {})])
+    publish_span, (sent,) = _send(mytracelight_init, capture_items, service, [("hi", {})])
 
     if service == "sqs":
         message = {"MessageAttributes": sent["MessageAttributes"], "Body": "hi"}
@@ -443,10 +443,10 @@ def test_message_attributes_round_trip(sentry_init, capture_items, service):
     ],
 )
 def test_propagate_traces_disabled(
-    sentry_init, capture_items, service, method, params, response
+    mytracelight_init, capture_items, service, method, params, response
 ):
     """`propagate_traces=False` sends the caller's params unchanged."""
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
         integrations=[Boto3Integration(propagate_traces=False)],
     )

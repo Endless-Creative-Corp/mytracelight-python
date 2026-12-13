@@ -1,34 +1,34 @@
 """
 For manual instrumentation,
 The Handler function string of an aws lambda function should be added as an
-environment variable with a key of 'SENTRY_INITIAL_HANDLER' along with the 'DSN'
+environment variable with a key of 'MYTRACELIGHT_INITIAL_HANDLER' along with the 'DSN'
 Then the Handler function sstring should be replaced with
-'sentry_sdk.integrations.init_serverless_sdk.sentry_lambda_handler'
+'mytracelight_sdk.integrations.init_serverless_sdk.mytracelight_lambda_handler'
 """
 
 import importlib
 import os
 from typing import TYPE_CHECKING
 
-import sentry_sdk
-from sentry_sdk.integrations.aws_lambda import AwsLambdaIntegration
+import mytracelight_sdk
+from mytracelight_sdk.integrations.aws_lambda import AwsLambdaIntegration
 
 if TYPE_CHECKING:
     from typing import Any
 
 
-# Configure Sentry SDK
-sentry_sdk.init(
-    dsn=os.environ["SENTRY_DSN"],
+# Configure MyTraceLight SDK
+mytracelight_sdk.init(
+    dsn=os.environ["MYTRACELIGHT_DSN"],
     integrations=[AwsLambdaIntegration(timeout_warning=True)],
-    traces_sample_rate=float(os.environ["SENTRY_TRACES_SAMPLE_RATE"]),
+    traces_sample_rate=float(os.environ["MYTRACELIGHT_TRACES_SAMPLE_RATE"]),
 )
 
 
 class AWSLambdaModuleLoader:
-    def __init__(self, sentry_initial_handler: str) -> None:
+    def __init__(self, mytracelight_initial_handler: str) -> None:
         try:
-            module_path, self.handler_name = sentry_initial_handler.rsplit(".", 1)
+            module_path, self.handler_name = mytracelight_initial_handler.rsplit(".", 1)
         except ValueError:
             raise ValueError("Incorrect AWS Handler path (Not a path)")
 
@@ -55,10 +55,10 @@ class AWSLambdaModuleLoader:
         return getattr(self.lambda_function_module, self.handler_name)
 
 
-def sentry_lambda_handler(event: "Any", context: "Any") -> "Any":
+def mytracelight_lambda_handler(event: "Any", context: "Any") -> "Any":
     """
     Handler function that invokes a lambda handler which path is defined in
-    environment variables as "SENTRY_INITIAL_HANDLER"
+    environment variables as "MYTRACELIGHT_INITIAL_HANDLER"
     """
-    module_loader = AWSLambdaModuleLoader(os.environ["SENTRY_INITIAL_HANDLER"])
+    module_loader = AWSLambdaModuleLoader(os.environ["MYTRACELIGHT_INITIAL_HANDLER"])
     return module_loader.get_lambda_handler()(event, context)

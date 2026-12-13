@@ -5,39 +5,39 @@ from unittest import mock
 
 import pytest
 
-import sentry_sdk
-import sentry_sdk.logger
-from sentry_sdk import get_client
-from sentry_sdk.consts import SPANDATA, VERSION
+import mytracelight_sdk
+import mytracelight_sdk.logger
+from mytracelight_sdk import get_client
+from mytracelight_sdk.consts import SPANDATA, VERSION
 
 
-def test_logs_enabled_by_default(sentry_init, capture_envelopes):
-    sentry_init()
+def test_logs_enabled_by_default(mytracelight_init, capture_envelopes):
+    mytracelight_init()
 
     envelopes = capture_envelopes()
 
-    sentry_sdk.logger.trace("This is a 'trace' log.")
-    sentry_sdk.logger.debug("This is a 'debug' log...")
-    sentry_sdk.logger.info("This is a 'info' log...")
-    sentry_sdk.logger.warning("This is a 'warning' log...")
-    sentry_sdk.logger.error("This is a 'error' log...")
-    sentry_sdk.logger.fatal("This is a 'fatal' log...")
+    mytracelight_sdk.logger.trace("This is a 'trace' log.")
+    mytracelight_sdk.logger.debug("This is a 'debug' log...")
+    mytracelight_sdk.logger.info("This is a 'info' log...")
+    mytracelight_sdk.logger.warning("This is a 'warning' log...")
+    mytracelight_sdk.logger.error("This is a 'error' log...")
+    mytracelight_sdk.logger.fatal("This is a 'fatal' log...")
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     assert envelopes
 
 
-def test_logs_basics(sentry_init, capture_items):
-    sentry_init()
+def test_logs_basics(mytracelight_init, capture_items):
+    mytracelight_init()
     items = capture_items("log")
 
-    sentry_sdk.logger.trace("This is a 'trace' log...")
-    sentry_sdk.logger.debug("This is a 'debug' log...")
-    sentry_sdk.logger.info("This is a 'info' log...")
-    sentry_sdk.logger.warning("This is a 'warn' log...")
-    sentry_sdk.logger.error("This is a 'error' log...")
-    sentry_sdk.logger.fatal("This is a 'fatal' log...")
+    mytracelight_sdk.logger.trace("This is a 'trace' log...")
+    mytracelight_sdk.logger.debug("This is a 'debug' log...")
+    mytracelight_sdk.logger.info("This is a 'info' log...")
+    mytracelight_sdk.logger.warning("This is a 'warn' log...")
+    mytracelight_sdk.logger.error("This is a 'error' log...")
+    mytracelight_sdk.logger.fatal("This is a 'fatal' log...")
 
     get_client().flush()
     logs = [item.payload for item in items]
@@ -60,7 +60,7 @@ def test_logs_basics(sentry_init, capture_items):
     assert logs[5]["attributes"]["sentry.severity_number"] == 21
 
 
-def test_logs_before_send_log(sentry_init, capture_items):
+def test_logs_before_send_log(mytracelight_init, capture_items):
     before_log_called = False
 
     def _before_log(record, hint):
@@ -83,17 +83,17 @@ def test_logs_before_send_log(sentry_init, capture_items):
 
         return record
 
-    sentry_init(
+    mytracelight_init(
         before_send_log=_before_log,
     )
     items = capture_items("log")
 
-    sentry_sdk.logger.trace("This is a 'trace' log...")
-    sentry_sdk.logger.debug("This is a 'debug' log...")
-    sentry_sdk.logger.info("This is a 'info' log...")
-    sentry_sdk.logger.warning("This is a 'warning' log...")
-    sentry_sdk.logger.error("This is a 'error' log...")
-    sentry_sdk.logger.fatal("This is a 'fatal' log...")
+    mytracelight_sdk.logger.trace("This is a 'trace' log...")
+    mytracelight_sdk.logger.debug("This is a 'debug' log...")
+    mytracelight_sdk.logger.info("This is a 'info' log...")
+    mytracelight_sdk.logger.warning("This is a 'warning' log...")
+    mytracelight_sdk.logger.error("This is a 'error' log...")
+    mytracelight_sdk.logger.fatal("This is a 'fatal' log...")
 
     get_client().flush()
     logs = [item.payload for item in items]
@@ -108,17 +108,17 @@ def test_logs_before_send_log(sentry_init, capture_items):
 
 @pytest.mark.tests_internal_exceptions
 def test_logs_before_send_log_raises_does_not_crash_application(
-    sentry_init, capture_items
+    mytracelight_init, capture_items
 ):
     def _before_log(record, hint):
         raise ValueError("before_send_log error")
 
-    sentry_init(
+    mytracelight_init(
         before_send_log=_before_log,
     )
     items = capture_items("log")
 
-    sentry_sdk.logger.error("This is an error log...")
+    mytracelight_sdk.logger.error("This is an error log...")
 
     get_client().flush()
     logs = [item.payload for item in items]
@@ -129,16 +129,16 @@ def test_logs_before_send_log_raises_does_not_crash_application(
 
 @pytest.mark.tests_internal_exceptions
 def test_logs_before_send_log_raises_records_callback_error(
-    sentry_init, capture_items, capture_record_lost_event_calls
+    mytracelight_init, capture_items, capture_record_lost_event_calls
 ):
     def _before_log(record, hint):
         raise ValueError("before_send_log error")
 
-    sentry_init(before_send_log=_before_log)
+    mytracelight_init(before_send_log=_before_log)
     items = capture_items("log")
     record_lost_event_calls = capture_record_lost_event_calls()
 
-    sentry_sdk.logger.error("This is an error log...")
+    mytracelight_sdk.logger.error("This is an error log...")
 
     get_client().flush()
 
@@ -155,16 +155,16 @@ def test_logs_before_send_log_raises_records_callback_error(
 
 
 def test_logs_before_send_log_returns_none_records_before_send(
-    sentry_init, capture_items, capture_record_lost_event_calls
+    mytracelight_init, capture_items, capture_record_lost_event_calls
 ):
     def _before_log(record, hint):
         return None
 
-    sentry_init(before_send_log=_before_log)
+    mytracelight_init(before_send_log=_before_log)
     items = capture_items("log")
     record_lost_event_calls = capture_record_lost_event_calls()
 
-    sentry_sdk.logger.error("This is an error log...")
+    mytracelight_sdk.logger.error("This is an error log...")
 
     get_client().flush()
 
@@ -180,11 +180,11 @@ def test_logs_before_send_log_returns_none_records_before_send(
     assert item.payload.json["items"][0]["body"] == "This is an error log..."
 
 
-def test_logs_attributes(sentry_init, capture_items):
+def test_logs_attributes(mytracelight_init, capture_items):
     """
     Passing arbitrary attributes to log messages.
     """
-    sentry_init(server_name="test-server")
+    mytracelight_init(server_name="test-server")
     items = capture_items("log")
 
     attrs = {
@@ -194,7 +194,7 @@ def test_logs_attributes(sentry_init, capture_items):
         "attr_string": "string attribute",
     }
 
-    sentry_sdk.logger.warning(
+    mytracelight_sdk.logger.warning(
         "The recorded value was '{my_var}'", my_var="some value", attributes=attrs
     )
 
@@ -205,31 +205,31 @@ def test_logs_attributes(sentry_init, capture_items):
     for k, v in attrs.items():
         assert logs[0]["attributes"][k] == v
     assert logs[0]["attributes"]["sentry.environment"] == "production"
-    if sentry_sdk.get_client().options.get("release") is not None:
+    if mytracelight_sdk.get_client().options.get("release") is not None:
         assert "sentry.release" in logs[0]["attributes"]
     assert logs[0]["attributes"]["sentry.message.parameter.my_var"] == "some value"
     assert logs[0]["attributes"][SPANDATA.SERVER_ADDRESS] == "test-server"
-    assert logs[0]["attributes"]["sentry.sdk.name"].startswith("sentry.python")
+    assert logs[0]["attributes"]["sentry.sdk.name"].startswith("mytracelight.python")
     assert logs[0]["attributes"]["sentry.sdk.version"] == VERSION
 
 
-def test_logs_message_params(sentry_init, capture_items):
+def test_logs_message_params(mytracelight_init, capture_items):
     """
     This is the official way of how to pass vars to log messages.
     """
-    sentry_init()
+    mytracelight_init()
     items = capture_items("log")
 
-    sentry_sdk.logger.warning("The recorded value was '{int_var}'", int_var=1)
-    sentry_sdk.logger.warning("The recorded value was '{float_var}'", float_var=2.0)
-    sentry_sdk.logger.warning("The recorded value was '{bool_var}'", bool_var=False)
-    sentry_sdk.logger.warning(
+    mytracelight_sdk.logger.warning("The recorded value was '{int_var}'", int_var=1)
+    mytracelight_sdk.logger.warning("The recorded value was '{float_var}'", float_var=2.0)
+    mytracelight_sdk.logger.warning("The recorded value was '{bool_var}'", bool_var=False)
+    mytracelight_sdk.logger.warning(
         "The recorded value was '{string_var}'", string_var="some string value"
     )
-    sentry_sdk.logger.error(
+    mytracelight_sdk.logger.error(
         "The recorded error was '{error}'", error=Exception("some error")
     )
-    sentry_sdk.logger.warning("The recorded value was hardcoded.")
+    mytracelight_sdk.logger.warning("The recorded value was hardcoded.")
 
     get_client().flush()
     logs = [item.payload for item in items]
@@ -279,33 +279,33 @@ def test_logs_message_params(sentry_init, capture_items):
     assert "sentry.message.template" not in logs[5]["attributes"]
 
 
-def test_logs_tied_to_segments(sentry_init, capture_items):
+def test_logs_tied_to_segments(mytracelight_init, capture_items):
     """
     Log messages are also tied to segments.
     """
-    sentry_init(traces_sample_rate=1.0)
+    mytracelight_init(traces_sample_rate=1.0)
     items = capture_items("log")
 
-    with sentry_sdk.start_span(name="test-segment") as sgmt:
-        sentry_sdk.logger.warning("This is a log tied to a segment")
+    with mytracelight_sdk.start_span(name="test-segment") as sgmt:
+        mytracelight_sdk.logger.warning("This is a log tied to a segment")
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     logs = [item.payload for item in items]
 
     assert "span_id" in logs[0]
     assert logs[0]["span_id"] == sgmt.span_id
 
 
-def test_logs_no_span_id_without_active_span(sentry_init, capture_items):
+def test_logs_no_span_id_without_active_span(mytracelight_init, capture_items):
     """
     Per the metrics spec, span_id is only attached when a span is active
     when the telemetry is emitted. The propagation context's synthesized
     span_id must not be used as a fallback.
     """
-    sentry_init()
+    mytracelight_init()
     items = capture_items("log")
 
-    sentry_sdk.logger.warning("This is a log without an active span")
+    mytracelight_sdk.logger.warning("This is a log without an active span")
 
     get_client().flush()
     logs = [item.payload for item in items]
@@ -313,31 +313,31 @@ def test_logs_no_span_id_without_active_span(sentry_init, capture_items):
     assert "span_id" not in logs[0]
 
 
-def test_logs_tied_to_spans(sentry_init, capture_items):
+def test_logs_tied_to_spans(mytracelight_init, capture_items):
     """
     Log messages are also tied to spans.
     """
-    sentry_init(traces_sample_rate=1.0)
+    mytracelight_init(traces_sample_rate=1.0)
     items = capture_items("log")
 
-    with sentry_sdk.start_span(name="test-segment"):
-        with sentry_sdk.start_span(name="test-span") as span:
-            sentry_sdk.logger.warning("This is a log tied to a span")
+    with mytracelight_sdk.start_span(name="test-segment"):
+        with mytracelight_sdk.start_span(name="test-span") as span:
+            mytracelight_sdk.logger.warning("This is a log tied to a span")
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     logs = [item.payload for item in items]
     assert logs[0]["span_id"] == span.span_id
 
 
-def test_auto_flush_logs_after_100(sentry_init, capture_envelopes):
+def test_auto_flush_logs_after_100(mytracelight_init, capture_envelopes):
     """
     If you log >100 logs, it should automatically trigger a flush.
     """
-    sentry_init()
+    mytracelight_init()
     envelopes = capture_envelopes()
 
     for i in range(200):
-        sentry_sdk.logger.warning("log")
+        mytracelight_sdk.logger.warning("log")
 
     for _ in range(500):
         time.sleep(1.0 / 100.0)
@@ -347,14 +347,14 @@ def test_auto_flush_logs_after_100(sentry_init, capture_envelopes):
     raise AssertionError("200 logs were never flushed after five seconds")
 
 
-def test_log_user_attributes(sentry_init, capture_items):
+def test_log_user_attributes(mytracelight_init, capture_items):
     """User attributes are sent if user_info is True."""
-    sentry_init(data_collection={"user_info": True})
+    mytracelight_init(data_collection={"user_info": True})
 
-    sentry_sdk.set_user({"id": "1", "email": "test@example.com", "username": "test"})
+    mytracelight_sdk.set_user({"id": "1", "email": "test@example.com", "username": "test"})
     items = capture_items("log")
 
-    sentry_sdk.logger.warning("Hello, world!")
+    mytracelight_sdk.logger.warning("Hello, world!")
 
     get_client().flush()
 
@@ -369,14 +369,14 @@ def test_log_user_attributes(sentry_init, capture_items):
     }
 
 
-def test_log_no_user_attributes_if_no_pii(sentry_init, capture_items):
+def test_log_no_user_attributes_if_no_pii(mytracelight_init, capture_items):
     """User attributes are not sent if `user_info` is off."""
-    sentry_init(data_collection={"user_info": False})
+    mytracelight_init(data_collection={"user_info": False})
 
-    sentry_sdk.set_user({"id": "1", "email": "test@example.com", "username": "test"})
+    mytracelight_sdk.set_user({"id": "1", "email": "test@example.com", "username": "test"})
     items = capture_items("log")
 
-    sentry_sdk.logger.warning("Hello, world!")
+    mytracelight_sdk.logger.warning("Hello, world!")
 
     get_client().flush()
 
@@ -388,14 +388,14 @@ def test_log_no_user_attributes_if_no_pii(sentry_init, capture_items):
     assert "user.name" not in log["attributes"]
 
 
-def test_auto_flush_logs_after_5s(sentry_init, capture_envelopes):
+def test_auto_flush_logs_after_5s(mytracelight_init, capture_envelopes):
     """
     If you log a single log, it should automatically flush after 5 seconds, at most 10 seconds.
     """
-    sentry_init()
+    mytracelight_init()
     envelopes = capture_envelopes()
 
-    sentry_sdk.logger.warning("log")
+    mytracelight_sdk.logger.warning("log")
 
     for _ in range(100):
         time.sleep(1.0 / 10.0)
@@ -426,19 +426,19 @@ def test_auto_flush_logs_after_5s(sentry_init, capture_envelopes):
     ],
 )
 def test_logs_with_literal_braces(
-    sentry_init, capture_items, message, expected_body, params
+    mytracelight_init, capture_items, message, expected_body, params
 ):
     """
     Test that log messages with literal braces (like JSON) work without crashing.
     This is a regression test for issue #4975.
     """
-    sentry_init()
+    mytracelight_init()
     items = capture_items("log")
 
     if params:
-        sentry_sdk.logger.info(message, **params)
+        mytracelight_sdk.logger.info(message, **params)
     else:
-        sentry_sdk.logger.info(message)
+        mytracelight_sdk.logger.info(message)
 
     get_client().flush()
     logs = [item.payload for item in items]
@@ -453,14 +453,14 @@ def test_logs_with_literal_braces(
         assert "sentry.message.template" not in logs[0]["attributes"]
 
 
-def test_transport_format(sentry_init, capture_envelopes):
-    sentry_init(server_name="test-server", release="1.0.0")
+def test_transport_format(mytracelight_init, capture_envelopes):
+    mytracelight_init(server_name="test-server", release="1.0.0")
 
     envelopes = capture_envelopes()
 
-    sentry_sdk.logger.warning("This is a log...")
+    mytracelight_sdk.logger.warning("This is a log...")
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     assert len(envelopes) == 1
     assert len(envelopes[0].items) == 1
@@ -523,9 +523,9 @@ def test_transport_format(sentry_init, capture_envelopes):
     }
 
 
-def test_batcher_drops_logs(sentry_init, monkeypatch):
-    sentry_init(server_name="test-server", release="1.0.0")
-    client = sentry_sdk.get_client()
+def test_batcher_drops_logs(mytracelight_init, monkeypatch):
+    mytracelight_init(server_name="test-server", release="1.0.0")
+    client = mytracelight_sdk.get_client()
 
     def no_op_flush():
         pass
@@ -540,7 +540,7 @@ def test_batcher_drops_logs(sentry_init, monkeypatch):
     monkeypatch.setattr(client.log_batcher, "_record_lost_func", record_lost_event)
 
     for i in range(1_005):  # 5 logs over the hard limit
-        sentry_sdk.logger.info("This is a 'info' log...")
+        mytracelight_sdk.logger.info("This is a 'info' log...")
 
     assert len(lost_event_calls) == 5
 
@@ -608,19 +608,19 @@ def test_batcher_drops_logs(sentry_init, monkeypatch):
         }
 
 
-def test_log_gets_attributes_from_scopes(sentry_init, capture_items):
-    sentry_init()
+def test_log_gets_attributes_from_scopes(mytracelight_init, capture_items):
+    mytracelight_init()
 
     items = capture_items("log")
 
-    global_scope = sentry_sdk.get_global_scope()
+    global_scope = mytracelight_sdk.get_global_scope()
     global_scope.set_attribute("global.attribute", "value")
 
-    with sentry_sdk.new_scope() as scope:
+    with mytracelight_sdk.new_scope() as scope:
         scope.set_attribute("current.attribute", "value")
-        sentry_sdk.logger.warning("Hello, world!")
+        mytracelight_sdk.logger.warning("Hello, world!")
 
-    sentry_sdk.logger.warning("Hello again!")
+    mytracelight_sdk.logger.warning("Hello again!")
 
     get_client().flush()
 
@@ -634,15 +634,15 @@ def test_log_gets_attributes_from_scopes(sentry_init, capture_items):
     assert "current.attribute" not in log2["attributes"]
 
 
-def test_log_attributes_override_scope_attributes(sentry_init, capture_items):
-    sentry_init()
+def test_log_attributes_override_scope_attributes(mytracelight_init, capture_items):
+    mytracelight_init()
 
     items = capture_items("log")
 
-    with sentry_sdk.new_scope() as scope:
+    with mytracelight_sdk.new_scope() as scope:
         scope.set_attribute("durable.attribute", "value1")
         scope.set_attribute("temp.attribute", "value1")
-        sentry_sdk.logger.warning(
+        mytracelight_sdk.logger.warning(
             "Hello, world!", attributes={"temp.attribute": "value2"}
         )
 
@@ -655,19 +655,19 @@ def test_log_attributes_override_scope_attributes(sentry_init, capture_items):
     assert log["attributes"]["temp.attribute"] == "value2"
 
 
-def test_log_array_attributes(sentry_init, capture_envelopes):
+def test_log_array_attributes(mytracelight_init, capture_envelopes):
     """Test homogeneous list and tuple attributes, and fallback for inhomogeneous collections."""
 
-    sentry_init()
+    mytracelight_init()
 
     envelopes = capture_envelopes()
 
-    with sentry_sdk.new_scope() as scope:
+    with mytracelight_sdk.new_scope() as scope:
         scope.set_attribute("string_list", ["value1", "value2"])
         scope.set_attribute("int_tuple", (3, 2, 1, 4))
         scope.set_attribute("inhomogeneous_tuple", (3, 2.0, 1, 4))  # type: ignore[arg-type]
 
-        sentry_sdk.logger.warning(
+        mytracelight_sdk.logger.warning(
             "Hello, world!",
             attributes={
                 "float_list": [3.0, 3.5, 4.2],
@@ -710,7 +710,7 @@ def test_log_array_attributes(sentry_init, capture_envelopes):
     }
 
 
-def test_attributes_preserialized_in_before_send(sentry_init, capture_items):
+def test_attributes_preserialized_in_before_send(mytracelight_init, capture_items):
     """We don't surface user-held references to objects in attributes."""
 
     def before_send_log(log, _):
@@ -721,7 +721,7 @@ def test_attributes_preserialized_in_before_send(sentry_init, capture_items):
 
         return log
 
-    sentry_init(before_send_log=before_send_log)
+    mytracelight_init(before_send_log=before_send_log)
 
     items = capture_items("log")
 
@@ -731,7 +731,7 @@ def test_attributes_preserialized_in_before_send(sentry_init, capture_items):
     instance = Cat()
     dictionary = {"color": "tortoiseshell"}
 
-    sentry_sdk.logger.warning(
+    mytracelight_sdk.logger.warning(
         "Hello world!",
         attributes={
             "instance": instance,
@@ -752,7 +752,7 @@ def test_attributes_preserialized_in_before_send(sentry_init, capture_items):
     assert isinstance(log["attributes"]["inhomogeneous_tuple"], str)
 
 
-def test_array_attributes_deep_copied_in_before_send(sentry_init):
+def test_array_attributes_deep_copied_in_before_send(mytracelight_init):
     """We don't surface user-held references to objects in attributes."""
 
     strings = ["value1", "value2"]
@@ -764,9 +764,9 @@ def test_array_attributes_deep_copied_in_before_send(sentry_init):
 
         return log
 
-    sentry_init(before_send_log=before_send_log)
+    mytracelight_init(before_send_log=before_send_log)
 
-    sentry_sdk.logger.warning(
+    mytracelight_sdk.logger.warning(
         "Hello world!",
         attributes={
             "string_list": strings,
@@ -778,18 +778,18 @@ def test_array_attributes_deep_copied_in_before_send(sentry_init):
 
 
 @pytest.mark.timeout(5)
-def test_reentrant_add_does_not_deadlock(sentry_init, capture_envelopes):
+def test_reentrant_add_does_not_deadlock(mytracelight_init, capture_envelopes):
     """Adding to the batcher from within a flush must not deadlock.
 
     This covers the scenario where GC emits a ResourceWarning during
     _to_envelope_item (or _flush_event.wait/set), and the warning is
     routed through the logging integration back into batcher.add().
-    See https://github.com/getsentry/sentry-python/issues/5681
+    See https://github.com/enrichoalkalas01/mytracelight-python/issues/5681
     """
-    sentry_init()
+    mytracelight_init()
     capture_envelopes()
 
-    client = sentry_sdk.get_client()
+    client = mytracelight_sdk.get_client()
     batcher = client.log_batcher
 
     reentrant_add_called = False
@@ -804,7 +804,7 @@ def test_reentrant_add_does_not_deadlock(sentry_init, capture_envelopes):
 
     batcher._to_envelope_item = to_envelope_item_with_reentrant_add
 
-    sentry_sdk.logger.warning("test log")
+    mytracelight_sdk.logger.warning("test log")
     client.flush()
 
     assert reentrant_add_called
@@ -818,15 +818,15 @@ def test_reentrant_add_does_not_deadlock(sentry_init, capture_envelopes):
     or not hasattr(os, "register_at_fork"),
     reason="requires POSIX fork and os.register_at_fork (Python 3.7+)",
 )
-def test_log_batcher_state_reset_in_child_after_fork(sentry_init):
+def test_log_batcher_state_reset_in_child_after_fork(mytracelight_init):
     """The after-fork hook must reset the batcher's per-process state in the
     child: _flusher / _flusher_pid / _flusher_claim / _queue / _active /
     _flush_event / _running. Otherwise the child would believe a flusher
     thread is running (it isn't: threads don't survive fork) and logs would
     pile up without ever being sent.
     """
-    sentry_init()
-    batcher = sentry_sdk.get_client().log_batcher
+    mytracelight_init()
+    batcher = mytracelight_sdk.get_client().log_batcher
     assert batcher is not None
 
     batcher._flusher_claim.setdefault(os.getpid(), object())
@@ -873,7 +873,7 @@ def test_flush_loop_swallows_flush_exception():
     the loop, so _flush_loop returns cleanly on fixed code and propagates the
     exception on unfixed code.
     """
-    from sentry_sdk._batcher import Batcher
+    from mytracelight_sdk._batcher import Batcher
 
     calls = []
 

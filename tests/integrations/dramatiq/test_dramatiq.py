@@ -5,21 +5,21 @@ import pytest
 from dramatiq.brokers.stub import StubBroker
 from dramatiq.middleware import Middleware, SkipMessage
 
-import sentry_sdk
-from sentry_sdk.consts import OP, SPANDATA
-from sentry_sdk.integrations.dramatiq import DramatiqIntegration
-from sentry_sdk.integrations.logging import ignore_logger_for_events
+import mytracelight_sdk
+from mytracelight_sdk.consts import OP, SPANDATA
+from mytracelight_sdk.integrations.dramatiq import DramatiqIntegration
+from mytracelight_sdk.integrations.logging import ignore_logger_for_events
 
 ignore_logger_for_events("dramatiq.worker.WorkerThread")
 
 
 @pytest.fixture(scope="function")
-def broker(request, sentry_init):
+def broker(request, mytracelight_init):
     param = getattr(request, "param", None)
     if isinstance(param, dict):
-        sentry_init(integrations=[DramatiqIntegration()], **param)
+        mytracelight_init(integrations=[DramatiqIntegration()], **param)
     else:
-        sentry_init(
+        mytracelight_init(
             integrations=[DramatiqIntegration()],
             traces_sample_rate=param,
         )
@@ -131,7 +131,7 @@ def test_task_transaction(
         broker.join(dummy_actor.queue_name, fail_fast=fail_fast)
 
     worker.join()
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     if task_fails:
         error_item, segment_item = items
@@ -167,7 +167,7 @@ def test_task_transaction(
 def test_dramatiq_propagate_trace(broker, worker, capture_items):
     items = capture_items("span")
 
-    with sentry_sdk.start_span(name="outer") as outer_span:
+    with mytracelight_sdk.start_span(name="outer") as outer_span:
 
         @dramatiq.actor(max_retries=0)
         def propagated_trace_task():
@@ -177,7 +177,7 @@ def test_dramatiq_propagate_trace(broker, worker, capture_items):
         broker.join(propagated_trace_task.queue_name)
         worker.join()
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     inner_segment, outer_segment = [i.payload for i in items]
     assert inner_segment["name"] == "propagated_trace_task"
@@ -200,7 +200,7 @@ def test_that_dramatiq_message_id_is_set_as_extra(
 
     @dramatiq.actor(max_retries=0)
     def dummy_actor(x, y):
-        sentry_sdk.capture_message("hi")
+        mytracelight_sdk.capture_message("hi")
         return x / y
 
     dummy_actor.send(1, 0)
@@ -260,7 +260,7 @@ def test_that_messages_are_captured(broker, worker, capture_events):
 
     @dramatiq.actor(max_retries=0)
     def dummy_actor():
-        sentry_sdk.capture_message("hi")
+        mytracelight_sdk.capture_message("hi")
 
     dummy_actor.send()
     broker.join(dummy_actor.queue_name)
@@ -534,7 +534,7 @@ def test_that_skip_message_cleans_up_scope_and_transaction(
 
     class SkipMessageMiddleware(Middleware):
         def before_process_message(self, broker, message):
-            captured_spans.append(sentry_sdk.get_current_span())
+            captured_spans.append(mytracelight_sdk.get_current_span())
             raise SkipMessage()
 
     broker.add_middleware(SkipMessageMiddleware())
@@ -549,7 +549,7 @@ def test_that_skip_message_cleans_up_scope_and_transaction(
     broker.join(skipped_actor.queue_name)
     worker.join()
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     (segment_payload,) = [i.payload for i in items]
     assert segment_payload["name"] == "skipped_actor"
     assert segment_payload["end_timestamp"] is not None

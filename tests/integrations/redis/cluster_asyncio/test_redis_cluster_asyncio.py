@@ -1,10 +1,10 @@
 import pytest
 from redis.asyncio import cluster
 
-import sentry_sdk
-from sentry_sdk import capture_message
-from sentry_sdk.consts import OP, SPANDATA
-from sentry_sdk.integrations.redis import RedisIntegration
+import mytracelight_sdk
+from mytracelight_sdk import capture_message
+from mytracelight_sdk.consts import OP, SPANDATA
+from mytracelight_sdk.integrations.redis import RedisIntegration
 from tests.conftest import ApproxDict
 
 
@@ -33,8 +33,8 @@ def monkeypatch_rediscluster_asyncio_class(reset_integrations):
 
 
 @pytest.mark.asyncio
-async def test_async_breadcrumb(sentry_init, capture_events):
-    sentry_init(integrations=[RedisIntegration()])
+async def test_async_breadcrumb(mytracelight_init, capture_events):
+    mytracelight_init(integrations=[RedisIntegration()])
     events = capture_events()
 
     connection = cluster.RedisCluster(host="localhost", port=6379)
@@ -70,12 +70,12 @@ async def test_async_breadcrumb(sentry_init, capture_events):
 )
 @pytest.mark.asyncio
 async def test_async_basic(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     data_collection,
     description,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[RedisIntegration()],
         traces_sample_rate=1.0,
         data_collection=data_collection,
@@ -85,10 +85,10 @@ async def test_async_basic(
 
     items = capture_items("span")
 
-    with sentry_sdk.start_span(name="custom parent"):
+    with mytracelight_sdk.start_span(name="custom parent"):
         await connection.set("bar", 1)
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     assert len(items) == 2
     redis_span, parent_span = items[0].payload, items[1].payload
@@ -106,8 +106,8 @@ async def test_async_basic(
 
 
 @pytest.mark.asyncio
-async def test_async_redis_pipeline(sentry_init, capture_items):
-    sentry_init(
+async def test_async_redis_pipeline(mytracelight_init, capture_items):
+    mytracelight_init(
         integrations=[RedisIntegration()],
         traces_sample_rate=1.0,
     )
@@ -116,14 +116,14 @@ async def test_async_redis_pipeline(sentry_init, capture_items):
 
     items = capture_items("span")
 
-    with sentry_sdk.start_span(name="custom parent"):
+    with mytracelight_sdk.start_span(name="custom parent"):
         pipeline = connection.pipeline()
         pipeline.get("foo")
         pipeline.set("bar", 1)
         pipeline.set("baz", 2)
         await pipeline.execute()
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     assert len(items) == 2
     pipeline_span, parent_span = items[0].payload, items[1].payload
@@ -139,8 +139,8 @@ async def test_async_redis_pipeline(sentry_init, capture_items):
 
 
 @pytest.mark.asyncio
-async def test_async_span_origin(sentry_init, capture_items):
-    sentry_init(
+async def test_async_span_origin(mytracelight_init, capture_items):
+    mytracelight_init(
         integrations=[RedisIntegration()],
         traces_sample_rate=1.0,
     )
@@ -149,7 +149,7 @@ async def test_async_span_origin(sentry_init, capture_items):
 
     items = capture_items("span")
 
-    with sentry_sdk.start_span(name="custom parent"):
+    with mytracelight_sdk.start_span(name="custom parent"):
         # default case
         await connection.set("somekey", "somevalue")
 
@@ -159,7 +159,7 @@ async def test_async_span_origin(sentry_init, capture_items):
         pipeline.set("anotherkey", 1)
         await pipeline.execute()
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     assert len(items) == 3
     set_span, pipeline_span, parent_span = [item.payload for item in items]

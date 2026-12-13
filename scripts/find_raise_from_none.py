@@ -25,7 +25,7 @@ def scan_file(module_path: pathlib.Path) -> None:
 
 
 def walk_package_modules() -> Iterator[pathlib.Path]:
-    for p in pathlib.Path("sentry_sdk").rglob("*.py"):
+    for p in pathlib.Path("mytracelight_sdk").rglob("*.py"):
         yield p
 
 

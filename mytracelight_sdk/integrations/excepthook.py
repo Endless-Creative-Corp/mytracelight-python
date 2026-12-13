@@ -1,0 +1,75 @@
+import sys
+from typing import TYPE_CHECKING
+
+import mytracelight_sdk
+from mytracelight_sdk.integrations import Integration
+from mytracelight_sdk.utils import (
+    capture_internal_exceptions,
+    event_from_exception,
+)
+
+if TYPE_CHECKING:
+    from types import TracebackType
+    from typing import Any, Callable, Optional, Type
+
+    Excepthook = Callable[
+        [Type[BaseException], BaseException, Optional[TracebackType]],
+        Any,
+    ]
+
+
+class ExcepthookIntegration(Integration):
+    identifier = "excepthook"
+
+    always_run = False
+
+    def __init__(self, always_run: bool = False) -> None:
+        if not isinstance(always_run, bool):
+            raise ValueError(
+                "Invalid value for always_run: %s (must be type boolean)"
+                % (always_run,)
+            )
+        self.always_run = always_run
+
+    @staticmethod
+    def setup_once() -> None:
+        sys.excepthook = _make_excepthook(sys.excepthook)
+
+
+def _make_excepthook(old_excepthook: "Excepthook") -> "Excepthook":
+    def mytracelight_sdk_excepthook(
+        type_: "Type[BaseException]",
+        value: BaseException,
+        traceback: "Optional[TracebackType]",
+    ) -> None:
+        integration = mytracelight_sdk.get_client().get_integration(ExcepthookIntegration)
+
+        # Note: If  we replace this with ensure_integration_enabled then
+        # we break the exceptiongroup backport;
+        # See: https://github.com/enrichoalkalas01/mytracelight-python/issues/3097
+        if integration is None:
+            return old_excepthook(type_, value, traceback)
+
+        if _should_send(integration.always_run):
+            with capture_internal_exceptions():
+                event, hint = event_from_exception(
+                    (type_, value, traceback),
+                    mechanism={"type": "excepthook", "handled": False},
+                )
+                mytracelight_sdk.capture_event(event, hint=hint)
+
+        return old_excepthook(type_, value, traceback)
+
+    return mytracelight_sdk_excepthook
+
+
+def _should_send(always_run: bool = False) -> bool:
+    if always_run:
+        return True
+
+    if hasattr(sys, "ps1"):
+        # Disable the excepthook for interactive Python shells, otherwise
+        # every typo gets sent to MyTraceLight.
+        return False
+
+    return True

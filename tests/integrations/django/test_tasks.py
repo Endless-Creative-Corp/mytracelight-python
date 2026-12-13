@@ -2,10 +2,10 @@ import logging
 
 import pytest
 
-import sentry_sdk
-from sentry_sdk.consts import OP
-from sentry_sdk.integrations.django import DjangoIntegration
-from sentry_sdk.integrations.logging import LoggingIntegration
+import mytracelight_sdk
+from mytracelight_sdk.consts import OP
+from mytracelight_sdk.integrations.django import DjangoIntegration
+from mytracelight_sdk.integrations.logging import LoggingIntegration
 
 pytest.importorskip(
     "django.tasks", reason="Django tasks are only available in Django 6.0+"
@@ -53,21 +53,21 @@ def task_two():
 
 
 def test_task_span_is_created(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     immediate_backend,
 ):
     """Test that the queue.publish span is created when a task is enqueued."""
-    sentry_init(
+    mytracelight_init(
         integrations=[DjangoIntegration()],
         traces_sample_rate=1.0,
     )
     items = capture_items("span")
 
-    with sentry_sdk.start_span(name="custom parent"):
+    with mytracelight_sdk.start_span(name="custom parent"):
         simple_task.enqueue()
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
 
     queue_submit_spans = [
@@ -83,9 +83,9 @@ def test_task_span_is_created(
     assert queue_submit_spans[0]["attributes"]["sentry.origin"] == "auto.http.django"
 
 
-def test_task_enqueue_returns_result(sentry_init, immediate_backend):
+def test_task_enqueue_returns_result(mytracelight_init, immediate_backend):
     """Test that the task enqueuing behavior is unchanged from the user perspective."""
-    sentry_init(
+    mytracelight_init(
         integrations=[DjangoIntegration()],
         traces_sample_rate=1.0,
     )
@@ -97,23 +97,23 @@ def test_task_enqueue_returns_result(sentry_init, immediate_backend):
 
 
 def test_task_enqueue_with_kwargs(
-    sentry_init,
+    mytracelight_init,
     immediate_backend,
     capture_items,
 ):
     """Test that task enqueuing works correctly with keyword arguments."""
-    sentry_init(
+    mytracelight_init(
         integrations=[DjangoIntegration()],
         traces_sample_rate=1.0,
     )
     items = capture_items("span")
 
-    with sentry_sdk.start_span(name="custom parent"):
+    with mytracelight_sdk.start_span(name="custom parent"):
         result = greet.enqueue(name="World", greeting="Hi")
 
     assert result.return_value == "Hi, World!"
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
 
     queue_submit_spans = [
@@ -126,12 +126,12 @@ def test_task_enqueue_with_kwargs(
 
 
 def test_task_error_reporting(
-    sentry_init,
+    mytracelight_init,
     immediate_backend,
     capture_items,
 ):
     """Test that errors in tasks are correctly reported and don't break the span."""
-    sentry_init(
+    mytracelight_init(
         integrations=[
             DjangoIntegration(),
             LoggingIntegration(event_level=logging.ERROR),
@@ -140,13 +140,13 @@ def test_task_error_reporting(
     )
     items = capture_items("span")
 
-    with sentry_sdk.start_span(name="custom parent"):
+    with mytracelight_sdk.start_span(name="custom parent"):
         result = failing_task.enqueue()
 
     with pytest.raises(ValueError, match="Task failed"):
         _ = result.return_value
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
 
     queue_submit_spans = [
@@ -163,23 +163,23 @@ def test_task_error_reporting(
 
 
 def test_multiple_task_enqueues_create_multiple_spans(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     immediate_backend,
 ):
     """Test that enqueueing multiple tasks creates multiple spans."""
-    sentry_init(
+    mytracelight_init(
         integrations=[DjangoIntegration()],
         traces_sample_rate=1.0,
     )
     items = capture_items("span")
 
-    with sentry_sdk.start_span(name="custom parent"):
+    with mytracelight_sdk.start_span(name="custom parent"):
         task_one.enqueue()
         task_two.enqueue()
         task_one.enqueue()
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
 
     queue_submit_spans = [

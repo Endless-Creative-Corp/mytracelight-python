@@ -7,12 +7,12 @@ import uuid
 import pytest
 import ray
 
-import sentry_sdk
-from sentry_sdk.consts import OP
-from sentry_sdk.envelope import Envelope
-from sentry_sdk.integrations.ray import RayIntegration
-from sentry_sdk.integrations.stdlib import StdlibIntegration
-from sentry_sdk.traces import SegmentNameSource
+import mytracelight_sdk
+from mytracelight_sdk.consts import OP
+from mytracelight_sdk.envelope import Envelope
+from mytracelight_sdk.integrations.ray import RayIntegration
+from mytracelight_sdk.integrations.stdlib import StdlibIntegration
+from mytracelight_sdk.traces import SegmentNameSource
 from tests.conftest import TestTransport
 
 
@@ -36,14 +36,14 @@ class RayLoggingTransport(TestTransport):
         print(envelope.serialize().decode("utf-8", "replace"))
 
 
-def setup_sentry_with_logging_transport():
-    setup_sentry(transport=RayLoggingTransport())
+def setup_mytracelight_with_logging_transport():
+    setup_mytracelight(transport=RayLoggingTransport())
 
 
-def setup_sentry(transport=None):
-    sentry_sdk._span_batcher.SpanBatcher.MAX_BEFORE_FLUSH = 1
+def setup_mytracelight(transport=None):
+    mytracelight_sdk._span_batcher.SpanBatcher.MAX_BEFORE_FLUSH = 1
 
-    sentry_sdk.init(
+    mytracelight_sdk.init(
         integrations=[RayIntegration()],
         transport=RayTestTransport() if transport is None else transport,
         traces_sample_rate=1.0,
@@ -137,7 +137,7 @@ def read_spans_from_log(job_id, ray_temp_dir, min_spans=1, timeout=10):
 
 
 def example_task():
-    with sentry_sdk.start_span(
+    with mytracelight_sdk.start_span(
         name="example task step",
         attributes={
             "sentry.op": "task",
@@ -148,7 +148,7 @@ def example_task():
 
 # RayIntegration must leave variadic keyword arguments at the end
 def example_task_with_kwargs(**kwargs):
-    with sentry_sdk.start_span(
+    with mytracelight_sdk.start_span(
         name="example task step", attributes={"sentry.op": "task"}
     ):
         ...
@@ -162,11 +162,11 @@ def example_task_with_kwargs(**kwargs):
     [example_task, example_task_with_kwargs],
 )
 def test_tracing_in_ray_tasks(
-    sentry_init,
+    mytracelight_init,
     task_options,
     task,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[RayIntegration()],
         disabled_integrations=[StdlibIntegration],
         transport=RayTestTransport(),
@@ -180,7 +180,7 @@ def test_tracing_in_ray_tasks(
     else:
         example_task = ray.remote(task)
 
-    # Function name shouldn't be overwritten by Sentry wrapper
+    # Function name shouldn't be overwritten by MyTraceLight wrapper
     assert (
         example_task._function_name
         == f"tests.integrations.ray.test_ray.{task.__name__}"
@@ -191,13 +191,13 @@ def test_tracing_in_ray_tasks(
     try:
         ray.init(
             runtime_env={
-                "worker_process_setup_hook": setup_sentry_with_logging_transport,
+                "worker_process_setup_hook": setup_mytracelight_with_logging_transport,
                 "working_dir": "./",
             },
             _temp_dir=ray_temp_dir,
         )
 
-        with sentry_sdk.start_span(
+        with mytracelight_sdk.start_span(
             name="ray test parent", attributes={"sentry.op": "task"}
         ):
             future = example_task.remote()
@@ -209,10 +209,10 @@ def test_tracing_in_ray_tasks(
         if os.path.exists(ray_temp_dir):
             shutil.rmtree(ray_temp_dir, ignore_errors=True)
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     client_spans = [
         span
-        for envelope in sentry_sdk.get_client().transport.envelopes
+        for envelope in mytracelight_sdk.get_client().transport.envelopes
         for item in envelope.items
         for span in item.payload.json["items"]
     ]
@@ -241,8 +241,8 @@ def test_tracing_in_ray_tasks(
     assert client_spans[1]["trace_id"] == worker_spans[1]["trace_id"]
 
 
-def test_errors_in_ray_tasks(sentry_init):
-    sentry_init(
+def test_errors_in_ray_tasks(mytracelight_init):
+    mytracelight_init(
         integrations=[RayIntegration()],
         disabled_integrations=[StdlibIntegration],
         transport=RayTestTransport(),
@@ -255,7 +255,7 @@ def test_errors_in_ray_tasks(sentry_init):
     try:
         ray.init(
             runtime_env={
-                "worker_process_setup_hook": setup_sentry_with_logging_transport,
+                "worker_process_setup_hook": setup_mytracelight_with_logging_transport,
                 "working_dir": "./",
             },
             _temp_dir=ray_temp_dir,
@@ -266,7 +266,7 @@ def test_errors_in_ray_tasks(sentry_init):
         def example_task():
             1 / 0
 
-        with sentry_sdk.start_span(
+        with mytracelight_sdk.start_span(
             name="ray test parent", attributes={"sentry.op": "task"}
         ):
             with pytest.raises(ZeroDivisionError):
@@ -292,10 +292,10 @@ def test_errors_in_ray_tasks(sentry_init):
 # Arbitrary keyword argument to test all decorator paths
 @pytest.mark.parametrize("remote_kwargs", [{}, {"namespace": "actors"}])
 def test_tracing_in_ray_actors(
-    sentry_init,
+    mytracelight_init,
     remote_kwargs,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[RayIntegration()],
         disabled_integrations=[StdlibIntegration],
         transport=RayTestTransport(),
@@ -311,7 +311,7 @@ def test_tracing_in_ray_actors(
                 self.n = 0
 
             def increment(self):
-                with sentry_sdk.start_span(
+                with mytracelight_sdk.start_span(
                     name="example actor execution", attributes={"sentry.op": "task"}
                 ):
                     self.n += 1
@@ -323,7 +323,7 @@ def test_tracing_in_ray_actors(
                 self.n = 0
 
             def increment(self):
-                with sentry_sdk.start_span(
+                with mytracelight_sdk.start_span(
                     name="example actor execution", attributes={"sentry.op": "task"}
                 ):
                     self.n += 1
@@ -334,13 +334,13 @@ def test_tracing_in_ray_actors(
     try:
         ray.init(
             runtime_env={
-                "worker_process_setup_hook": setup_sentry_with_logging_transport,
+                "worker_process_setup_hook": setup_mytracelight_with_logging_transport,
                 "working_dir": "./",
             },
             _temp_dir=ray_temp_dir,
         )
 
-        with sentry_sdk.start_span(
+        with mytracelight_sdk.start_span(
             name="ray test parent", attributes={"sentry.op": "task"}
         ):
             counter = Counter.remote()
@@ -353,10 +353,10 @@ def test_tracing_in_ray_actors(
         if os.path.exists(ray_temp_dir):
             shutil.rmtree(ray_temp_dir, ignore_errors=True)
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     client_spans = [
         span
-        for envelope in sentry_sdk.get_client().transport.envelopes
+        for envelope in mytracelight_sdk.get_client().transport.envelopes
         for item in envelope.items
         for span in item.payload.json["items"]
     ]
@@ -370,8 +370,8 @@ def test_tracing_in_ray_actors(
     assert len(worker_spans) == 1
 
 
-def test_errors_in_ray_actors(sentry_init):
-    sentry_init(
+def test_errors_in_ray_actors(mytracelight_init):
+    mytracelight_init(
         integrations=[RayIntegration()],
         disabled_integrations=[StdlibIntegration],
         transport=RayLoggingTransport(),
@@ -384,7 +384,7 @@ def test_errors_in_ray_actors(sentry_init):
     try:
         ray.init(
             runtime_env={
-                "worker_process_setup_hook": setup_sentry_with_logging_transport,
+                "worker_process_setup_hook": setup_mytracelight_with_logging_transport,
                 "working_dir": "./",
             },
             _temp_dir=ray_temp_dir,
@@ -397,14 +397,14 @@ def test_errors_in_ray_actors(sentry_init):
                 self.n = 0
 
             def increment(self):
-                with sentry_sdk.start_span(
+                with mytracelight_sdk.start_span(
                     name="example actor execution", attributes={"sentry.op": "task"}
                 ):
                     1 / 0
 
-                return sentry_sdk.get_client().transport.envelopes
+                return mytracelight_sdk.get_client().transport.envelopes
 
-        with sentry_sdk.start_span(
+        with mytracelight_sdk.start_span(
             name="ray test parent", attributes={"sentry.op": "task"}
         ):
             with pytest.raises(ZeroDivisionError):

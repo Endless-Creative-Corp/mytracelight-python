@@ -33,7 +33,7 @@ from config import TEST_SUITE_CONFIG
 from jinja2 import Environment, FileSystemLoader
 from split_tox_gh_actions.split_tox_gh_actions import GROUPS
 
-from sentry_sdk.integrations import _MIN_VERSIONS
+from mytracelight_sdk.integrations import _MIN_VERSIONS
 
 # Set CUTOFF this to a datetime to ignore packages older than CUTOFF
 CUTOFF = None
@@ -139,7 +139,7 @@ class ThreadedVersion:
 
 def _fetch_sdk_metadata() -> PackageMetadata:
     (dist,) = distributions(
-        name="sentry-sdk", path=[str(Path(__file__).parent.parent.parent)]
+        name="mytracelight-sdk", path=[str(Path(__file__).parent.parent.parent)]
     )
     return dist.metadata
 
@@ -363,7 +363,7 @@ def _prefilter_releases(
     else:
         print(
             f"  {integration} doesn't have a minimum version defined in "
-            f"sentry_sdk/integrations/__init__.py. Consider defining one"
+            f"mytracelight_sdk/integrations/__init__.py. Consider defining one"
         )
 
     include_versions = None

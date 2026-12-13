@@ -6,9 +6,9 @@ from gql import Client, __version__, gql
 from gql.transport.exceptions import TransportQueryError
 from gql.transport.requests import RequestsHTTPTransport
 
-import sentry_sdk
-from sentry_sdk.integrations.gql import GQLIntegration
-from sentry_sdk.utils import parse_version
+import mytracelight_sdk
+from mytracelight_sdk.integrations.gql import GQLIntegration
+from mytracelight_sdk.utils import parse_version
 
 GQL_VERSION = parse_version(__version__)
 assert GQL_VERSION is not None
@@ -119,19 +119,19 @@ def _make_erroneous_query(capture_events, execute_query):
     return event
 
 
-def test_gql_init(sentry_init):
+def test_gql_init(mytracelight_init):
     """
     Integration test to ensure we can initialize the SDK with the GQL Integration
     """
-    sentry_init(integrations=[GQLIntegration()])
+    mytracelight_init(integrations=[GQLIntegration()])
 
 
 @pytest.mark.parametrize("execute_query", _execute_query_funcs)
-def test_real_gql_request_no_error(sentry_init, capture_events, execute_query):
+def test_real_gql_request_no_error(mytracelight_init, capture_events, execute_query):
     """
     Integration test verifying that the GQLIntegration works as expected with successful query.
     """
-    sentry_init(integrations=[GQLIntegration()])
+    mytracelight_init(integrations=[GQLIntegration()])
     events = capture_events()
 
     response_data = {"example": "This is the example"}
@@ -169,14 +169,14 @@ def test_real_gql_request_no_error(sentry_init, capture_events, execute_query):
     ],
 )
 def test_real_gql_request_with_error_data_collection(
-    sentry_init, capture_events, execute_query, init_kwargs, expect_data
+    mytracelight_init, capture_events, execute_query, init_kwargs, expect_data
 ):
     """
     Integration test verifying that the GQLIntegration honours the
     ``data_collection`` configuration when deciding whether to attach the
     GraphQL document to the event.
     """
-    sentry_init(integrations=[GQLIntegration()], **init_kwargs)
+    mytracelight_init(integrations=[GQLIntegration()], **init_kwargs)
 
     event = _make_erroneous_query(capture_events, execute_query)
 
@@ -211,14 +211,14 @@ def test_real_gql_request_with_error_data_collection(
     ],
 )
 def test_real_gql_request_with_error_data_collection_variables(
-    sentry_init, capture_events, init_kwargs, expect_variables
+    mytracelight_init, capture_events, init_kwargs, expect_variables
 ):
     """
     Integration test verifying that the GQLIntegration honours the
     ``data_collection`` ``graphql.variables`` toggle for queries that
     define variables.
     """
-    sentry_init(integrations=[GQLIntegration()], **init_kwargs)
+    mytracelight_init(integrations=[GQLIntegration()], **init_kwargs)
 
     event = _make_erroneous_query(capture_events, _execute_mock_query_with_variables)
 
@@ -266,9 +266,9 @@ def test_real_gql_request_with_error_data_collection_variables(
 )
 @responses.activate
 def test_transport_url_is_sanitized(
-    sentry_init, capture_events, init_kwargs, expected_query_string
+    mytracelight_init, capture_events, init_kwargs, expected_query_string
 ):
-    sentry_init(integrations=[GQLIntegration()], **init_kwargs)
+    mytracelight_init(integrations=[GQLIntegration()], **init_kwargs)
     events = capture_events()
 
     responses.add(
@@ -294,16 +294,16 @@ def test_transport_url_is_sanitized(
     assert "secret" not in str(event["request"])
 
 
-def test_event_processor_does_not_outlive_query(sentry_init, capture_events):
+def test_event_processor_does_not_outlive_query(mytracelight_init, capture_events):
     """
     Events captured after a query has finished must not get the query's
     request data.
     """
-    sentry_init(integrations=[GQLIntegration()])
+    mytracelight_init(integrations=[GQLIntegration()])
     events = capture_events()
 
     _execute_mock_query({"data": {"example": "This is the example"}})
-    sentry_sdk.capture_message("unrelated")
+    mytracelight_sdk.capture_message("unrelated")
 
     (event,) = events
     assert "request" not in event

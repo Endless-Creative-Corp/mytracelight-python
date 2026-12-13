@@ -4,18 +4,18 @@ from unittest import mock
 
 import pytest
 
-import sentry_sdk
-from sentry_sdk import get_client
-from sentry_sdk.consts import SPANDATA, VERSION
+import mytracelight_sdk
+from mytracelight_sdk import get_client
+from mytracelight_sdk.consts import SPANDATA, VERSION
 
 
-def test_metrics_basics(sentry_init, capture_items):
-    sentry_init()
+def test_metrics_basics(mytracelight_init, capture_items):
+    mytracelight_init()
     items = capture_items("trace_metric")
 
-    sentry_sdk.metrics.count("test.counter", 1)
-    sentry_sdk.metrics.gauge("test.gauge", 42, unit="millisecond")
-    sentry_sdk.metrics.distribution("test.distribution", 200, unit="second")
+    mytracelight_sdk.metrics.count("test.counter", 1)
+    mytracelight_sdk.metrics.gauge("test.gauge", 42, unit="millisecond")
+    mytracelight_sdk.metrics.distribution("test.distribution", 200, unit="second")
 
     get_client().flush()
     metrics = [item.payload for item in items]
@@ -40,11 +40,11 @@ def test_metrics_basics(sentry_init, capture_items):
     assert metrics[2]["unit"] == "second"
 
 
-def test_metrics_with_attributes(sentry_init, capture_items):
-    sentry_init(release="1.0.0", environment="test", server_name="test-server")
+def test_metrics_with_attributes(mytracelight_init, capture_items):
+    mytracelight_init(release="1.0.0", environment="test", server_name="test-server")
     items = capture_items("trace_metric")
 
-    sentry_sdk.metrics.count(
+    mytracelight_sdk.metrics.count(
         "test.counter", 1, attributes={"endpoint": "/api/test", "status": "success"}
     )
 
@@ -59,18 +59,18 @@ def test_metrics_with_attributes(sentry_init, capture_items):
     assert metrics[0]["attributes"]["sentry.environment"] == "test"
 
     assert metrics[0]["attributes"][SPANDATA.SERVER_ADDRESS] == "test-server"
-    assert metrics[0]["attributes"]["sentry.sdk.name"].startswith("sentry.python")
+    assert metrics[0]["attributes"]["sentry.sdk.name"].startswith("mytracelight.python")
     assert metrics[0]["attributes"]["sentry.sdk.version"] == VERSION
 
 
-def test_metrics_with_user(sentry_init, capture_items):
-    sentry_init(data_collection={"user_info": True})
+def test_metrics_with_user(mytracelight_init, capture_items):
+    mytracelight_init(data_collection={"user_info": True})
     items = capture_items("trace_metric")
 
-    sentry_sdk.set_user(
+    mytracelight_sdk.set_user(
         {"id": "user-123", "email": "test@example.com", "username": "testuser"}
     )
-    sentry_sdk.metrics.count("test.user.counter", 1)
+    mytracelight_sdk.metrics.count("test.user.counter", 1)
 
     get_client().flush()
 
@@ -82,14 +82,14 @@ def test_metrics_with_user(sentry_init, capture_items):
     assert metrics[0]["attributes"]["user.name"] == "testuser"
 
 
-def test_metrics_no_user_if_user_info_off(sentry_init, capture_items):
-    sentry_init(data_collection={"user_info": False})
+def test_metrics_no_user_if_user_info_off(mytracelight_init, capture_items):
+    mytracelight_init(data_collection={"user_info": False})
     items = capture_items("trace_metric")
 
-    sentry_sdk.set_user(
+    mytracelight_sdk.set_user(
         {"id": "user-123", "email": "test@example.com", "username": "testuser"}
     )
-    sentry_sdk.metrics.count("test.user.counter", 1)
+    mytracelight_sdk.metrics.count("test.user.counter", 1)
 
     get_client().flush()
 
@@ -101,14 +101,14 @@ def test_metrics_no_user_if_user_info_off(sentry_init, capture_items):
     assert "user.name" not in metrics[0]["attributes"]
 
 
-def test_metrics_with_span(sentry_init, capture_items):
-    sentry_init(traces_sample_rate=1.0)
+def test_metrics_with_span(mytracelight_init, capture_items):
+    mytracelight_init(traces_sample_rate=1.0)
     items = capture_items("trace_metric")
 
-    with sentry_sdk.start_span(name="test-span") as segment:
-        sentry_sdk.metrics.count("test.span.counter", 1)
+    with mytracelight_sdk.start_span(name="test-span") as segment:
+        mytracelight_sdk.metrics.count("test.span.counter", 1)
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     metrics = [item.payload for item in items]
     assert len(metrics) == 1
@@ -118,12 +118,12 @@ def test_metrics_with_span(sentry_init, capture_items):
     assert metrics[0]["span_id"] == segment.span_id
 
 
-def test_metrics_tracing_without_performance(sentry_init, capture_items):
-    sentry_init()
+def test_metrics_tracing_without_performance(mytracelight_init, capture_items):
+    mytracelight_init()
     items = capture_items("trace_metric")
 
-    with sentry_sdk.isolation_scope() as isolation_scope:
-        sentry_sdk.metrics.count("test.span.counter", 1)
+    with mytracelight_sdk.isolation_scope() as isolation_scope:
+        mytracelight_sdk.metrics.count("test.span.counter", 1)
 
     get_client().flush()
 
@@ -139,7 +139,7 @@ def test_metrics_tracing_without_performance(sentry_init, capture_items):
     assert "span_id" not in metrics[0]
 
 
-def test_metrics_before_send(sentry_init, capture_items):
+def test_metrics_before_send(mytracelight_init, capture_items):
     before_metric_called = False
 
     def _before_metric(record, hint):
@@ -162,13 +162,13 @@ def test_metrics_before_send(sentry_init, capture_items):
         before_metric_called = True
         return record
 
-    sentry_init(
+    mytracelight_init(
         before_send_metric=_before_metric,
     )
     items = capture_items("trace_metric")
 
-    sentry_sdk.metrics.count("test.skip", 1)
-    sentry_sdk.metrics.count("test.keep", 1)
+    mytracelight_sdk.metrics.count("test.skip", 1)
+    mytracelight_sdk.metrics.count("test.keep", 1)
 
     get_client().flush()
 
@@ -180,17 +180,17 @@ def test_metrics_before_send(sentry_init, capture_items):
 
 @pytest.mark.tests_internal_exceptions
 def test_metrics_before_send_raises_does_not_crash_application(
-    sentry_init, capture_items
+    mytracelight_init, capture_items
 ):
     def _before_metric(record, hint):
         raise ValueError("before_send_metric error")
 
-    sentry_init(
+    mytracelight_init(
         before_send_metric=_before_metric,
     )
     items = capture_items("trace_metric")
 
-    sentry_sdk.metrics.count("test.keep", 1)
+    mytracelight_sdk.metrics.count("test.keep", 1)
 
     get_client().flush()
 
@@ -202,16 +202,16 @@ def test_metrics_before_send_raises_does_not_crash_application(
 
 @pytest.mark.tests_internal_exceptions
 def test_metrics_before_send_raises_records_callback_error(
-    sentry_init, capture_items, capture_record_lost_event_calls
+    mytracelight_init, capture_items, capture_record_lost_event_calls
 ):
     def _before_metric(record, hint):
         raise ValueError("before_send_metric error")
 
-    sentry_init(before_send_metric=_before_metric)
+    mytracelight_init(before_send_metric=_before_metric)
     items = capture_items("trace_metric")
     record_lost_event_calls = capture_record_lost_event_calls()
 
-    sentry_sdk.metrics.count("test.keep", 1)
+    mytracelight_sdk.metrics.count("test.keep", 1)
 
     get_client().flush()
 
@@ -228,16 +228,16 @@ def test_metrics_before_send_raises_records_callback_error(
 
 
 def test_metrics_before_send_returns_none_records_before_send(
-    sentry_init, capture_items, capture_record_lost_event_calls
+    mytracelight_init, capture_items, capture_record_lost_event_calls
 ):
     def _before_metric(record, hint):
         return None
 
-    sentry_init(before_send_metric=_before_metric)
+    mytracelight_init(before_send_metric=_before_metric)
     items = capture_items("trace_metric")
     record_lost_event_calls = capture_record_lost_event_calls()
 
-    sentry_sdk.metrics.count("test.drop", 1)
+    mytracelight_sdk.metrics.count("test.drop", 1)
 
     get_client().flush()
 
@@ -253,14 +253,14 @@ def test_metrics_before_send_returns_none_records_before_send(
     assert item.payload.json["items"][0]["name"] == "test.drop"
 
 
-def test_transport_format(sentry_init, capture_envelopes):
-    sentry_init(server_name="test-server", release="1.0.0")
+def test_transport_format(mytracelight_init, capture_envelopes):
+    mytracelight_init(server_name="test-server", release="1.0.0")
 
     envelopes = capture_envelopes()
 
-    sentry_sdk.metrics.count("test.counter", 1)
+    mytracelight_sdk.metrics.count("test.counter", 1)
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     assert len(envelopes) == 1
     assert len(envelopes[0].items) == 1
@@ -316,9 +316,9 @@ def test_transport_format(sentry_init, capture_envelopes):
     }
 
 
-def test_batcher_drops_metrics(sentry_init, monkeypatch):
-    sentry_init()
-    client = sentry_sdk.get_client()
+def test_batcher_drops_metrics(mytracelight_init, monkeypatch):
+    mytracelight_init()
+    client = mytracelight_sdk.get_client()
 
     def no_op_flush():
         pass
@@ -333,7 +333,7 @@ def test_batcher_drops_metrics(sentry_init, monkeypatch):
     monkeypatch.setattr(client.metrics_batcher, "_record_lost_func", record_lost_event)
 
     for i in range(10_005):  # 5 metrics over the hard limit
-        sentry_sdk.metrics.count("test.counter", 1)
+        mytracelight_sdk.metrics.count("test.counter", 1)
 
     assert len(lost_event_calls) == 5
     for lost_event_call in lost_event_calls:
@@ -352,19 +352,19 @@ def test_batcher_drops_metrics(sentry_init, monkeypatch):
         assert item.payload.json["items"][0]["name"] == "test.counter"
 
 
-def test_metric_gets_attributes_from_scopes(sentry_init, capture_items):
-    sentry_init()
+def test_metric_gets_attributes_from_scopes(mytracelight_init, capture_items):
+    mytracelight_init()
 
     items = capture_items("trace_metric")
 
-    global_scope = sentry_sdk.get_global_scope()
+    global_scope = mytracelight_sdk.get_global_scope()
     global_scope.set_attribute("global.attribute", "value")
 
-    with sentry_sdk.new_scope() as scope:
+    with mytracelight_sdk.new_scope() as scope:
         scope.set_attribute("current.attribute", "value")
-        sentry_sdk.metrics.count("test", 1)
+        mytracelight_sdk.metrics.count("test", 1)
 
-    sentry_sdk.metrics.count("test", 1)
+    mytracelight_sdk.metrics.count("test", 1)
 
     get_client().flush()
 
@@ -378,15 +378,15 @@ def test_metric_gets_attributes_from_scopes(sentry_init, capture_items):
     assert "current.attribute" not in metric2["attributes"]
 
 
-def test_metric_attributes_override_scope_attributes(sentry_init, capture_items):
-    sentry_init()
+def test_metric_attributes_override_scope_attributes(mytracelight_init, capture_items):
+    mytracelight_init()
 
     items = capture_items("trace_metric")
 
-    with sentry_sdk.new_scope() as scope:
+    with mytracelight_sdk.new_scope() as scope:
         scope.set_attribute("durable.attribute", "value1")
         scope.set_attribute("temp.attribute", "value1")
-        sentry_sdk.metrics.count("test", 1, attributes={"temp.attribute": "value2"})
+        mytracelight_sdk.metrics.count("test", 1, attributes={"temp.attribute": "value2"})
 
     get_client().flush()
 
@@ -397,19 +397,19 @@ def test_metric_attributes_override_scope_attributes(sentry_init, capture_items)
     assert metric["attributes"]["temp.attribute"] == "value2"
 
 
-def test_log_array_attributes(sentry_init, capture_envelopes):
+def test_log_array_attributes(mytracelight_init, capture_envelopes):
     """Test homogeneous list and tuple attributes, and fallback for inhomogeneous collections."""
 
-    sentry_init()
+    mytracelight_init()
 
     envelopes = capture_envelopes()
 
-    with sentry_sdk.new_scope() as scope:
+    with mytracelight_sdk.new_scope() as scope:
         scope.set_attribute("string_list.attribute", ["value1", "value2"])
         scope.set_attribute("int_tuple.attribute", (3, 2, 1, 4))
         scope.set_attribute("inhomogeneous_tuple.attribute", (3, 2.0, 1, 4))  # type: ignore[arg-type]
 
-        sentry_sdk.metrics.count(
+        mytracelight_sdk.metrics.count(
             "test",
             1,
             attributes={
@@ -453,7 +453,7 @@ def test_log_array_attributes(sentry_init, capture_envelopes):
     }
 
 
-def test_attributes_preserialized_in_before_send(sentry_init, capture_items):
+def test_attributes_preserialized_in_before_send(mytracelight_init, capture_items):
     """We don't surface user-held references to objects in attributes."""
 
     def before_send_metric(metric, _):
@@ -464,7 +464,7 @@ def test_attributes_preserialized_in_before_send(sentry_init, capture_items):
 
         return metric
 
-    sentry_init(before_send_metric=before_send_metric)
+    mytracelight_init(before_send_metric=before_send_metric)
 
     items = capture_items("trace_metric")
 
@@ -474,7 +474,7 @@ def test_attributes_preserialized_in_before_send(sentry_init, capture_items):
     instance = Cat()
     dictionary = {"color": "tortoiseshell"}
 
-    sentry_sdk.metrics.count(
+    mytracelight_sdk.metrics.count(
         "test.counter",
         1,
         attributes={
@@ -494,7 +494,7 @@ def test_attributes_preserialized_in_before_send(sentry_init, capture_items):
     assert isinstance(metric["attributes"]["dictionary"], str)
 
 
-def test_array_attributes_deep_copied_in_before_send(sentry_init):
+def test_array_attributes_deep_copied_in_before_send(mytracelight_init):
     """We don't surface user-held references to objects in attributes."""
 
     strings = ["value1", "value2"]
@@ -506,9 +506,9 @@ def test_array_attributes_deep_copied_in_before_send(sentry_init):
 
         return metric
 
-    sentry_init(before_send_metric=before_send_metric)
+    mytracelight_init(before_send_metric=before_send_metric)
 
-    sentry_sdk.metrics.count(
+    mytracelight_sdk.metrics.count(
         "test.counter",
         1,
         attributes={
@@ -526,7 +526,7 @@ def test_array_attributes_deep_copied_in_before_send(sentry_init):
     or not hasattr(os, "register_at_fork"),
     reason="requires POSIX fork and os.register_at_fork (Python 3.7+)",
 )
-def test_metrics_batcher_lock_reset_in_child_after_fork(sentry_init):
+def test_metrics_batcher_lock_reset_in_child_after_fork(mytracelight_init):
     """Regression test for the MetricsBatcher fork-deadlock fix.
 
     If os.fork() runs while another thread holds MetricsBatcher._lock,
@@ -536,8 +536,8 @@ def test_metrics_batcher_lock_reset_in_child_after_fork(sentry_init):
     the lock with a fresh one in the child and reset
     _flusher / _flusher_pid / _buffer / _active / _flush_event.
     """
-    sentry_init()
-    batcher = sentry_sdk.get_client().metrics_batcher
+    mytracelight_init()
+    batcher = mytracelight_sdk.get_client().metrics_batcher
     assert batcher is not None
 
     original_lock = batcher._lock

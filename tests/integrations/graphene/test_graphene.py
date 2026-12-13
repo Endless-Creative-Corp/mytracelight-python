@@ -4,12 +4,12 @@ from fastapi.testclient import TestClient
 from flask import Flask, jsonify, request
 from graphene import ObjectType, Schema, String
 
-import sentry_sdk
-from sentry_sdk.consts import OP
-from sentry_sdk.integrations.fastapi import FastApiIntegration
-from sentry_sdk.integrations.flask import FlaskIntegration
-from sentry_sdk.integrations.graphene import GrapheneIntegration
-from sentry_sdk.integrations.starlette import StarletteIntegration
+import mytracelight_sdk
+from mytracelight_sdk.consts import OP
+from mytracelight_sdk.integrations.fastapi import FastApiIntegration
+from mytracelight_sdk.integrations.flask import FlaskIntegration
+from mytracelight_sdk.integrations.graphene import GrapheneIntegration
+from mytracelight_sdk.integrations.starlette import StarletteIntegration
 
 DATA_COLLECTION_GRAPHQL_DOCUMENTS_PARAMS = [
     pytest.param(
@@ -41,9 +41,9 @@ class Query(ObjectType):
     DATA_COLLECTION_GRAPHQL_DOCUMENTS_PARAMS,
 )
 def test_document_data_collection_sync(
-    sentry_init, capture_events, data_collection, expect_api_target
+    mytracelight_init, capture_events, data_collection, expect_api_target
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[GrapheneIntegration(), FlaskIntegration()],
         data_collection=data_collection,
     )
@@ -81,9 +81,9 @@ def test_document_data_collection_sync(
     DATA_COLLECTION_GRAPHQL_DOCUMENTS_PARAMS,
 )
 def test_document_data_collection_async(
-    sentry_init, capture_events, data_collection, expect_api_target
+    mytracelight_init, capture_events, data_collection, expect_api_target
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[
             GrapheneIntegration(),
             FastApiIntegration(),
@@ -121,8 +121,8 @@ def test_document_data_collection_async(
         assert "data" not in event.get("request", {})
 
 
-def test_no_event_if_no_errors_async(sentry_init, capture_events):
-    sentry_init(
+def test_no_event_if_no_errors_async(mytracelight_init, capture_events):
+    mytracelight_init(
         integrations=[
             GrapheneIntegration(),
             FastApiIntegration(),
@@ -150,8 +150,8 @@ def test_no_event_if_no_errors_async(sentry_init, capture_events):
     assert len(events) == 0
 
 
-def test_no_event_if_no_errors_sync(sentry_init, capture_events):
-    sentry_init(
+def test_no_event_if_no_errors_sync(mytracelight_init, capture_events):
+    mytracelight_init(
         integrations=[
             GrapheneIntegration(),
             FlaskIntegration(),
@@ -178,8 +178,8 @@ def test_no_event_if_no_errors_sync(sentry_init, capture_events):
     assert len(events) == 0
 
 
-def test_graphql_span_holds_query_information(sentry_init, capture_items):
-    sentry_init(
+def test_graphql_span_holds_query_information(mytracelight_init, capture_items):
+    mytracelight_init(
         integrations=[GrapheneIntegration(), FlaskIntegration()],
         traces_sample_rate=1.0,
         default_integrations=False,
@@ -203,7 +203,7 @@ def test_graphql_span_holds_query_information(sentry_init, capture_items):
     client = sync_app.test_client()
     client.post("/graphql", json=query)
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     spans = [item.payload for item in items]
     assert len(spans) == 2
@@ -229,9 +229,9 @@ def test_graphql_span_holds_query_information(sentry_init, capture_items):
     DATA_COLLECTION_GRAPHQL_DOCUMENTS_PARAMS,
 )
 def test_graphql_span_data_collection_sync(
-    sentry_init, capture_items, data_collection, expect_document
+    mytracelight_init, capture_items, data_collection, expect_document
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[GrapheneIntegration(), FlaskIntegration()],
         traces_sample_rate=1.0,
         default_integrations=False,
@@ -257,7 +257,7 @@ def test_graphql_span_data_collection_sync(
     client = sync_app.test_client()
     client.post("/graphql", json=query)
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     spans = [item.payload for item in items]
     assert len(spans) == 2
@@ -286,9 +286,9 @@ def test_graphql_span_data_collection_sync(
     DATA_COLLECTION_GRAPHQL_DOCUMENTS_PARAMS,
 )
 def test_graphql_span_data_collection_async(
-    sentry_init, capture_items, data_collection, expect_document
+    mytracelight_init, capture_items, data_collection, expect_document
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[
             GrapheneIntegration(),
             FastApiIntegration(),
@@ -320,7 +320,7 @@ def test_graphql_span_data_collection_async(
     client = TestClient(async_app)
     client.post("/graphql", json=query)
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     spans = [item.payload for item in items]
     assert len(spans) == 2
@@ -344,8 +344,8 @@ def test_graphql_span_data_collection_async(
     assert graphql_span["parent_span_id"] == segment["span_id"]
 
 
-def test_breadcrumbs_hold_query_information_on_error(sentry_init, capture_items):
-    sentry_init(
+def test_breadcrumbs_hold_query_information_on_error(mytracelight_init, capture_items):
+    mytracelight_init(
         integrations=[
             GrapheneIntegration(),
         ],
@@ -370,7 +370,7 @@ def test_breadcrumbs_hold_query_information_on_error(sentry_init, capture_items)
     client = sync_app.test_client()
     client.post("/graphql", json=query)
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     events = [item.payload for item in items if item.type == "event"]
     assert len(events) == 1

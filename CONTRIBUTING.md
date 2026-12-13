@@ -1,8 +1,8 @@
-# Contributing to Sentry SDK for Python
+# Contributing to MyTraceLight SDK for Python
 
-We welcome contributions to `sentry-python` by the community.
+We welcome contributions to `mytracelight-python` by the community.
 
-This file outlines the process to contribute to the SDK itself. For contributing to the documentation, please see the [Contributing to Docs](https://docs.sentry.io/contributing/) page.
+This file outlines the process to contribute to the SDK itself. For contributing to the documentation, please see the [Contributing to Docs](https://docs.mytracelight.my.id/contributing/) page.
 
 ## Table of Contents
 
@@ -13,11 +13,10 @@ This file outlines the process to contribute to the SDK itself. For contributing
 - [Debugging](#debugging)
 - [Adding a New Integration](#adding-a-new-integration)
 - [Releasing a New Version](#releasing-a-new-version)
-- [Contributing to Sentry AWS Lambda Layer](#contributing-to-sentry-aws-lambda-layer)
+- [Contributing to MyTraceLight AWS Lambda Layer](#contributing-to-mytracelight-aws-lambda-layer)
 
 ## How to Report a Problem
 
-Please search the [issue tracker](https://github.com/getsentry/sentry-python/issues) before creating a new issue (a problem or an improvement request). Please also ask in our [Sentry Community on Discord](https://discord.com/invite/Ww9hbqr) before submitting a new issue. There are a ton of great people in our Discord community ready to help you!
 
 ## Submitting Changes
 
@@ -31,10 +30,10 @@ PRs that don't meet these requirements will be automatically closed. See [Automa
 
 ### Making Your Contribution
 
-- Fork the `sentry-python` repo and prepare your changes.
+- Fork the `mytracelight-python` repo and prepare your changes.
 - Add tests for your changes to `tests/`.
 - Run tests and make sure all of them pass.
-- Submit a pull request, referencing the issue(s) your changes address. Please follow our [commit message format](https://develop.sentry.dev/commit-messages/#commit-message-format) when naming your pull request.
+- Submit a pull request, referencing the issue(s) your changes address. Please follow our [commit message format](https://docs.mytracelight.my.id/develop/commit-messages/#commit-message-format) when naming your pull request.
 
 ### Pull Request Requirements
 
@@ -53,11 +52,11 @@ Mark your PR as "Ready for review" once:
 
 A PR should do one thing well. Don't mix functional changes with unrelated refactors or cleanup. Smaller, focused PRs are easier to review, reason about, and revert if needed.
 
-For the full set of PR standards, see the [code submission standard](https://develop.sentry.dev/sdk/getting-started/standards/code-submission/#pull-requests).
+For the full set of PR standards, see the [code submission standard](https://docs.mytracelight.my.id/develop/sdk/getting-started/standards/code-submission/#pull-requests).
 
 ### AI Use
 
-You are welcome to use whatever tools you prefer for making a contribution. However, any changes you propose have to be reviewed and tested by you, a human, first, before you submit a pull request with them for the Sentry team to review. If we feel like that didn't happen, we will close the PR outright. For example, we won't review visibly AI-generated PRs from an agent instructed to look for and "fix" open issues in the repo.
+You are welcome to use whatever tools you prefer for making a contribution. However, any changes you propose have to be reviewed and tested by you, a human, first, before you submit a pull request with them for the MyTraceLight team to review. If we feel like that didn't happen, we will close the PR outright. For example, we won't review visibly AI-generated PRs from an agent instructed to look for and "fix" open issues in the repo.
 
 ## Development Environment
 
@@ -69,14 +68,14 @@ On macOS, we recommend using `brew` to install Python. For Windows, we recommend
 
 ### Fork and Clone the Repo
 
-Before you can contribute, you will need to [fork the `sentry-python` repository](https://github.com/getsentry/sentry-python/fork). Then, clone the forked repository to your local development environment.
+Before you can contribute, you will need to [fork the `mytracelight-python` repository](https://github.com/enrichoalkalas01/mytracelight-python/fork). Then, clone the forked repository to your local development environment.
 
 ### Development Tooling
 
 We use [uv](https://docs.astral.sh/uv/) to manage the project's virtual environment and dev dependencies. Install uv following the [official instructions](https://docs.astral.sh/uv/getting-started/installation/), then run:
 
 ```bash
-cd sentry-python
+cd mytracelight-python
 uv sync
 ```
 
@@ -87,8 +86,8 @@ Invoke commands via `uv run <cmd>` (e.g. `uv run tox -e py3.14-common`).
 We use `ruff` to lint and format our code. Use the following commands:
 
 ```
-uv run ruff check --fix tests sentry_sdk
-uv run ruff format tests sentry_sdk
+uv run ruff check --fix tests mytracelight_sdk
+uv run ruff format tests mytracelight_sdk
 ```
 
 #### Typing
@@ -110,9 +109,9 @@ uv run prek install --prepare-hooks -f
 Now, prek will automatically lint your changes with `ruff`.
 
 
-### Install `sentry-python` in Editable Mode
+### Install `mytracelight-python` in Editable Mode
 
-Install `sentry-python` in [editable mode](https://pip.pypa.io/en/latest/topics/local-project-installs/#editable-installs). This will make any changes you make to the SDK code locally immediately effective without you having to reinstall or copy anything.
+Install `mytracelight-python` in [editable mode](https://pip.pypa.io/en/latest/topics/local-project-installs/#editable-installs). This will make any changes you make to the SDK code locally immediately effective without you having to reinstall or copy anything.
 
 ```bash
 pip install -e .
@@ -124,9 +123,8 @@ or
 uv add --editable .
 ```
 
-**Hint:** Sometimes you need a sample project to run your new changes to `sentry-python`. In this case install the sample project in the same virtualenv and you should be good to go.
+**Hint:** Sometimes you need a sample project to run your new changes to `mytracelight-python`. In this case install the sample project in the same virtualenv and you should be good to go.
 
-That's it. You should be ready to make changes, run tests, and make commits! If you experience any problems, please don't hesitate to ping us in our [Discord Community](https://discord.com/invite/Ww9hbqr).
 
 ## Running Tests
 
@@ -192,13 +190,13 @@ lldb -- ../../uwsgi/uwsgi --pythonpath "$PWD/.venv/lib/python3.14/site-packages"
   --need-app \
 ```
 
-### Troubleshooting "module not found" error in relation to the `sentry-sdk` when it's installed in editable mode
+### Troubleshooting "module not found" error in relation to the `mytracelight-sdk` when it's installed in editable mode
 
-If you are trying to debug a Django application such as that described above, and have the Sentry SDK installed in editable mode in the Django project, you will likely encounter this error because the editable package is not being found in the uWSGI's python path. To fix this, the above command needs to be updated to include a `--pythonpath` argument that passes in where your local `sentry-python` codebase is:
+If you are trying to debug a Django application such as that described above, and have the MyTraceLight SDK installed in editable mode in the Django project, you will likely encounter this error because the editable package is not being found in the uWSGI's python path. To fix this, the above command needs to be updated to include a `--pythonpath` argument that passes in where your local `mytracelight-python` codebase is:
 
 ```bash
 lldb -- ../../uwsgi/uwsgi --pythonpath "$PWD/.venv/lib/python3.14/site-packages" \
-  --pythonpath "<path-to-local-sentry-python-directory>" \
+  --pythonpath "<path-to-local-mytracelight-python-directory>" \
   --http :8000 \
   --module mysite.wsgi:application \
   --home "$PWD/.venv" \
@@ -214,13 +212,13 @@ The SDK runs as part of users' applications. Users do not expect their applicati
 
 So this means you should write the ugly code in the library to work around this?
 Well, there's another consequence of running on thousands of applications. Maintenance burden is higher than for application code, because all code paths of the SDK are hit across the enormous variety of applications the SDK finds itself in. The diversity includes different CPython versions, permutations of package versions, and operating systems.
-And once something you write is out there, you cannot change or remove it from the SDK without good reason (https://develop.sentry.dev/sdk/processes/breaking_changes/#introducing-breaking-changes).
+And once something you write is out there, you cannot change or remove it from the SDK without good reason (https://docs.mytracelight.my.id/develop/sdk/processes/breaking_changes/#introducing-breaking-changes).
 
 What's the concrete advice when writing a new integration?
 
 ### Requirements
 
-1. Are you supporting a product feature? Then ensure that product expectations are clearly documented in the [develop docs](https://develop.sentry.dev/sdk/). Requirements for a given Insight Module must be available under https://develop.sentry.dev/sdk/telemetry/traces/modules/.
+1. Are you supporting a product feature? Then ensure that product expectations are clearly documented in the [develop docs](https://docs.mytracelight.my.id/develop/sdk/). Requirements for a given Insight Module must be available under https://docs.mytracelight.my.id/develop/sdk/telemetry/traces/modules/.
 
 2. Confirm that all span, breadcrumb, log or metric attributes are defined in https://github.com/getsentry/sentry-conventions.
 
@@ -263,7 +261,7 @@ What's the concrete advice when writing a new integration?
 8. Obsess about the unhappy path.
   - Users are interested in seeing what went wrong when something doesn't work. The code in the `except` block should not be an afterthought.
   - Let exceptions bubble-up as far as possible when reporting unhandled exceptions.
-  - Preserve the user's original exception. Python chains exceptions when code in a `except` block throws, so if a `except` block in the SDK throws, the SDK exception takes the foreground ([#5188](https://github.com/getsentry/sentry-python/issues/5188)).
+  - Preserve the user's original exception. Python chains exceptions when code in a `except` block throws, so if a `except` block in the SDK throws, the SDK exception takes the foreground ([#5188](https://github.com/enrichoalkalas01/mytracelight-python/issues/5188)).
   - Please don't report exceptions that are caught further up in the library's call chain as unhandled.
 
 9. Make sure your changes don't break end user contracts. The SDK should never alter the expected behavior of the underlying library or framework from the user's perspective and it shouldn't have any side effects.
@@ -279,7 +277,7 @@ What's the concrete advice when writing a new integration?
   - Mocks are _very expensive_ to maintain, particularly when testing patches for fast-moving libraries.
   - Consider the minimum versions supported, and document in `_MIN_VERSIONS` in `integrations/__init__.py`.
   - Create a new folder in `tests/integrations/`, with an `__init__` file that skips the entire suite if the package is not installed.
-  - Add the test suite to the script generating our test matrix. See [`scripts/populate_tox/README.md`](https://github.com/getsentry/sentry-python/blob/master/scripts/populate_tox/README.md#add-a-new-test-suite).
+  - Add the test suite to the script generating our test matrix. See [`scripts/populate_tox/README.md`](https://github.com/enrichoalkalas01/mytracelight-python/blob/main/scripts/populate_tox/README.md#add-a-new-test-suite).
 
 12. Be careful patching decorators
   - Does the library's decorator apply to sync or async functions?
@@ -287,11 +285,11 @@ What's the concrete advice when writing a new integration?
 
 13. Avoid registering a new client or the like. The user drives the client, and the client owns integrations.
 
-14. Allow the user to turn off the integration by changing the client. Check `sentry_sdk.get_client().get_integration(MyIntegration)` from within your signal handlers or patches to see if your integration is still active before you do anything impactful (such as sending an event). If it's not active, the patch my be no-op.
+14. Allow the user to turn off the integration by changing the client. Check `mytracelight_sdk.get_client().get_integration(MyIntegration)` from within your signal handlers or patches to see if your integration is still active before you do anything impactful (such as sending an event). If it's not active, the patch my be no-op.
 
 ### Document
 
-1. Write the [docs](https://github.com/getsentry/sentry-docs). Follow the structure of [existing integration docs](https://docs.sentry.io/platforms/python/integrations/). And, please **make sure to add your integration to the table in `python/integrations/index.md`** (people often forget this step 🙂).
+1. Write the [docs](https://github.com/getsentry/sentry-docs). Follow the structure of [existing integration docs](https://docs.mytracelight.my.id/platforms/python/integrations/). And, please **make sure to add your integration to the table in `python/integrations/index.md`** (people often forget this step 🙂).
 
 2. Merge docs after new version has been released. The docs are built and deployed after each merge, so your changes should go live in a few minutes.
 
@@ -303,19 +301,19 @@ _(only relevant for Python SDK core team)_
 ### Prerequisites
 
 - All the changes that should be released must be on the `master` branch.
-- Every commit should follow the [Commit Message Format](https://develop.sentry.dev/commit-messages/#commit-message-format) convention.
+- Every commit should follow the [Commit Message Format](https://docs.mytracelight.my.id/develop/commit-messages/#commit-message-format) convention.
 - CHANGELOG.md is updated automatically. No human intervention is necessary, but you might want to consider polishing the changelog by hand to make it more user friendly by grouping related things together, adding small code snippets and links to docs, etc.
 
 ### Manual Process
 
-- On GitHub in the `sentry-python` repository, go to "Actions" and select the "Release" workflow.
+- On GitHub in the `mytracelight-python` repository, go to "Actions" and select the "Release" workflow.
 - Click on "Run workflow" on the right side, and make sure the `master` branch is selected.
 - Set the "Version to release" input field. Here you decide if it is a major, minor or patch release (see "Versioning Policy" below).
 - Click "Run Workflow".
 
 This will trigger [Craft](https://github.com/getsentry/craft) to prepare everything needed for a release. (For more information, see [craft prepare](https://github.com/getsentry/craft#craft-prepare-preparing-a-new-release).) At the end of this process a release issue is created in the [Publish](https://github.com/getsentry/publish) repository (example issue: https://github.com/getsentry/publish/issues/815).
 
-At the same time, the action will create a release branch in the `sentry-python` repository called `release/<version>`. You may want to check out this branch and polish the auto-generated `CHANGELOG.md` before proceeding by including code snippets, descriptions, reordering and reformatting entries, in order to make the changelog as useful and actionable to users as possible.
+At the same time, the action will create a release branch in the `mytracelight-python` repository called `release/<version>`. You may want to check out this branch and polish the auto-generated `CHANGELOG.md` before proceeding by including code snippets, descriptions, reordering and reformatting entries, in order to make the changelog as useful and actionable to users as possible.
 
 CI must be passing on the release branch; if there's any failure, Craft will not create a release.
 
@@ -339,14 +337,14 @@ We recommend to pin your version requirements against `2.x.*` or `2.x.y`.
 Either one of the following is fine:
 
 ```
-sentry-sdk>=2.0.0,<3.0.0
-sentry-sdk==2.4.0
+mytracelight-sdk>=2.0.0,<3.0.0
+mytracelight-sdk==2.4.0
 ```
 
 A major release `N` implies the previous release `N-1` will no longer receive updates. We generally do not backport bugfixes to older versions unless they are security relevant. However, feel free to ask for backports of specific commits on the bugtracker.
 
 
-## Contributing to Sentry AWS Lambda Layer
+## Contributing to MyTraceLight AWS Lambda Layer
 
 ### Development environment
 
@@ -358,7 +356,7 @@ We put together two helper functions that can help you with development:
 
   This script [scripts/aws/aws-deploy-local-layer.sh](scripts/aws/aws-deploy-local-layer.sh) will take the code you have checked out locally, create a Lambda layer out of it and deploy it to the `eu-central-1` region of your configured AWS account using `aws` CLI.
 
-  The Lambda layer will have the name `SentryPythonServerlessSDK-local-dev`
+  The Lambda layer will have the name `MyTraceLightPythonServerlessSDK-local-dev`
 
 - `./scripts/aws/aws-attach-layer-to-lambda-function.sh`
 

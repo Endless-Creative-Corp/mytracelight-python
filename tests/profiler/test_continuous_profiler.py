@@ -5,9 +5,9 @@ from unittest import mock
 
 import pytest
 
-import sentry_sdk
-from sentry_sdk.consts import VERSION
-from sentry_sdk.profiler.continuous_profiler import (
+import mytracelight_sdk
+from mytracelight_sdk.consts import VERSION
+from mytracelight_sdk.profiler.continuous_profiler import (
     get_profiler_id,
     is_profile_session_sampled,
     setup_continuous_profiler,
@@ -60,9 +60,9 @@ def wait_for_profiler_to_stop(envelopes, timeout=1.0):
 
 
 mock_sdk_info = {
-    "name": "sentry.python",
+    "name": "mytracelight.python",
     "version": VERSION,
-    "packages": [{"name": "pypi:sentry-sdk", "version": VERSION}],
+    "packages": [{"name": "pypi:mytracelight-sdk", "version": VERSION}],
 }
 
 
@@ -282,13 +282,13 @@ def assert_single_segment_without_profile_chunks(envelopes):
     ],
 )
 def test_continuous_profiler_auto_start_and_manual_stop(
-    sentry_init,
+    mytracelight_init,
     capture_envelopes,
     mode,
     teardown_profiling,
 ):
     options = make_options(mode=mode, auto_start=True)
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
         **options,
     )
@@ -297,36 +297,36 @@ def test_continuous_profiler_auto_start_and_manual_stop(
 
     thread = threading.current_thread()
 
-    with sentry_sdk.start_span(name="profiling"):
-        with sentry_sdk.start_span(name="op"):
+    with mytracelight_sdk.start_span(name="profiling"):
+        with mytracelight_sdk.start_span(name="op"):
             pass
 
     for _ in range(3):
         stop_profiler()
 
-        sentry_sdk.flush()
+        mytracelight_sdk.flush()
         assert_single_segment_with_profile_chunks(envelopes, thread)
 
         envelopes.clear()
 
-        with sentry_sdk.start_span(name="profiling"):
-            with sentry_sdk.start_span(name="op"):
+        with mytracelight_sdk.start_span(name="profiling"):
+            with mytracelight_sdk.start_span(name="op"):
                 time.sleep(0.05)
 
-        sentry_sdk.flush()
+        mytracelight_sdk.flush()
         assert_single_segment_without_profile_chunks(envelopes)
 
         start_profiler()
 
         envelopes.clear()
 
-        with sentry_sdk.start_span(name="profiling"):
-            with sentry_sdk.start_span(name="op"):
+        with mytracelight_sdk.start_span(name="profiling"):
+            with mytracelight_sdk.start_span(name="op"):
                 pass
 
     stop_profiler()
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     assert_single_segment_with_profile_chunks(envelopes, thread)
 
 
@@ -337,9 +337,9 @@ def test_continuous_profiler_auto_start_and_manual_stop(
         pytest.param("gevent", marks=requires_gevent),
     ],
 )
-@mock.patch("sentry_sdk.profiler.continuous_profiler.PROFILE_BUFFER_SECONDS", 0.01)
+@mock.patch("mytracelight_sdk.profiler.continuous_profiler.PROFILE_BUFFER_SECONDS", 0.01)
 def test_continuous_profiler_manual_start_and_stop_sampled(
-    sentry_init,
+    mytracelight_init,
     capture_envelopes,
     mode,
     teardown_profiling,
@@ -347,7 +347,7 @@ def test_continuous_profiler_manual_start_and_stop_sampled(
     options = make_options(
         mode=mode, profile_session_sample_rate=1.0, lifecycle="manual"
     )
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
         **options,
     )
@@ -361,9 +361,9 @@ def test_continuous_profiler_manual_start_and_stop_sampled(
 
         envelopes.clear()
 
-        with sentry_sdk.start_span(name="profiling"):
+        with mytracelight_sdk.start_span(name="profiling"):
             assert get_profiler_id() is not None, "profiler should be running"
-            with sentry_sdk.start_span(name="op"):
+            with mytracelight_sdk.start_span(name="op"):
                 time.sleep(0.1)
             assert get_profiler_id() is not None, "profiler should be running"
 
@@ -371,7 +371,7 @@ def test_continuous_profiler_manual_start_and_stop_sampled(
 
         stop_profiler()
 
-        sentry_sdk.flush()
+        mytracelight_sdk.flush()
         assert_single_segment_with_profile_chunks(envelopes, thread)
 
         # the profiler stops immediately in manual mode
@@ -379,13 +379,13 @@ def test_continuous_profiler_manual_start_and_stop_sampled(
 
         envelopes.clear()
 
-        with sentry_sdk.start_span(name="profiling"):
+        with mytracelight_sdk.start_span(name="profiling"):
             assert get_profiler_id() is None, "profiler should not be running"
-            with sentry_sdk.start_span(name="op"):
+            with mytracelight_sdk.start_span(name="op"):
                 time.sleep(0.1)
             assert get_profiler_id() is None, "profiler should not be running"
 
-        sentry_sdk.flush()
+        mytracelight_sdk.flush()
         assert_single_segment_without_profile_chunks(envelopes)
 
 
@@ -397,7 +397,7 @@ def test_continuous_profiler_manual_start_and_stop_sampled(
     ],
 )
 def test_continuous_profiler_manual_start_and_stop_unsampled(
-    sentry_init,
+    mytracelight_init,
     capture_envelopes,
     mode,
     teardown_profiling,
@@ -405,7 +405,7 @@ def test_continuous_profiler_manual_start_and_stop_unsampled(
     options = make_options(
         mode=mode, profile_session_sample_rate=0.0, lifecycle="manual"
     )
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
         **options,
     )
@@ -414,13 +414,13 @@ def test_continuous_profiler_manual_start_and_stop_unsampled(
 
     start_profiler()
 
-    with sentry_sdk.start_span(name="profiling"):
-        with sentry_sdk.start_span(name="op"):
+    with mytracelight_sdk.start_span(name="profiling"):
+        with mytracelight_sdk.start_span(name="op"):
             pass
 
     stop_profiler()
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     assert_single_segment_without_profile_chunks(envelopes)
 
 
@@ -431,9 +431,9 @@ def test_continuous_profiler_manual_start_and_stop_unsampled(
         pytest.param("gevent", marks=requires_gevent),
     ],
 )
-@mock.patch("sentry_sdk.profiler.continuous_profiler.DEFAULT_SAMPLING_FREQUENCY", 21)
+@mock.patch("mytracelight_sdk.profiler.continuous_profiler.DEFAULT_SAMPLING_FREQUENCY", 21)
 def test_continuous_profiler_auto_start_and_stop_sampled(
-    sentry_init,
+    mytracelight_init,
     capture_envelopes,
     mode,
     teardown_profiling,
@@ -441,7 +441,7 @@ def test_continuous_profiler_auto_start_and_stop_sampled(
     options = make_options(
         mode=mode, profile_session_sample_rate=1.0, lifecycle="trace"
     )
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
         **options,
     )
@@ -457,11 +457,11 @@ def test_continuous_profiler_auto_start_and_stop_sampled(
 
         profiler_ids = set()
 
-        with sentry_sdk.start_span(name="profiling 1"):
+        with mytracelight_sdk.start_span(name="profiling 1"):
             profiler_id = get_profiler_id()
             assert profiler_id is not None, "profiler should be running"
             profiler_ids.add(profiler_id)
-            with sentry_sdk.start_span(name="op"):
+            with mytracelight_sdk.start_span(name="op"):
                 time.sleep(0.1)
             profiler_id = get_profiler_id()
             assert profiler_id is not None, "profiler should be running"
@@ -475,11 +475,11 @@ def test_continuous_profiler_auto_start_and_stop_sampled(
         assert profiler_id is not None, "profiler should be running"
         profiler_ids.add(profiler_id)
 
-        with sentry_sdk.start_span(name="profiling 2"):
+        with mytracelight_sdk.start_span(name="profiling 2"):
             profiler_id = get_profiler_id()
             assert profiler_id is not None, "profiler should be running"
             profiler_ids.add(profiler_id)
-            with sentry_sdk.start_span(name="op"):
+            with mytracelight_sdk.start_span(name="op"):
                 time.sleep(0.1)
             profiler_id = get_profiler_id()
             assert profiler_id is not None, "profiler should be running"
@@ -490,7 +490,7 @@ def test_continuous_profiler_auto_start_and_stop_sampled(
         assert len(profiler_ids) == 1
         all_profiler_ids.add(profiler_ids.pop())
 
-        sentry_sdk.flush()
+        mytracelight_sdk.flush()
         assert_single_segment_with_profile_chunks(
             envelopes, thread, max_chunks=1, segments=2
         )
@@ -505,9 +505,9 @@ def test_continuous_profiler_auto_start_and_stop_sampled(
         pytest.param("gevent", marks=requires_gevent),
     ],
 )
-@mock.patch("sentry_sdk.profiler.continuous_profiler.PROFILE_BUFFER_SECONDS", 0.01)
+@mock.patch("mytracelight_sdk.profiler.continuous_profiler.PROFILE_BUFFER_SECONDS", 0.01)
 def test_continuous_profiler_auto_start_and_stop_unsampled(
-    sentry_init,
+    mytracelight_init,
     capture_envelopes,
     mode,
     teardown_profiling,
@@ -515,7 +515,7 @@ def test_continuous_profiler_auto_start_and_stop_unsampled(
     options = make_options(
         mode=mode, profile_session_sample_rate=0.0, lifecycle="trace"
     )
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
         **options,
     )
@@ -525,15 +525,15 @@ def test_continuous_profiler_auto_start_and_stop_unsampled(
     for _ in range(3):
         envelopes.clear()
 
-        with sentry_sdk.start_span(name="profiling"):
+        with mytracelight_sdk.start_span(name="profiling"):
             assert get_profiler_id() is None, "profiler should not be running"
-            with sentry_sdk.start_span(name="op"):
+            with mytracelight_sdk.start_span(name="op"):
                 time.sleep(0.05)
             assert get_profiler_id() is None, "profiler should not be running"
 
         assert get_profiler_id() is None, "profiler should not be running"
 
-        sentry_sdk.flush()
+        mytracelight_sdk.flush()
         assert_single_segment_without_profile_chunks(envelopes)
 
 
@@ -549,7 +549,7 @@ def test_continuous_profiler_auto_start_and_stop_unsampled(
     ],
 )
 def test_continuous_profiler_manual_start_and_stop_noop_when_using_trace_lifecycle(
-    sentry_init,
+    mytracelight_init,
     mode,
     class_name,
     teardown_profiling,
@@ -557,26 +557,26 @@ def test_continuous_profiler_manual_start_and_stop_noop_when_using_trace_lifecyc
     options = make_options(
         mode=mode, profile_session_sample_rate=0.0, lifecycle="trace"
     )
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
         **options,
     )
 
     with mock.patch(
-        f"sentry_sdk.profiler.continuous_profiler.{class_name}.ensure_running"
+        f"mytracelight_sdk.profiler.continuous_profiler.{class_name}.ensure_running"
     ) as mock_ensure_running:
         start_profiler()
         mock_ensure_running.assert_not_called()
 
     with mock.patch(
-        f"sentry_sdk.profiler.continuous_profiler.{class_name}.teardown"
+        f"mytracelight_sdk.profiler.continuous_profiler.{class_name}.teardown"
     ) as mock_teardown:
         stop_profiler()
         mock_teardown.assert_not_called()
 
 
 def test_continuous_profiler_run_does_not_null_buffer(
-    sentry_init,
+    mytracelight_init,
     capture_envelopes,
     teardown_profiling,
 ):
@@ -593,12 +593,12 @@ def test_continuous_profiler_run_does_not_null_buffer(
     The fix uses a local buffer reference for flushing and never sets
     self.buffer = None from run().
     """
-    from sentry_sdk.profiler import continuous_profiler as cp
+    from mytracelight_sdk.profiler import continuous_profiler as cp
 
     options = make_options(
         mode="thread", profile_session_sample_rate=1.0, lifecycle="manual"
     )
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
         **options,
     )
@@ -608,8 +608,8 @@ def test_continuous_profiler_run_does_not_null_buffer(
     # Start and verify profiler works
     start_profiler()
     envelopes.clear()
-    with sentry_sdk.start_span(name="profiling"):
-        with sentry_sdk.start_span(name="op"):
+    with mytracelight_sdk.start_span(name="profiling"):
+        with mytracelight_sdk.start_span(name="op"):
             pass
 
     # Get the scheduler and create a sentinel buffer.
@@ -620,7 +620,7 @@ def test_continuous_profiler_run_does_not_null_buffer(
     # Stop the profiler so the thread exits cleanly
     stop_profiler()
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     assert_single_segment_with_profile_chunks(envelopes, thread)
 
     # Now set up a fresh buffer and mark the scheduler as not running

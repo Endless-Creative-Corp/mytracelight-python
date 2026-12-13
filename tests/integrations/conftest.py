@@ -1,13 +1,13 @@
 import pytest
 
-import sentry_sdk
+import mytracelight_sdk
 
 
 @pytest.fixture
 def capture_exceptions(monkeypatch):
     def inner():
         errors = set()
-        old_capture_event = sentry_sdk.Scope.capture_event
+        old_capture_event = mytracelight_sdk.Scope.capture_event
 
         def capture_event(self, event, hint=None, scope=None):
             if hint:
@@ -16,7 +16,7 @@ def capture_exceptions(monkeypatch):
                     errors.add(error)
             return old_capture_event(self, event, hint=hint, scope=scope)
 
-        monkeypatch.setattr(sentry_sdk.Scope, "capture_event", capture_event)
+        monkeypatch.setattr(mytracelight_sdk.Scope, "capture_event", capture_event)
 
         return errors
 

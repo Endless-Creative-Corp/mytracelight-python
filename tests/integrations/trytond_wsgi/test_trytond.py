@@ -9,13 +9,13 @@ from trytond.exceptions import UserWarning as TrytondUserWarning
 from trytond.wsgi import app as trytond_app
 from werkzeug.test import Client
 
-import sentry_sdk
-from sentry_sdk.integrations.trytond import TrytondWSGIIntegration
+import mytracelight_sdk
+from mytracelight_sdk.integrations.trytond import TrytondWSGIIntegration
 from tests.conftest import unpack_werkzeug_response
 
 
 @pytest.fixture(scope="function")
-def app(sentry_init):
+def app(mytracelight_init):
     yield trytond_app
 
 
@@ -31,9 +31,9 @@ def get_client(app):
     "exception", [Exception("foo"), type("FooException", (Exception,), {})("bar")]
 )
 def test_exceptions_captured(
-    sentry_init, app, capture_exceptions, get_client, exception
+    mytracelight_init, app, capture_exceptions, get_client, exception
 ):
-    sentry_init(integrations=[TrytondWSGIIntegration()])
+    mytracelight_init(integrations=[TrytondWSGIIntegration()])
     exceptions = capture_exceptions()
 
     unittest.mock.sentinel.exception = exception
@@ -58,9 +58,9 @@ def test_exceptions_captured(
     ],
 )
 def test_trytonderrors_not_captured(
-    sentry_init, app, capture_exceptions, get_client, exception
+    mytracelight_init, app, capture_exceptions, get_client, exception
 ):
-    sentry_init(integrations=[TrytondWSGIIntegration()])
+    mytracelight_init(integrations=[TrytondWSGIIntegration()])
     exceptions = capture_exceptions()
 
     unittest.mock.sentinel.exception = exception
@@ -75,12 +75,12 @@ def test_trytonderrors_not_captured(
     assert not exceptions
 
 
-def test_rpc_error_page(sentry_init, app, get_client):
-    """Test that, after initializing the Trytond-SentrySDK integration
+def test_rpc_error_page(mytracelight_init, app, get_client):
+    """Test that, after initializing the Trytond-MyTraceLightSDK integration
     a custom error handler can be registered to the Trytond WSGI app so as to
     inform the event identifiers to the Tryton RPC client"""
 
-    sentry_init(integrations=[TrytondWSGIIntegration()])
+    mytracelight_init(integrations=[TrytondWSGIIntegration()])
 
     @app.route("/rpcerror", methods=["POST"])
     def _(request):
@@ -91,7 +91,7 @@ def test_rpc_error_page(sentry_init, app, get_client):
         if isinstance(e, TrytondBaseException):
             return
         else:
-            data = TrytondUserError("Sentry error.", str(e))
+            data = TrytondUserError("MyTraceLight error.", str(e))
             return app.make_response(request, data)
 
     client = get_client()
@@ -119,11 +119,11 @@ def test_rpc_error_page(sentry_init, app, get_client):
     data = json.loads(content)
     assert status == "200 OK"
     assert headers.get("Content-Type") == "application/json"
-    assert data == dict(id=42, error=["UserError", ["Sentry error.", "foo", None]])
+    assert data == dict(id=42, error=["UserError", ["MyTraceLight error.", "foo", None]])
 
 
-def test_span_origin(sentry_init, app, capture_items, get_client):
-    sentry_init(
+def test_span_origin(mytracelight_init, app, capture_items, get_client):
+    mytracelight_init(
         integrations=[TrytondWSGIIntegration()],
         traces_sample_rate=1.0,
     )
@@ -136,7 +136,7 @@ def test_span_origin(sentry_init, app, capture_items, get_client):
     client = get_client()
     client.get("/something")
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     (item,) = items
     span = item.payload

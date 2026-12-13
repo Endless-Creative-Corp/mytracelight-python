@@ -4,9 +4,9 @@ from threading import Thread
 
 import pytest
 
-import sentry_sdk
-from sentry_sdk import capture_message
-from sentry_sdk.integrations.threading import ThreadingIntegration
+import mytracelight_sdk
+from mytracelight_sdk import capture_message
+from mytracelight_sdk.integrations.threading import ThreadingIntegration
 
 original_start = Thread.start
 original_run = Thread.run
@@ -14,8 +14,8 @@ original_run = Thread.run
 
 @pytest.mark.filterwarnings("ignore:.*:pytest.PytestUnhandledThreadExceptionWarning")
 @pytest.mark.parametrize("integrations", [[ThreadingIntegration()], []])
-def test_handles_exceptions(sentry_init, capture_events, integrations):
-    sentry_init(default_integrations=False, integrations=integrations)
+def test_handles_exceptions(mytracelight_init, capture_events, integrations):
+    mytracelight_init(default_integrations=False, integrations=integrations)
     events = capture_events()
 
     def crash():
@@ -37,8 +37,8 @@ def test_handles_exceptions(sentry_init, capture_events, integrations):
 
 
 @pytest.mark.filterwarnings("ignore:.*:pytest.PytestUnhandledThreadExceptionWarning")
-def test_double_patching(sentry_init, capture_events):
-    sentry_init(default_integrations=False, integrations=[ThreadingIntegration()])
+def test_double_patching(mytracelight_init, capture_events):
+    mytracelight_init(default_integrations=False, integrations=[ThreadingIntegration()])
     events = capture_events()
 
     # XXX: Workaround for race condition in the py library's magic import
@@ -65,8 +65,8 @@ def test_double_patching(sentry_init, capture_events):
         assert exception["type"] == "ZeroDivisionError"
 
 
-def test_wrapper_attributes(sentry_init):
-    sentry_init(default_integrations=False, integrations=[ThreadingIntegration()])
+def test_wrapper_attributes(mytracelight_init):
+    mytracelight_init(default_integrations=False, integrations=[ThreadingIntegration()])
 
     def target():
         assert t.run.__name__ == "run"
@@ -92,25 +92,25 @@ def test_wrapper_attributes(sentry_init):
     (True, False),
     ids=["propagate_scope=True", "propagate_scope=False"],
 )
-def test_scope_data_not_leaked_in_threads(sentry_init, propagate_scope):
-    sentry_init(
+def test_scope_data_not_leaked_in_threads(mytracelight_init, propagate_scope):
+    mytracelight_init(
         integrations=[ThreadingIntegration(propagate_scope=propagate_scope)],
     )
 
-    sentry_sdk.set_tag("initial_tag", "initial_value")
-    initial_iso_scope = sentry_sdk.get_isolation_scope()
+    mytracelight_sdk.set_tag("initial_tag", "initial_value")
+    initial_iso_scope = mytracelight_sdk.get_isolation_scope()
 
     def do_some_work():
         # check if we have the initial scope data propagated into the thread
         if propagate_scope:
-            assert sentry_sdk.get_isolation_scope()._tags == {
+            assert mytracelight_sdk.get_isolation_scope()._tags == {
                 "initial_tag": "initial_value"
             }
         else:
-            assert sentry_sdk.get_isolation_scope()._tags == {}
+            assert mytracelight_sdk.get_isolation_scope()._tags == {}
 
         # change data in isolation scope in thread
-        sentry_sdk.set_tag("thread_tag", "thread_value")
+        mytracelight_sdk.set_tag("thread_tag", "thread_value")
 
     t = Thread(target=do_some_work)
     t.start()
@@ -127,24 +127,24 @@ def test_scope_data_not_leaked_in_threads(sentry_init, propagate_scope):
     (True, False),
     ids=["propagate_scope=True", "propagate_scope=False"],
 )
-def test_spans_from_multiple_threads(sentry_init, capture_items, propagate_scope):
-    sentry_init(
+def test_spans_from_multiple_threads(mytracelight_init, capture_items, propagate_scope):
+    mytracelight_init(
         traces_sample_rate=1.0,
         integrations=[ThreadingIntegration(propagate_scope=propagate_scope)],
     )
     items = capture_items("span")
 
     def do_some_work(number):
-        with sentry_sdk.start_span(name=f"inner-run-{number}") as span:
+        with mytracelight_sdk.start_span(name=f"inner-run-{number}") as span:
             inner_run_spans[number] = span
 
     threads = []
     outer_submit_spans = {}
     inner_run_spans = {}
 
-    with sentry_sdk.start_span(name="outer-seg", parent_span=None) as outer:
+    with mytracelight_sdk.start_span(name="outer-seg", parent_span=None) as outer:
         for number in range(5):
-            with sentry_sdk.start_span(name=f"outer-submit-{number}") as span:
+            with mytracelight_sdk.start_span(name=f"outer-submit-{number}") as span:
                 t = Thread(target=do_some_work, args=(number,))
                 t.start()
                 threads.append(t)
@@ -153,7 +153,7 @@ def test_spans_from_multiple_threads(sentry_init, capture_items, propagate_scope
         for t in threads:
             t.join()
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     spans = [item.payload for item in items]
     assert len(spans) == 11
@@ -188,29 +188,29 @@ def test_spans_from_multiple_threads(sentry_init, capture_items, propagate_scope
     (True, False),
     ids=["propagate_scope=True", "propagate_scope=False"],
 )
-def test_spans_from_threadpool(sentry_init, capture_items, propagate_scope):
-    sentry_init(
+def test_spans_from_threadpool(mytracelight_init, capture_items, propagate_scope):
+    mytracelight_init(
         traces_sample_rate=1.0,
         integrations=[ThreadingIntegration(propagate_scope=propagate_scope)],
     )
     items = capture_items()
 
     def do_some_work(number):
-        with sentry_sdk.start_span(name=f"inner-run-{number}") as span:
+        with mytracelight_sdk.start_span(name=f"inner-run-{number}") as span:
             inner_run_spans[number] = span
 
     outer_submit_spans = {}
     inner_run_spans = {}
 
-    with sentry_sdk.start_span(name="outer-seg") as outer:
+    with mytracelight_sdk.start_span(name="outer-seg") as outer:
         with futures.ThreadPoolExecutor(max_workers=1) as executor:
             for number in range(5):
-                with sentry_sdk.start_span(name=f"outer-submit-{number}") as span:
+                with mytracelight_sdk.start_span(name=f"outer-submit-{number}") as span:
                     outer_submit_spans[number] = span
                     future = executor.submit(do_some_work, number)
                     future.result()
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     spans = [item.payload for item in items]
     assert len(spans) == 11

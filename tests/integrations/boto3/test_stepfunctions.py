@@ -3,7 +3,7 @@ from datetime import datetime, timezone
 import pytest
 from botocore.stub import Stubber
 
-from sentry_sdk.consts import OP, SPANDATA
+from mytracelight_sdk.consts import OP, SPANDATA
 from tests.integrations.boto3.helpers import (
     capture_spans_by_op,
     require_botocore_model_fields,

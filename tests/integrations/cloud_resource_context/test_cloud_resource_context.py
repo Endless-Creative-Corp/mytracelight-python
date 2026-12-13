@@ -4,7 +4,7 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from sentry_sdk.integrations.cloud_resource_context import (
+from mytracelight_sdk.integrations.cloud_resource_context import (
     CLOUD_PLATFORM,
     CLOUD_PROVIDER,
 )
@@ -98,7 +98,7 @@ GCP_GCE_EXAMPLE_METADATA_PLAYLOAD_BYTES = bytes(
 
 
 def test_is_aws_http_error():
-    from sentry_sdk.integrations.cloud_resource_context import (
+    from mytracelight_sdk.integrations.cloud_resource_context import (
         CloudResourceContextIntegration,
     )
 
@@ -113,7 +113,7 @@ def test_is_aws_http_error():
 
 
 def test_is_aws_ok():
-    from sentry_sdk.integrations.cloud_resource_context import (
+    from mytracelight_sdk.integrations.cloud_resource_context import (
         CloudResourceContextIntegration,
     )
 
@@ -133,7 +133,7 @@ def test_is_aws_ok():
 
 
 def test_is_aw_exception():
-    from sentry_sdk.integrations.cloud_resource_context import (
+    from mytracelight_sdk.integrations.cloud_resource_context import (
         CloudResourceContextIntegration,
     )
 
@@ -180,7 +180,7 @@ def test_is_aw_exception():
     ],
 )
 def test_get_aws_context(http_status, response_data, expected_context):
-    from sentry_sdk.integrations.cloud_resource_context import (
+    from mytracelight_sdk.integrations.cloud_resource_context import (
         CloudResourceContextIntegration,
     )
 
@@ -195,7 +195,7 @@ def test_get_aws_context(http_status, response_data, expected_context):
 
 
 def test_is_gcp_http_error():
-    from sentry_sdk.integrations.cloud_resource_context import (
+    from mytracelight_sdk.integrations.cloud_resource_context import (
         CloudResourceContextIntegration,
     )
 
@@ -210,7 +210,7 @@ def test_is_gcp_http_error():
 
 
 def test_is_gcp_ok():
-    from sentry_sdk.integrations.cloud_resource_context import (
+    from mytracelight_sdk.integrations.cloud_resource_context import (
         CloudResourceContextIntegration,
     )
 
@@ -225,7 +225,7 @@ def test_is_gcp_ok():
 
 
 def test_is_gcp_exception():
-    from sentry_sdk.integrations.cloud_resource_context import (
+    from mytracelight_sdk.integrations.cloud_resource_context import (
         CloudResourceContextIntegration,
     )
 
@@ -269,7 +269,7 @@ def test_is_gcp_exception():
     ],
 )
 def test_get_gcp_context(http_status, response_data, expected_context):
-    from sentry_sdk.integrations.cloud_resource_context import (
+    from mytracelight_sdk.integrations.cloud_resource_context import (
         CloudResourceContextIntegration,
     )
 
@@ -295,7 +295,7 @@ def test_get_gcp_context(http_status, response_data, expected_context):
     ],
 )
 def test_get_cloud_provider(is_aws, is_gcp, expected_provider):
-    from sentry_sdk.integrations.cloud_resource_context import (
+    from mytracelight_sdk.integrations.cloud_resource_context import (
         CloudResourceContextIntegration,
     )
 
@@ -315,7 +315,7 @@ def test_get_cloud_provider(is_aws, is_gcp, expected_provider):
     ],
 )
 def test_get_cloud_resource_context_unsupported_providers(cloud_provider):
-    from sentry_sdk.integrations.cloud_resource_context import (
+    from mytracelight_sdk.integrations.cloud_resource_context import (
         CloudResourceContextIntegration,
     )
 
@@ -334,7 +334,7 @@ def test_get_cloud_resource_context_unsupported_providers(cloud_provider):
     ],
 )
 def test_get_cloud_resource_context_supported_providers(cloud_provider):
-    from sentry_sdk.integrations.cloud_resource_context import (
+    from mytracelight_sdk.integrations.cloud_resource_context import (
         CloudResourceContextIntegration,
     )
 
@@ -363,7 +363,7 @@ def test_get_cloud_resource_context_supported_providers(cloud_provider):
 def test_setup_once(
     cloud_provider, cloud_resource_context, warning_called, set_context_called
 ):
-    from sentry_sdk.integrations.cloud_resource_context import (
+    from mytracelight_sdk.integrations.cloud_resource_context import (
         CloudResourceContextIntegration,
     )
 
@@ -373,10 +373,10 @@ def test_setup_once(
     )
 
     with mock.patch(
-        "sentry_sdk.integrations.cloud_resource_context.set_context"
+        "mytracelight_sdk.integrations.cloud_resource_context.set_context"
     ) as fake_set_context:
         with mock.patch(
-            "sentry_sdk.integrations.cloud_resource_context.logger.warning"
+            "mytracelight_sdk.integrations.cloud_resource_context.logger.warning"
         ) as fake_warning:
             CloudResourceContextIntegration.setup_once()
 

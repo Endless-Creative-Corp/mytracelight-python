@@ -22,8 +22,8 @@ def test_unraisablehook(tmpdir, options, transport):
     app.write(
         dedent(
             """
-    from sentry_sdk import init, transport
-    from sentry_sdk.integrations.unraisablehook import UnraisablehookIntegration
+    from mytracelight_sdk import init, transport
+    from mytracelight_sdk.integrations.unraisablehook import UnraisablehookIntegration
 
     class Undeletable:
         def __del__(self):

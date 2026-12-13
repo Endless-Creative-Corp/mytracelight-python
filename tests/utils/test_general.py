@@ -3,9 +3,9 @@ import sys
 
 import pytest
 
-from sentry_sdk.ai.utils import _normalize_data
-from sentry_sdk.consts import EndpointType
-from sentry_sdk.utils import (
+from mytracelight_sdk.ai.utils import _normalize_data
+from mytracelight_sdk.consts import EndpointType
+from mytracelight_sdk.utils import (
     AnnotatedValue,
     BadDsn,
     Dsn,
@@ -52,11 +52,11 @@ def test_safe_repr_non_printable(prefix, character):
     assert character not in safe_repr(string.encode("utf-8"))
 
 
-def test_abs_path(sentry_init):
+def test_abs_path(mytracelight_init):
     """Check if abs_path is actually an absolute path. This can happen either
     with eval/exec like here, or when the file in the frame is relative to
     __main__"""
-    sentry_init()
+    mytracelight_init()
 
     code = compile("1/0", "test.py", "exec")
     try:
@@ -85,9 +85,9 @@ def test_filename():
 
     assert x("foo.bar", "path/to/foo/bar.py") == "path/to/foo/bar.py"
 
-    import sentry_sdk.utils
+    import mytracelight_sdk.utils
 
-    assert x("sentry_sdk.utils", sentry_sdk.utils.__file__) == "sentry_sdk/utils.py"
+    assert x("mytracelight_sdk.utils", mytracelight_sdk.utils.__file__) == "mytracelight_sdk/utils.py"
 
 
 def test_filename_module_file_is_none():
@@ -103,16 +103,16 @@ def test_filename_module_file_is_none():
     "given,expected_envelope",
     [
         (
-            "https://foobar@sentry.io/123",
-            "https://sentry.io/api/123/envelope/",
+            "https://foobar@mytracelight.my.id/123",
+            "https://mytracelight.my.id/api/123/envelope/",
         ),
         (
-            "https://foobar@sentry.io/bam/123",
-            "https://sentry.io/bam/api/123/envelope/",
+            "https://foobar@mytracelight.my.id/bam/123",
+            "https://mytracelight.my.id/bam/api/123/envelope/",
         ),
         (
-            "https://foobar@sentry.io/bam/baz/123",
-            "https://sentry.io/bam/baz/api/123/envelope/",
+            "https://foobar@mytracelight.my.id/bam/baz/123",
+            "https://mytracelight.my.id/bam/baz/api/123/envelope/",
         ),
     ],
 )
@@ -126,8 +126,8 @@ def test_parse_dsn_paths(given, expected_envelope):
 @pytest.mark.parametrize(
     "given,expected",
     [
-        ("https://foobar@sentry.io/123", None),
-        ("https://foobar@o1234.ingest.sentry.io/123", "1234"),
+        ("https://foobar@mytracelight.my.id/123", None),
+        ("https://foobar@o1234.ingest.mytracelight.my.id/123", "1234"),
     ],
 )
 def test_parse_dsn_org_id(given, expected):
@@ -138,11 +138,11 @@ def test_parse_dsn_org_id(given, expected):
 @pytest.mark.parametrize(
     "dsn",
     [
-        "https://foobar@sentry.io"
-        "https://foobar@sentry.io/"
-        "https://foobar@sentry.io/asdf"
-        "https://foobar@sentry.io/asdf/"
-        "https://foobar@sentry.io/asdf/123/"
+        "https://foobar@mytracelight.my.id"
+        "https://foobar@mytracelight.my.id/"
+        "https://foobar@mytracelight.my.id/asdf"
+        "https://foobar@mytracelight.my.id/asdf/"
+        "https://foobar@mytracelight.my.id/asdf/123/"
     ],
 )
 def test_parse_invalid_dsn(dsn):
@@ -153,9 +153,9 @@ def test_parse_invalid_dsn(dsn):
 @pytest.mark.parametrize(
     "dsn,error_message",
     [
-        ("foo://barbaz@sentry.io", "Unsupported scheme 'foo'"),
+        ("foo://barbaz@mytracelight.my.id", "Unsupported scheme 'foo'"),
         ("https://foobar@", "Missing hostname"),
-        ("https://@sentry.io", "Missing public key"),
+        ("https://@mytracelight.my.id", "Missing public key"),
     ],
 )
 def test_dsn_validations(dsn, error_message):

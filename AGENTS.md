@@ -23,8 +23,8 @@ Mypy and its type stubs live in the opt-in `typing` dependency group:
 ## Linting & Formatting
 
 Use **ruff** for linting and formatting:
-- `uv run ruff check --fix tests sentry_sdk`
-- `uv run ruff format tests sentry_sdk`
+- `uv run ruff check --fix tests mytracelight_sdk`
+- `uv run ruff format tests mytracelight_sdk`
 
 ## Auto-Generated Files
 
@@ -35,7 +35,7 @@ Do NOT edit these directly — modify source scripts instead:
 
 ## Adding Integrations to Test Suite
 
-1. Add minimum version to `_MIN_VERSIONS` in `sentry_sdk/integrations/__init__.py`
+1. Add minimum version to `_MIN_VERSIONS` in `mytracelight_sdk/integrations/__init__.py`
 2. Add config to `TEST_SUITE_CONFIG` in `scripts/populate_tox/config.py`
 3. Add to group in `scripts/split_tox_gh_actions/split_tox_gh_actions.py`
 4. Run `scripts/generate-test-files.sh`
@@ -97,6 +97,6 @@ When integrating with a package:
 - Avoid testing integration helpers or private methods directly.
 - Avoid testing things that can't realistically break.
 - Avoid duplicating tests (extend an existing one or use `parametrize`).
-- Assert on what Sentry captures with `capture_events`/`capture_items`.
-- Tests repeating boilerplate is ok. Each test should have its own `sentry_init` (if applicable), `capture_items`, etc. Don't pull these basic building blocks into a helper function.
+- Assert on what MyTraceLight captures with `capture_events`/`capture_items`.
+- Tests repeating boilerplate is ok. Each test should have its own `mytracelight_init` (if applicable), `capture_items`, etc. Don't pull these basic building blocks into a helper function.
 - When adding regression tests, they must fail without the fix. Verify that that's the case before committing them.

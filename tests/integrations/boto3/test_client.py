@@ -10,17 +10,17 @@ from botocore.exceptions import ClientError, EndpointConnectionError
 from botocore.response import StreamingBody
 from botocore.stub import Stubber
 
-import sentry_sdk
-from sentry_sdk import capture_message
-from sentry_sdk.consts import OP, SPANDATA
-from sentry_sdk.integrations.boto3 import Boto3Integration
-from sentry_sdk.integrations.boto3.consts import (
+import mytracelight_sdk
+from mytracelight_sdk import capture_message
+from mytracelight_sdk.consts import OP, SPANDATA
+from mytracelight_sdk.integrations.boto3 import Boto3Integration
+from mytracelight_sdk.integrations.boto3.consts import (
     AWS_RPC_SYSTEM_NAME,
     CLOUD_PROVIDER,
     ORIGIN,
 )
-from sentry_sdk.integrations.stdlib import StdlibIntegration
-from sentry_sdk.traces import Span
+from mytracelight_sdk.integrations.stdlib import StdlibIntegration
+from mytracelight_sdk.traces import Span
 from tests.conftest import ApproxDict
 from tests.integrations.boto3 import read_fixture
 from tests.integrations.boto3.aws_mock import Body, MockResponse
@@ -75,12 +75,12 @@ def streaming_s3_server():
     ["read", "read_exact", "context", "close"],
 )
 def test_streaming_span_order_and_scope(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     streaming_s3_server,
     consume,
 ):
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
         default_integrations=False,
         integrations=[Boto3Integration(), StdlibIntegration()],
@@ -98,19 +98,19 @@ def test_streaming_span_order_and_scope(
     request_client_spans = []
 
     def record_client_span(request, **kwargs):
-        request_client_spans.append(request.context["_sentrysdk_span"])
+        request_client_spans.append(request.context["_mytracelightsdk_span"])
 
     client.meta.events.register("request-created", record_client_span)
     items = capture_items()
 
-    with sentry_sdk.start_span(name="parent") as parent:
+    with mytracelight_sdk.start_span(name="parent") as parent:
         body = client.get_object(Bucket="bucket", Key="key")["Body"]
         assert len(request_client_spans) == 1
         request_client_span = request_client_spans[0]
 
         assert isinstance(request_client_span, Span)
         assert request_client_span.end_timestamp is None
-        assert sentry_sdk.get_current_span() is parent  # type: ignore[attr-defined]
+        assert mytracelight_sdk.get_current_span() is parent  # type: ignore[attr-defined]
 
         if consume == "read":
             assert body.read() == b"x"
@@ -126,16 +126,16 @@ def test_streaming_span_order_and_scope(
             body.close()
 
         assert request_client_span.end_timestamp is not None
-        assert sentry_sdk.get_current_span() is parent
+        assert mytracelight_sdk.get_current_span() is parent
 
-        probe = sentry_sdk.start_span(name="probe")
+        probe = mytracelight_sdk.start_span(name="probe")
         assert probe._parent_span_id == parent.span_id
         probe.end()
 
         body.close()
-        assert sentry_sdk.get_current_span() is parent
+        assert mytracelight_sdk.get_current_span() is parent
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     spans = [item.payload for item in items]
     client_spans = [
@@ -143,14 +143,14 @@ def test_streaming_span_order_and_scope(
         for span in spans
         if span["name"] == "S3.GetObject"
         and (
-            span.get("attributes", {}).get(SPANDATA.SENTRY_ORIGIN) == ORIGIN
-            and span.get("attributes", {}).get(SPANDATA.SENTRY_OP) == OP.OBJECT_GET
+            span.get("attributes", {}).get(SPANDATA.MYTRACELIGHT_ORIGIN) == ORIGIN
+            and span.get("attributes", {}).get(SPANDATA.MYTRACELIGHT_OP) == OP.OBJECT_GET
         )
     ]
     http_spans = [
         span
         for span in spans
-        if span.get("attributes", {}).get(SPANDATA.SENTRY_ORIGIN)
+        if span.get("attributes", {}).get(SPANDATA.MYTRACELIGHT_ORIGIN)
         == "auto.http.stdlib.httplib"
     ]
     stream_spans = [
@@ -158,7 +158,7 @@ def test_streaming_span_order_and_scope(
         for span in spans
         if span["name"] == "S3.GetObject"
         and (
-            span.get("attributes", {}).get(SPANDATA.SENTRY_OP) == OP.HTTP_CLIENT_STREAM
+            span.get("attributes", {}).get(SPANDATA.MYTRACELIGHT_OP) == OP.HTTP_CLIENT_STREAM
         )
     ]
     assert len(client_spans) == 1
@@ -183,12 +183,12 @@ def test_non_body_stream_delays_client_span(capture_items, client_factory):
     request_client_spans = []
 
     def record_client_span(request, **kwargs):
-        request_client_spans.append(request.context["_sentrysdk_span"])
+        request_client_spans.append(request.context["_mytracelightsdk_span"])
 
     client.meta.events.register("request-created", record_client_span)
 
     def invoke():
-        parent = sentry_sdk.get_current_span()
+        parent = mytracelight_sdk.get_current_span()
         with MockResponse(client, 200, {"content-length": "1"}, b"x"):
             response = client.get_object_annotation(
                 Bucket="bucket", Key="file.txt", AnnotationName="annotation"
@@ -197,10 +197,10 @@ def test_non_body_stream_delays_client_span(capture_items, client_factory):
         assert isinstance(body, StreamingBody)
         (request_client_span,) = request_client_spans
         assert request_client_span.end_timestamp is None
-        assert sentry_sdk.get_current_span() is parent
+        assert mytracelight_sdk.get_current_span() is parent
         body.close()
         assert request_client_span.end_timestamp is not None
-        assert sentry_sdk.get_current_span() is parent
+        assert mytracelight_sdk.get_current_span() is parent
 
     spans_by_op = _capture_boto3_spans_by_op(invoke, capture_items)
     (client_span,) = spans_by_op[OP.RPC]
@@ -213,7 +213,7 @@ def test_omit_url_data_if_parsing_fails(capture_items, client_factory):
     client = client_factory()
 
     with mock.patch(
-        "sentry_sdk.integrations.boto3._instrumentation.parse_url",
+        "mytracelight_sdk.integrations.boto3._instrumentation.parse_url",
         side_effect=ValueError,
     ) as parse_url:
         with MockResponse(client, 200, {}, b""):
@@ -278,9 +278,9 @@ URL_QUERY_PARAMS = [
 
 @pytest.mark.parametrize("init_kwargs, expected_query", URL_QUERY_PARAMS)
 def test_url_query_data_collection(
-    sentry_init, capture_items, init_kwargs, expected_query
+    mytracelight_init, capture_items, init_kwargs, expected_query
 ):
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
         integrations=[Boto3Integration()],
         default_integrations=False,
@@ -289,16 +289,16 @@ def test_url_query_data_collection(
     client = session.client("s3")
     items = capture_items("span")
 
-    with sentry_sdk.start_span(name="parent"), MockResponse(
+    with mytracelight_sdk.start_span(name="parent"), MockResponse(
         client, 200, {}, read_fixture("s3_list.xml")
     ):
         client.list_objects_v2(Bucket="bucket", Prefix="foo", ContinuationToken="abc")
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     (span,) = [
         item.payload
         for item in items
-        if item.payload.get("attributes", {}).get(SPANDATA.SENTRY_OP) == OP.OBJECT_LIST
+        if item.payload.get("attributes", {}).get(SPANDATA.MYTRACELIGHT_OP) == OP.OBJECT_LIST
     ]
     attributes = span.get("attributes", {})
 
@@ -325,8 +325,8 @@ def test_url_query_data_collection(
         ),
     ],
 )
-def test_breadcrumb(sentry_init, capture_events, data_collection, expected_query):
-    sentry_init(
+def test_breadcrumb(mytracelight_init, capture_events, data_collection, expected_query):
+    mytracelight_init(
         integrations=[Boto3Integration()],
         default_integrations=False,
         data_collection=data_collection,
@@ -360,7 +360,7 @@ def _mock_responses(client, status_codes):
     request_span_ids = []
 
     def record_request(request, **kwargs):
-        span = request.context.get("_sentrysdk_span")
+        span = request.context.get("_mytracelightsdk_span")
         assert span is not None
         request_span_ids.append(span.span_id)
 
@@ -492,9 +492,9 @@ def test_client_call_has_common_attributes(
 
     assert span["name"] == span_name
     assert span.get("end_timestamp") is not None
-    assert attributes[SPANDATA.SENTRY_OP] == expected_op
-    assert attributes[SPANDATA.SENTRY_ORIGIN] == ORIGIN
-    assert attributes[SPANDATA.SENTRY_KIND] == "client"
+    assert attributes[SPANDATA.MYTRACELIGHT_OP] == expected_op
+    assert attributes[SPANDATA.MYTRACELIGHT_ORIGIN] == ORIGIN
+    assert attributes[SPANDATA.MYTRACELIGHT_KIND] == "client"
     assert attributes[SPANDATA.CLOUD_PROVIDER] == CLOUD_PROVIDER
     assert attributes[SPANDATA.RPC_SYSTEM_NAME] == AWS_RPC_SYSTEM_NAME
     assert attributes[SPANDATA.RPC_SERVICE] == rpc_service
@@ -509,11 +509,11 @@ def test_client_call_has_common_attributes(
 
 
 def test_client_call_attributes_are_available_at_span_creation(
-    sentry_init, capture_items
+    mytracelight_init, capture_items
 ):
     # attribute-based filtering happens during span creation, at the same boundary
     # where creation attributes are made available for sampling decisions.
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
         integrations=[Boto3Integration()],
         ignore_spans=[
@@ -533,18 +533,18 @@ def test_client_call_attributes_are_available_at_span_creation(
     items = capture_items("span")
 
     with MockResponse(client, 200, {}, b""):
-        with sentry_sdk.start_span(name="parent") as parent:
+        with mytracelight_sdk.start_span(name="parent") as parent:
             response = client.head_object(Bucket="bucket", Key="foo")
             assert response["ResponseMetadata"]["HTTPStatusCode"] == 200
-            assert sentry_sdk.get_current_span() is parent
+            assert mytracelight_sdk.get_current_span() is parent
             assert SPANDATA.RPC_METHOD not in parent.get_attributes()
             assert SPANDATA.HTTP_REQUEST_METHOD not in parent.get_attributes()
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     client_spans = [
         item.payload
         for item in items
-        if item.payload.get("attributes", {}).get(SPANDATA.SENTRY_ORIGIN) == ORIGIN
+        if item.payload.get("attributes", {}).get(SPANDATA.MYTRACELIGHT_ORIGIN) == ORIGIN
     ]
     assert client_spans == []
 
@@ -683,7 +683,7 @@ def test_instrumentation_failure_does_not_change_response(
         raise RuntimeError("instrumentation failed")
 
     monkeypatch.setattr(
-        f"sentry_sdk.integrations.boto3._client.{failing_instrumentation}",
+        f"mytracelight_sdk.integrations.boto3._client.{failing_instrumentation}",
         fail_instrumentation,
     )
 
@@ -719,7 +719,7 @@ def test_error_attribute_extraction_failure_does_not_replace_original_exception(
 
     client.meta.events.register("before-parameter-build", raise_original_exception)
     monkeypatch.setattr(
-        "sentry_sdk.integrations.boto3._client._get_error_attributes",
+        "mytracelight_sdk.integrations.boto3._client._get_error_attributes",
         fail_attribute_extraction,
     )
 

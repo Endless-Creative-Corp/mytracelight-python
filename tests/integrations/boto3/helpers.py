@@ -5,18 +5,18 @@ import boto3
 import pytest
 from botocore.config import Config
 
-import sentry_sdk
-from sentry_sdk.consts import SPANDATA
-from sentry_sdk.integrations.boto3 import Boto3Integration
-from sentry_sdk.integrations.boto3.consts import ORIGIN
+import mytracelight_sdk
+from mytracelight_sdk.consts import SPANDATA
+from mytracelight_sdk.integrations.boto3 import Boto3Integration
+from mytracelight_sdk.integrations.boto3.consts import ORIGIN
 
 if TYPE_CHECKING:
-    from sentry_sdk._types import SpanJSON
+    from mytracelight_sdk._types import SpanJSON
 
 
 @pytest.fixture
-def client_factory(sentry_init, monkeypatch):
-    sentry_init(
+def client_factory(mytracelight_init, monkeypatch):
+    mytracelight_init(
         traces_sample_rate=1.0,
         integrations=[Boto3Integration()],
     )
@@ -101,15 +101,15 @@ def capture_spans_by_op(
 ):
     items = capture_items("span")
 
-    with sentry_sdk.start_span(name="parent"):
+    with mytracelight_sdk.start_span(name="parent"):
         invoke_client_method()
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans_by_op: Dict[Optional[str], List["SpanJSON"]] = {}
     for item in items:
         span = item.payload
-        if span["attributes"].get(SPANDATA.SENTRY_ORIGIN) == expected_origin:
+        if span["attributes"].get(SPANDATA.MYTRACELIGHT_ORIGIN) == expected_origin:
             spans_by_op.setdefault(
-                span["attributes"].get(SPANDATA.SENTRY_OP), []
+                span["attributes"].get(SPANDATA.MYTRACELIGHT_OP), []
             ).append(span)
     return spans_by_op

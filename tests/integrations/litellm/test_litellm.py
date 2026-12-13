@@ -7,7 +7,7 @@ from unittest import mock
 
 import pytest
 
-import sentry_sdk
+import mytracelight_sdk
 
 try:
     from unittest.mock import AsyncMock
@@ -36,17 +36,17 @@ from litellm.llms.custom_httpx.http_handler import AsyncHTTPHandler, HTTPHandler
 from openai import AsyncOpenAI, OpenAI
 from openai.types import CompletionUsage
 
-from sentry_sdk._types import BLOB_DATA_SUBSTITUTE
-from sentry_sdk.consts import OP, SPANDATA
-from sentry_sdk.integrations.litellm import (
+from mytracelight_sdk._types import BLOB_DATA_SUBSTITUTE
+from mytracelight_sdk.consts import OP, SPANDATA
+from mytracelight_sdk.integrations.litellm import (
     LiteLLMIntegration,
     _convert_message_parts,
     _failure_callback,
     _input_callback,
     _success_callback,
 )
-from sentry_sdk.integrations.stdlib import StdlibIntegration
-from sentry_sdk.utils import package_version
+from mytracelight_sdk.integrations.stdlib import StdlibIntegration
+from mytracelight_sdk.utils import package_version
 
 LITELLM_VERSION = package_version("litellm")
 
@@ -136,12 +136,12 @@ class MockCompletionResponse:
 
 def test_nonstreaming_chat_completion(
     reset_litellm_executor,
-    sentry_init,
+    mytracelight_init,
     capture_items,
     get_model_response,
     nonstreaming_chat_completions_model_response,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[LiteLLMIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -190,7 +190,7 @@ def test_nonstreaming_chat_completion(
 
         litellm_utils.executor.shutdown(wait=True)
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     chat_spans = list(
         x
@@ -224,12 +224,12 @@ def test_nonstreaming_chat_completion(
 
 def test_nonstreaming_chat_completion_no_sensitive_data(
     reset_litellm_executor,
-    sentry_init,
+    mytracelight_init,
     capture_items,
     get_model_response,
     nonstreaming_chat_completions_model_response,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[LiteLLMIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -278,7 +278,7 @@ def test_nonstreaming_chat_completion_no_sensitive_data(
 
         litellm_utils.executor.shutdown(wait=True)
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     chat_spans = list(
         x
@@ -306,12 +306,12 @@ def test_nonstreaming_chat_completion_no_sensitive_data(
 
 @pytest.mark.asyncio(loop_scope="session")
 async def test_async_nonstreaming_chat_completion(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     get_model_response,
     nonstreaming_chat_completions_model_response,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[LiteLLMIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -361,7 +361,7 @@ async def test_async_nonstreaming_chat_completion(
         await GLOBAL_LOGGING_WORKER.flush()
         await asyncio.sleep(0.5)
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     chat_spans = list(
         x
@@ -395,12 +395,12 @@ async def test_async_nonstreaming_chat_completion(
 
 @pytest.mark.asyncio(loop_scope="session")
 async def test_async_nonstreaming_chat_completion_no_sensitive_data(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     get_model_response,
     nonstreaming_chat_completions_model_response,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[LiteLLMIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -450,7 +450,7 @@ async def test_async_nonstreaming_chat_completion_no_sensitive_data(
         await GLOBAL_LOGGING_WORKER.flush()
         await asyncio.sleep(0.5)
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     chat_spans = list(
         x
@@ -478,13 +478,13 @@ async def test_async_nonstreaming_chat_completion_no_sensitive_data(
 
 def test_streaming_chat_completion(
     reset_litellm_executor,
-    sentry_init,
+    mytracelight_init,
     capture_items,
     get_model_response,
     server_side_event_chunks,
     streaming_chat_completions_model_response,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[LiteLLMIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -529,7 +529,7 @@ def test_streaming_chat_completion(
 
         streaming_handler.executor.shutdown(wait=True)
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     chat_spans = list(
         x
@@ -546,14 +546,14 @@ def test_streaming_chat_completion(
 
 @pytest.mark.asyncio(loop_scope="session")
 async def test_async_streaming_chat_completion(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     get_model_response,
     async_iterator,
     server_side_event_chunks,
     streaming_chat_completions_model_response,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[LiteLLMIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -601,7 +601,7 @@ async def test_async_streaming_chat_completion(
         await GLOBAL_LOGGING_WORKER.flush()
         await asyncio.sleep(0.5)
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     chat_spans = list(
         x
@@ -617,7 +617,7 @@ async def test_async_streaming_chat_completion(
 
 
 def test_embeddings_create(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     get_model_response,
     openai_embedding_model_response,
@@ -629,7 +629,7 @@ def test_embeddings_create(
     This test calls the actual litellm.embedding() function (not just callbacks)
     to ensure proper integration testing.
     """
-    sentry_init(
+    mytracelight_init(
         integrations=[LiteLLMIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -665,7 +665,7 @@ def test_embeddings_create(
 
         # Response is processed by litellm, so just check it exists
         assert response is not None
-        sentry_sdk.flush()
+        mytracelight_sdk.flush()
         spans = [item.payload for item in items]
         spans = list(
             x
@@ -692,7 +692,7 @@ def test_embeddings_create(
 
 @pytest.mark.asyncio(loop_scope="session")
 async def test_async_embeddings_create(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     get_model_response,
     openai_embedding_model_response,
@@ -704,7 +704,7 @@ async def test_async_embeddings_create(
     This test calls the actual litellm.embedding() function (not just callbacks)
     to ensure proper integration testing.
     """
-    sentry_init(
+    mytracelight_init(
         integrations=[LiteLLMIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -741,7 +741,7 @@ async def test_async_embeddings_create(
 
         # Response is processed by litellm, so just check it exists
         assert response is not None
-        sentry_sdk.flush()
+        mytracelight_sdk.flush()
         spans = [item.payload for item in items]
         spans = list(
             x
@@ -767,14 +767,14 @@ async def test_async_embeddings_create(
 
 
 def test_embeddings_create_with_list_input(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     get_model_response,
     openai_embedding_model_response,
     clear_litellm_cache,
 ):
     """Test embedding with list input."""
-    sentry_init(
+    mytracelight_init(
         integrations=[LiteLLMIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -811,7 +811,7 @@ def test_embeddings_create_with_list_input(
         # Response is processed by litellm, so just check it exists
         assert response is not None
 
-        sentry_sdk.flush()
+        mytracelight_sdk.flush()
         spans = [item.payload for item in items]
         spans = list(
             x
@@ -836,14 +836,14 @@ def test_embeddings_create_with_list_input(
 
 @pytest.mark.asyncio(loop_scope="session")
 async def test_async_embeddings_create_with_list_input(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     get_model_response,
     openai_embedding_model_response,
     clear_litellm_cache,
 ):
     """Test embedding with list input."""
-    sentry_init(
+    mytracelight_init(
         integrations=[LiteLLMIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -880,7 +880,7 @@ async def test_async_embeddings_create_with_list_input(
 
         # Response is processed by litellm, so just check it exists
         assert response is not None
-        sentry_sdk.flush()
+        mytracelight_sdk.flush()
         spans = [item.payload for item in items]
         spans = list(
             x
@@ -904,13 +904,13 @@ async def test_async_embeddings_create_with_list_input(
 
 
 def test_embeddings_no_sensitive_data(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     get_model_response,
     openai_embedding_model_response,
     clear_litellm_cache,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[LiteLLMIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -946,7 +946,7 @@ def test_embeddings_no_sensitive_data(
 
         # Response is processed by litellm, so just check it exists
         assert response is not None
-        sentry_sdk.flush()
+        mytracelight_sdk.flush()
         spans = [item.payload for item in items]
         spans = list(
             x
@@ -963,13 +963,13 @@ def test_embeddings_no_sensitive_data(
 
 @pytest.mark.asyncio(loop_scope="session")
 async def test_async_embeddings_no_sensitive_data(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     get_model_response,
     openai_embedding_model_response,
     clear_litellm_cache,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[LiteLLMIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -1006,7 +1006,7 @@ async def test_async_embeddings_no_sensitive_data(
 
         # Response is processed by litellm, so just check it exists
         assert response is not None
-        sentry_sdk.flush()
+        mytracelight_sdk.flush()
         spans = [item.payload for item in items]
         spans = list(
             x
@@ -1023,12 +1023,12 @@ async def test_async_embeddings_no_sensitive_data(
 
 def test_span_origin(
     reset_litellm_executor,
-    sentry_init,
+    mytracelight_init,
     capture_items,
     get_model_response,
     nonstreaming_chat_completions_model_response,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[LiteLLMIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -1068,7 +1068,7 @@ def test_span_origin(
 
         litellm_utils.executor.shutdown(wait=True)
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [
         item.payload
         for item in items
@@ -1079,7 +1079,7 @@ def test_span_origin(
 
 def test_multiple_providers(
     reset_litellm_executor,
-    sentry_init,
+    mytracelight_init,
     capture_items,
     get_model_response,
     nonstreaming_chat_completions_model_response,
@@ -1087,7 +1087,7 @@ def test_multiple_providers(
     nonstreaming_google_genai_model_response,
 ):
     """Test that the integration correctly identifies different providers."""
-    sentry_init(
+    mytracelight_init(
         integrations=[LiteLLMIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -1171,7 +1171,7 @@ def test_multiple_providers(
 
         litellm_utils.executor.shutdown(wait=True)
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     for span in spans:
         # The provider should be detected by litellm.get_llm_provider
@@ -1180,7 +1180,7 @@ def test_multiple_providers(
 
 @pytest.mark.asyncio(loop_scope="session")
 async def test_async_multiple_providers(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     get_model_response,
     nonstreaming_chat_completions_model_response,
@@ -1188,7 +1188,7 @@ async def test_async_multiple_providers(
     nonstreaming_google_genai_model_response,
 ):
     """Test that the integration correctly identifies different providers."""
-    sentry_init(
+    mytracelight_init(
         integrations=[LiteLLMIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -1275,7 +1275,7 @@ async def test_async_multiple_providers(
         await GLOBAL_LOGGING_WORKER.flush()
         await asyncio.sleep(0.5)
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     for span in spans:
         # The provider should be detected by litellm.get_llm_provider
@@ -1284,13 +1284,13 @@ async def test_async_multiple_providers(
 
 def test_additional_parameters(
     reset_litellm_executor,
-    sentry_init,
+    mytracelight_init,
     capture_items,
     get_model_response,
     nonstreaming_chat_completions_model_response,
 ):
     """Test that additional parameters are captured."""
-    sentry_init(
+    mytracelight_init(
         integrations=[LiteLLMIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -1334,7 +1334,7 @@ def test_additional_parameters(
 
         litellm_utils.executor.shutdown(wait=True)
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     chat_spans = list(
         x
@@ -1354,13 +1354,13 @@ def test_additional_parameters(
 
 @pytest.mark.asyncio(loop_scope="session")
 async def test_async_additional_parameters(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     get_model_response,
     nonstreaming_chat_completions_model_response,
 ):
     """Test that additional parameters are captured."""
-    sentry_init(
+    mytracelight_init(
         integrations=[LiteLLMIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -1405,7 +1405,7 @@ async def test_async_additional_parameters(
         await GLOBAL_LOGGING_WORKER.flush()
         await asyncio.sleep(0.5)
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     chat_spans = list(
         x
@@ -1425,13 +1425,13 @@ async def test_async_additional_parameters(
 
 def test_no_integration(
     reset_litellm_executor,
-    sentry_init,
+    mytracelight_init,
     capture_items,
     get_model_response,
     nonstreaming_chat_completions_model_response,
 ):
     """Test that when integration is not enabled, callbacks don't break."""
-    sentry_init(
+    mytracelight_init(
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
     )
@@ -1469,7 +1469,7 @@ def test_no_integration(
 
         litellm_utils.executor.shutdown(wait=True)
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     chat_spans = list(
         x
@@ -1482,13 +1482,13 @@ def test_no_integration(
 
 @pytest.mark.asyncio(loop_scope="session")
 async def test_async_no_integration(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     get_model_response,
     nonstreaming_chat_completions_model_response,
 ):
     """Test that when integration is not enabled, callbacks don't break."""
-    sentry_init(
+    mytracelight_init(
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
     )
@@ -1527,7 +1527,7 @@ async def test_async_no_integration(
         await GLOBAL_LOGGING_WORKER.flush()
         await asyncio.sleep(0.5)
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     chat_spans = list(
         x
@@ -1539,11 +1539,11 @@ async def test_async_no_integration(
 
 
 def test_response_without_usage(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
     """Test handling of responses without usage information."""
-    sentry_init(
+    mytracelight_init(
         integrations=[LiteLLMIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -1575,7 +1575,7 @@ def test_response_without_usage(
         datetime.now(),
     )
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     (span,) = (item.payload for item in items)
 
     # Span should still be created even without usage info
@@ -1583,9 +1583,9 @@ def test_response_without_usage(
     assert span["name"] == "chat gpt-3.5-turbo"
 
 
-def test_integration_setup(sentry_init):
+def test_integration_setup(mytracelight_init):
     """Test that the integration sets up the callbacks correctly."""
-    sentry_init(
+    mytracelight_init(
         integrations=[LiteLLMIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -1604,12 +1604,12 @@ IMAGE_DATA_URI = f"data:image/png;base64,{IMAGE_B64}"
 
 def test_binary_content_encoding_image_url(
     reset_litellm_executor,
-    sentry_init,
+    mytracelight_init,
     capture_items,
     get_model_response,
     nonstreaming_chat_completions_model_response,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[LiteLLMIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -1666,7 +1666,7 @@ def test_binary_content_encoding_image_url(
 
         litellm_utils.executor.shutdown(wait=True)
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     chat_spans = list(
         x
@@ -1699,12 +1699,12 @@ def test_binary_content_encoding_image_url(
 
 @pytest.mark.asyncio(loop_scope="session")
 async def test_async_binary_content_encoding_image_url(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     get_model_response,
     nonstreaming_chat_completions_model_response,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[LiteLLMIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -1762,7 +1762,7 @@ async def test_async_binary_content_encoding_image_url(
         await GLOBAL_LOGGING_WORKER.flush()
         await asyncio.sleep(0.5)
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     chat_spans = list(
         x
@@ -1795,12 +1795,12 @@ async def test_async_binary_content_encoding_image_url(
 
 def test_binary_content_encoding_mixed_content(
     reset_litellm_executor,
-    sentry_init,
+    mytracelight_init,
     capture_items,
     get_model_response,
     nonstreaming_chat_completions_model_response,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[LiteLLMIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -1858,7 +1858,7 @@ def test_binary_content_encoding_mixed_content(
 
         litellm_utils.executor.shutdown(wait=True)
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     chat_spans = list(
         x
@@ -1879,12 +1879,12 @@ def test_binary_content_encoding_mixed_content(
 
 @pytest.mark.asyncio(loop_scope="session")
 async def test_async_binary_content_encoding_mixed_content(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     get_model_response,
     nonstreaming_chat_completions_model_response,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[LiteLLMIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -1943,7 +1943,7 @@ async def test_async_binary_content_encoding_mixed_content(
         await GLOBAL_LOGGING_WORKER.flush()
         await asyncio.sleep(0.5)
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     chat_spans = list(
         x
@@ -1964,12 +1964,12 @@ async def test_async_binary_content_encoding_mixed_content(
 
 def test_binary_content_encoding_uri_type(
     reset_litellm_executor,
-    sentry_init,
+    mytracelight_init,
     capture_items,
     get_model_response,
     nonstreaming_chat_completions_model_response,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[LiteLLMIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -2024,7 +2024,7 @@ def test_binary_content_encoding_uri_type(
 
         litellm_utils.executor.shutdown(wait=True)
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     chat_spans = list(
         x
@@ -2052,12 +2052,12 @@ def test_binary_content_encoding_uri_type(
 
 @pytest.mark.asyncio(loop_scope="session")
 async def test_async_binary_content_encoding_uri_type(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     get_model_response,
     nonstreaming_chat_completions_model_response,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[LiteLLMIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
@@ -2114,7 +2114,7 @@ async def test_async_binary_content_encoding_uri_type(
         await GLOBAL_LOGGING_WORKER.flush()
         await asyncio.sleep(0.5)
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     chat_spans = list(
         x
@@ -2259,7 +2259,7 @@ def test_convert_message_parts_image_url_missing_url():
 )
 def test_chat_completion_data_collection(
     reset_litellm_executor,
-    sentry_init,
+    mytracelight_init,
     capture_items,
     get_model_response,
     nonstreaming_chat_completions_model_response,
@@ -2267,15 +2267,15 @@ def test_chat_completion_data_collection(
     expected_present,
     expected_absent,
 ):
-    sentry_init_kwargs = dict(
+    mytracelight_init_kwargs = dict(
         integrations=[LiteLLMIntegration()],
         disabled_integrations=[StdlibIntegration],
         traces_sample_rate=1.0,
     )
     if data_collection is not None:
-        sentry_init_kwargs["data_collection"] = data_collection
+        mytracelight_init_kwargs["data_collection"] = data_collection
 
-    sentry_init(**sentry_init_kwargs)
+    mytracelight_init(**mytracelight_init_kwargs)
 
     messages = [{"role": "user", "content": "Hello!"}]
 
@@ -2312,7 +2312,7 @@ def test_chat_completion_data_collection(
 
         litellm_utils.executor.shutdown(wait=True)
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     (span,) = [
         x

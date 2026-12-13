@@ -2,7 +2,7 @@ import sys
 
 import pytest
 
-from sentry_sdk.types import Event, Hint
+from mytracelight_sdk.types import Event, Hint
 
 
 @pytest.mark.skipif(

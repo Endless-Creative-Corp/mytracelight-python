@@ -3,10 +3,10 @@ from unittest import mock
 import pytest
 from fakeredis import FakeRedis
 
-import sentry_sdk
-from sentry_sdk import capture_message
-from sentry_sdk.consts import OP, SPANDATA
-from sentry_sdk.integrations.redis import RedisIntegration
+import mytracelight_sdk
+from mytracelight_sdk import capture_message
+from mytracelight_sdk.consts import OP, SPANDATA
+from mytracelight_sdk.integrations.redis import RedisIntegration
 
 MOCK_CONNECTION_POOL = mock.MagicMock()
 MOCK_CONNECTION_POOL.connection_kwargs = {
@@ -16,8 +16,8 @@ MOCK_CONNECTION_POOL.connection_kwargs = {
 }
 
 
-def test_basic(sentry_init, capture_events):
-    sentry_init(integrations=[RedisIntegration()])
+def test_basic(mytracelight_init, capture_events):
+    mytracelight_init(integrations=[RedisIntegration()])
     events = capture_events()
 
     connection = FakeRedis()
@@ -43,10 +43,10 @@ def test_basic(sentry_init, capture_events):
 
 
 def test_pii_data_redacted(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[RedisIntegration()],
         traces_sample_rate=1.0,
         data_collection={"database_query_data": False},
@@ -56,13 +56,13 @@ def test_pii_data_redacted(
 
     items = capture_items("span")
 
-    with sentry_sdk.start_span(name="custom parent"):
+    with mytracelight_sdk.start_span(name="custom parent"):
         connection.set("somekey1", "my secret string1")
         connection.set("somekey2", "my secret string2")
         connection.get("somekey2")
         connection.delete("somekey1", "somekey2")
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     assert len(items) == 5
     set1, set2, get, delete, parent = [item.payload for item in items]
@@ -91,12 +91,12 @@ def test_pii_data_redacted(
     ],
 )
 def test_data_collection_database_query_data(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     data_collection,
     expected_description,
 ):
-    sentry_init(
+    mytracelight_init(
         integrations=[RedisIntegration()],
         traces_sample_rate=1.0,
         data_collection=data_collection,
@@ -106,10 +106,10 @@ def test_data_collection_database_query_data(
 
     items = capture_items("span")
 
-    with sentry_sdk.start_span(name="custom parent"):
+    with mytracelight_sdk.start_span(name="custom parent"):
         connection.set("somekey1", "my secret string1")
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     assert len(items) == 2
     set_span, parent = [item.payload for item in items]
@@ -120,8 +120,8 @@ def test_data_collection_database_query_data(
     assert set_span["attributes"]["sentry.op"] == OP.DB_QUERY
 
 
-def test_no_data_truncation_by_default(sentry_init, capture_items):
-    sentry_init(
+def test_no_data_truncation_by_default(mytracelight_init, capture_items):
+    mytracelight_init(
         integrations=[RedisIntegration()],
         traces_sample_rate=1.0,
         data_collection={"database_query_data": True},
@@ -133,11 +133,11 @@ def test_no_data_truncation_by_default(sentry_init, capture_items):
 
     items = capture_items("span")
 
-    with sentry_sdk.start_span(name="custom parent"):
+    with mytracelight_sdk.start_span(name="custom parent"):
         connection.set("somekey1", long_string)
         connection.set("somekey2", short_string)
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     assert len(items) == 3
     set1, set2, parent = [item.payload for item in items]
@@ -154,8 +154,8 @@ def test_no_data_truncation_by_default(sentry_init, capture_items):
     )
 
 
-def test_breadcrumbs(sentry_init, capture_events):
-    sentry_init(
+def test_breadcrumbs(mytracelight_init, capture_events):
+    mytracelight_init(
         integrations=[RedisIntegration()],
         data_collection={"database_query_data": True},
     )
@@ -199,19 +199,19 @@ def test_breadcrumbs(sentry_init, capture_events):
     }
 
 
-def test_db_connection_attributes_client(sentry_init, capture_items):
-    sentry_init(
+def test_db_connection_attributes_client(mytracelight_init, capture_items):
+    mytracelight_init(
         traces_sample_rate=1.0,
         integrations=[RedisIntegration()],
     )
 
     items = capture_items("span")
 
-    with sentry_sdk.start_span(name="custom parent"):
+    with mytracelight_sdk.start_span(name="custom parent"):
         connection = FakeRedis(connection_pool=MOCK_CONNECTION_POOL)
         connection.get("foobar")
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     assert len(items) == 2
     redis_span, parent_span = items[0].payload, items[1].payload
@@ -228,15 +228,15 @@ def test_db_connection_attributes_client(sentry_init, capture_items):
     assert attrs[SPANDATA.SERVER_PORT] == 63791
 
 
-def test_db_connection_attributes_pipeline(sentry_init, capture_items):
-    sentry_init(
+def test_db_connection_attributes_pipeline(mytracelight_init, capture_items):
+    mytracelight_init(
         traces_sample_rate=1.0,
         integrations=[RedisIntegration()],
     )
 
     items = capture_items("span")
 
-    with sentry_sdk.start_span(name="custom parent"):
+    with mytracelight_sdk.start_span(name="custom parent"):
         connection = FakeRedis(connection_pool=MOCK_CONNECTION_POOL)
         pipeline = connection.pipeline(transaction=False)
         pipeline.get("foo")
@@ -244,7 +244,7 @@ def test_db_connection_attributes_pipeline(sentry_init, capture_items):
         pipeline.set("baz", 2)
         pipeline.execute()
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     assert len(items) == 2
     pipeline_span, parent_span = items[0].payload, items[1].payload
@@ -260,8 +260,8 @@ def test_db_connection_attributes_pipeline(sentry_init, capture_items):
     assert attrs[SPANDATA.SERVER_PORT] == 63791
 
 
-def test_span_origin(sentry_init, capture_items):
-    sentry_init(
+def test_span_origin(mytracelight_init, capture_items):
+    mytracelight_init(
         integrations=[RedisIntegration()],
         traces_sample_rate=1.0,
     )
@@ -270,7 +270,7 @@ def test_span_origin(sentry_init, capture_items):
 
     items = capture_items("span")
 
-    with sentry_sdk.start_span(name="custom parent"):
+    with mytracelight_sdk.start_span(name="custom parent"):
         # default case
         connection.set("somekey", "somevalue")
 
@@ -280,7 +280,7 @@ def test_span_origin(sentry_init, capture_items):
         pipeline.set("anotherkey", 1)
         pipeline.execute()
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     assert len(items) == 3
     set_span, pipeline_span, parent_span = [item.payload for item in items]

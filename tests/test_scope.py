@@ -4,14 +4,14 @@ from unittest import mock
 
 import pytest
 
-import sentry_sdk
-from sentry_sdk import (
+import mytracelight_sdk
+from mytracelight_sdk import (
     capture_exception,
     isolation_scope,
     new_scope,
 )
-from sentry_sdk.client import Client, NonRecordingClient
-from sentry_sdk.scope import (
+from mytracelight_sdk.client import Client, NonRecordingClient
+from mytracelight_sdk.scope import (
     Scope,
     ScopeType,
     register_external_propagation_context,
@@ -67,35 +67,35 @@ def test_scope_flags_copy():
     ]
 
 
-def test_set_user(sentry_init, capture_events):
-    sentry_init()
+def test_set_user(mytracelight_init, capture_events):
+    mytracelight_init()
     events = capture_events()
 
-    sentry_sdk.get_isolation_scope().set_user({"id": "42", "email": "bob@example.com"})
+    mytracelight_sdk.get_isolation_scope().set_user({"id": "42", "email": "bob@example.com"})
     capture_exception(NameError())
     assert events[-1]["user"] == {"id": "42", "email": "bob@example.com"}
 
-    sentry_sdk.get_isolation_scope().set_user(None)
+    mytracelight_sdk.get_isolation_scope().set_user(None)
     capture_exception(NameError())
     assert "user" not in events[-1]
 
 
 def test_set_user_none_values_are_dropped_when_copying_to_attributes(
-    sentry_init, capture_items
+    mytracelight_init, capture_items
 ):
-    sentry_init(
+    mytracelight_init(
         traces_sample_rate=1.0,
         data_collection={"user_info": True},
     )
     items = capture_items("span")
 
-    with sentry_sdk.start_span(name="test_segment"):
-        sentry_sdk.get_isolation_scope().set_user(
+    with mytracelight_sdk.start_span(name="test_segment"):
+        mytracelight_sdk.get_isolation_scope().set_user(
             {"email": "ada@beans.com", "username": None}
         )
         capture_exception(NameError())
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
 
     segment = items[0].payload
 
@@ -103,8 +103,8 @@ def test_set_user_none_values_are_dropped_when_copying_to_attributes(
     assert segment["attributes"]["user.email"] == "ada@beans.com"
 
 
-def test_merging(sentry_init, capture_events):
-    sentry_init()
+def test_merging(mytracelight_init, capture_events):
+    mytracelight_init()
 
     s = Scope()
     s.set_user({"id": "42"})
@@ -155,7 +155,7 @@ BAGGAGE_VALUE = (
     "sentry-user_id=Am%C3%A9lie, other-vendor-value-2=foo;bar;"
 )
 
-SENTRY_TRACE_VALUE = "771a43a4192642f0b136d5159a501700-1234567890abcdef-1"
+MYTRACELIGHT_TRACE_VALUE = "771a43a4192642f0b136d5159a501700-1234567890abcdef-1"
 
 
 @pytest.mark.parametrize(
@@ -163,15 +163,15 @@ SENTRY_TRACE_VALUE = "771a43a4192642f0b136d5159a501700-1234567890abcdef-1"
     [
         (
             {
-                "SENTRY_TRACE": SENTRY_TRACE_VALUE,
+                "MYTRACELIGHT_TRACE": MYTRACELIGHT_TRACE_VALUE,
             },
             {
-                "sentry-trace": SENTRY_TRACE_VALUE,
+                "sentry-trace": MYTRACELIGHT_TRACE_VALUE,
             },
         ),
         (
             {
-                "SENTRY_BAGGAGE": BAGGAGE_VALUE,
+                "MYTRACELIGHT_BAGGAGE": BAGGAGE_VALUE,
             },
             {
                 "baggage": BAGGAGE_VALUE,
@@ -179,49 +179,49 @@ SENTRY_TRACE_VALUE = "771a43a4192642f0b136d5159a501700-1234567890abcdef-1"
         ),
         (
             {
-                "SENTRY_TRACE": SENTRY_TRACE_VALUE,
-                "SENTRY_BAGGAGE": BAGGAGE_VALUE,
+                "MYTRACELIGHT_TRACE": MYTRACELIGHT_TRACE_VALUE,
+                "MYTRACELIGHT_BAGGAGE": BAGGAGE_VALUE,
             },
             {
-                "sentry-trace": SENTRY_TRACE_VALUE,
+                "sentry-trace": MYTRACELIGHT_TRACE_VALUE,
                 "baggage": BAGGAGE_VALUE,
             },
         ),
         (
             {
-                "SENTRY_USE_ENVIRONMENT": "",
-                "SENTRY_TRACE": SENTRY_TRACE_VALUE,
-                "SENTRY_BAGGAGE": BAGGAGE_VALUE,
+                "MYTRACELIGHT_USE_ENVIRONMENT": "",
+                "MYTRACELIGHT_TRACE": MYTRACELIGHT_TRACE_VALUE,
+                "MYTRACELIGHT_BAGGAGE": BAGGAGE_VALUE,
             },
             {
-                "sentry-trace": SENTRY_TRACE_VALUE,
+                "sentry-trace": MYTRACELIGHT_TRACE_VALUE,
                 "baggage": BAGGAGE_VALUE,
             },
         ),
         (
             {
-                "SENTRY_USE_ENVIRONMENT": "True",
-                "SENTRY_TRACE": SENTRY_TRACE_VALUE,
-                "SENTRY_BAGGAGE": BAGGAGE_VALUE,
+                "MYTRACELIGHT_USE_ENVIRONMENT": "True",
+                "MYTRACELIGHT_TRACE": MYTRACELIGHT_TRACE_VALUE,
+                "MYTRACELIGHT_BAGGAGE": BAGGAGE_VALUE,
             },
             {
-                "sentry-trace": SENTRY_TRACE_VALUE,
+                "sentry-trace": MYTRACELIGHT_TRACE_VALUE,
                 "baggage": BAGGAGE_VALUE,
             },
         ),
         (
             {
-                "SENTRY_USE_ENVIRONMENT": "no",
-                "SENTRY_TRACE": SENTRY_TRACE_VALUE,
-                "SENTRY_BAGGAGE": BAGGAGE_VALUE,
+                "MYTRACELIGHT_USE_ENVIRONMENT": "no",
+                "MYTRACELIGHT_TRACE": MYTRACELIGHT_TRACE_VALUE,
+                "MYTRACELIGHT_BAGGAGE": BAGGAGE_VALUE,
             },
             None,
         ),
         (
             {
-                "SENTRY_USE_ENVIRONMENT": "True",
+                "MYTRACELIGHT_USE_ENVIRONMENT": "True",
                 "MY_OTHER_VALUE": "asdf",
-                "SENTRY_RELEASE": "1.0.0",
+                "MYTRACELIGHT_RELEASE": "1.0.0",
             },
             None,
         ),
@@ -851,21 +851,21 @@ def test_set_tags():
     }, "Updating tags with empty dict changed tags"
 
 
-def test_last_event_id(sentry_init):
-    sentry_init(traces_sample_rate=1.0)
+def test_last_event_id(mytracelight_init):
+    mytracelight_init(traces_sample_rate=1.0)
 
     assert Scope.last_event_id() is None
 
-    sentry_sdk.capture_exception(Exception("test"))
+    mytracelight_sdk.capture_exception(Exception("test"))
 
     assert Scope.last_event_id() is not None
 
 
-def test_last_event_id_cleared(sentry_init):
-    sentry_init(traces_sample_rate=1.0)
+def test_last_event_id_cleared(mytracelight_init):
+    mytracelight_init(traces_sample_rate=1.0)
 
     # Make sure last_event_id is set
-    sentry_sdk.capture_exception(Exception("test"))
+    mytracelight_sdk.capture_exception(Exception("test"))
     assert Scope.last_event_id() is not None
 
     # Clearing the isolation scope should clear the last_event_id
@@ -884,8 +884,8 @@ def test_last_event_id_cleared(sentry_init):
     ],
 )
 def test_handle_error_on_token_reset_current_scope(error_cls, scope_manager):
-    with mock.patch("sentry_sdk.scope.capture_internal_exception") as mock_capture:
-        with mock.patch("sentry_sdk.scope._current_scope") as mock_token_var:
+    with mock.patch("mytracelight_sdk.scope.capture_internal_exception") as mock_capture:
+        with mock.patch("mytracelight_sdk.scope._current_scope") as mock_token_var:
             mock_token_var.reset.side_effect = error_cls()
 
             mock_token = mock.Mock()
@@ -916,10 +916,10 @@ def test_handle_error_on_token_reset_current_scope(error_cls, scope_manager):
     ],
 )
 def test_handle_error_on_token_reset_isolation_scope(error_cls, scope_manager):
-    with mock.patch("sentry_sdk.scope.capture_internal_exception") as mock_capture:
-        with mock.patch("sentry_sdk.scope._current_scope") as mock_current_scope:
+    with mock.patch("mytracelight_sdk.scope.capture_internal_exception") as mock_capture:
+        with mock.patch("mytracelight_sdk.scope._current_scope") as mock_current_scope:
             with mock.patch(
-                "sentry_sdk.scope._isolation_scope"
+                "mytracelight_sdk.scope._isolation_scope"
             ) as mock_isolation_scope:
                 mock_isolation_scope.reset.side_effect = error_cls()
                 mock_current_token = mock.Mock()
@@ -940,13 +940,13 @@ def test_handle_error_on_token_reset_isolation_scope(error_cls, scope_manager):
                 mock_current_scope.reset.assert_called_once_with(mock_current_token)
 
 
-def test_trace_context_tracing(sentry_init):
-    sentry_init(traces_sample_rate=1.0)
+def test_trace_context_tracing(mytracelight_init):
+    mytracelight_init(traces_sample_rate=1.0)
 
-    with sentry_sdk.start_span(name="seg") as segment:
-        with sentry_sdk.start_span(name="span1"):
-            with sentry_sdk.start_span(name="span2") as span:
-                trace_context = sentry_sdk.get_current_scope().get_trace_context()
+    with mytracelight_sdk.start_span(name="seg") as segment:
+        with mytracelight_sdk.start_span(name="span1"):
+            with mytracelight_sdk.start_span(name="span2") as span:
+                trace_context = mytracelight_sdk.get_current_scope().get_trace_context()
 
     assert trace_context["trace_id"] == segment.trace_id
     assert trace_context["span_id"] == span.span_id
@@ -954,15 +954,15 @@ def test_trace_context_tracing(sentry_init):
     assert "dynamic_sampling_context" in trace_context
 
 
-def test_trace_context_external_tracing(sentry_init):
-    sentry_init()
+def test_trace_context_external_tracing(mytracelight_init):
+    mytracelight_init()
 
     def external_propagation_context():
         return ("trace_id_foo", "span_id_bar")
 
     register_external_propagation_context(external_propagation_context)
 
-    scope = sentry_sdk.get_current_scope()
+    scope = mytracelight_sdk.get_current_scope()
 
     trace_context = scope.get_trace_context()
     assert trace_context["trace_id"] == "trace_id_foo"
@@ -974,11 +974,11 @@ def test_trace_context_external_tracing(sentry_init):
     remove_external_propagation_context()
 
 
-def test_trace_context_without_performance(sentry_init):
-    sentry_init()
+def test_trace_context_without_performance(mytracelight_init):
+    mytracelight_init()
 
-    with sentry_sdk.isolation_scope() as isolation_scope:
-        trace_context = sentry_sdk.get_current_scope().get_trace_context()
+    with mytracelight_sdk.isolation_scope() as isolation_scope:
+        trace_context = mytracelight_sdk.get_current_scope().get_trace_context()
 
     propagation_context = isolation_scope._propagation_context
     assert propagation_context is not None

@@ -5,8 +5,8 @@ from datetime import datetime, timezone
 import pytest
 from botocore.stub import Stubber
 
-from sentry_sdk.consts import SPANDATA
-from sentry_sdk.integrations.boto3.consts import AWS_RPC_SYSTEM_NAME, ORIGIN
+from mytracelight_sdk.consts import SPANDATA
+from mytracelight_sdk.integrations.boto3.consts import AWS_RPC_SYSTEM_NAME, ORIGIN
 from tests.integrations.boto3.helpers import (
     capture_spans_by_op,
     require_botocore_model_fields,
@@ -31,8 +31,8 @@ def _stubbed_span(client, capture_items, method, params, response):
     assert span["name"] == "S3.%s" % operation
     assert span.get("end_timestamp") is not None
     attributes = span.get("attributes", {})
-    assert attributes[SPANDATA.SENTRY_ORIGIN] == ORIGIN
-    assert attributes[SPANDATA.SENTRY_KIND] == "client"
+    assert attributes[SPANDATA.MYTRACELIGHT_ORIGIN] == ORIGIN
+    assert attributes[SPANDATA.MYTRACELIGHT_KIND] == "client"
     assert attributes[SPANDATA.CLOUD_PROVIDER] == "aws"
     assert attributes[SPANDATA.RPC_SYSTEM_NAME] == AWS_RPC_SYSTEM_NAME
     assert attributes[SPANDATA.RPC_SERVICE] == "S3"

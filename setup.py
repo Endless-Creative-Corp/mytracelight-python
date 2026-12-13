@@ -1,11 +1,11 @@
 #!/usr/bin/env python
 
 """
-Sentry-Python - Sentry SDK for Python
+MyTraceLight-Python - MyTraceLight SDK for Python
 =====================================
 
-**Sentry-Python is an SDK for Sentry.** Check out `GitHub
-<https://github.com/getsentry/sentry-python>`_ to find out more.
+**MyTraceLight-Python is an SDK for MyTraceLight.** Check out `GitHub
+<https://github.com/enrichoalkalas01/mytracelight-python>`_ to find out more.
 """
 
 import os
@@ -21,21 +21,21 @@ def get_file_text(file_name):
 
 
 setup(
-    name="sentry-sdk",
+    name="mytracelight-sdk",
     version="3.1.0",
-    author="Sentry Team and Contributors",
-    author_email="hello@sentry.io",
-    url="https://github.com/getsentry/sentry-python",
+    author="MyTraceLight Team and Contributors",
+    author_email="hello@mytracelight.my.id",
+    url="https://github.com/enrichoalkalas01/mytracelight-python",
     project_urls={
-        "Documentation": "https://docs.sentry.io/platforms/python/",
-        "Changelog": "https://github.com/getsentry/sentry-python/blob/master/CHANGELOG.md",
+        "Documentation": "https://docs.mytracelight.my.id/platforms/python/",
+        "Changelog": "https://github.com/enrichoalkalas01/mytracelight-python/blob/main/CHANGELOG.md",
     },
-    description="Python client for Sentry (https://sentry.io)",
+    description="Python client for MyTraceLight (https://mytracelight.my.id)",
     long_description=get_file_text("README.md"),
     long_description_content_type="text/markdown",
     packages=find_packages(exclude=("tests", "tests.*")),
     # PEP 561
-    package_data={"sentry_sdk": ["py.typed", "SETUP_CHECKLIST.md"]},
+    package_data={"mytracelight_sdk": ["py.typed", "SETUP_CHECKLIST.md"]},
     zip_safe=False,
     license_expression="MIT",
     python_requires=">=3.7",

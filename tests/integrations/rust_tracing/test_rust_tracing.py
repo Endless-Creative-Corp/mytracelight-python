@@ -3,9 +3,9 @@ from typing import Dict
 
 import pytest
 
-import sentry_sdk
-from sentry_sdk import capture_message
-from sentry_sdk.integrations.rust_tracing import (
+import mytracelight_sdk
+from mytracelight_sdk import capture_message
+from mytracelight_sdk.integrations.rust_tracing import (
     EventTypeMapping,
     RustTracingIntegration,
     RustTracingLayer,
@@ -64,7 +64,7 @@ class FakeRustTracing:
 
 
 def test_on_new_span_on_close(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
     rust_tracing = FakeRustTracing()
@@ -73,23 +73,23 @@ def test_on_new_span_on_close(
         initializer=rust_tracing.set_layer_impl,
         include_tracing_fields=True,
     )
-    sentry_init(
+    mytracelight_init(
         integrations=[integration],
         traces_sample_rate=1.0,
     )
     items = capture_items("span")
-    with sentry_sdk.start_span(name="custom parent"):
+    with mytracelight_sdk.start_span(name="custom parent"):
         rust_tracing.new_span(RustTracingLevel.Info, 3)
 
-        sentry_first_rust_span = sentry_sdk.get_current_span()
+        mytracelight_first_rust_span = mytracelight_sdk.get_current_span()
         rust_first_rust_span = rust_tracing.spans[3]
 
-        assert sentry_first_rust_span == rust_first_rust_span
+        assert mytracelight_first_rust_span == rust_first_rust_span
 
         rust_tracing.close_span(3)
-        assert sentry_sdk.get_current_span() != sentry_first_rust_span
+        assert mytracelight_sdk.get_current_span() != mytracelight_first_rust_span
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     assert len(spans) == 2
 
@@ -114,7 +114,7 @@ def test_on_new_span_on_close(
 
 
 def test_nested_on_new_span_on_close(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
     rust_tracing = FakeRustTracing()
@@ -123,38 +123,38 @@ def test_nested_on_new_span_on_close(
         initializer=rust_tracing.set_layer_impl,
         include_tracing_fields=True,
     )
-    sentry_init(
+    mytracelight_init(
         integrations=[integration],
         traces_sample_rate=1.0,
     )
     items = capture_items("span")
-    with sentry_sdk.start_span(name="custom parent"):
-        original_sentry_span = sentry_sdk.get_current_span()
+    with mytracelight_sdk.start_span(name="custom parent"):
+        original_mytracelight_span = mytracelight_sdk.get_current_span()
 
         rust_tracing.new_span(RustTracingLevel.Info, 3, index_arg=10)
-        sentry_first_rust_span = sentry_sdk.get_current_span()
+        mytracelight_first_rust_span = mytracelight_sdk.get_current_span()
         rust_first_rust_span = rust_tracing.spans[3]
 
         # Use a different `index_arg` value for the inner span to help
         # distinguish the two at the end of the test
         rust_tracing.new_span(RustTracingLevel.Info, 5, index_arg=9)
-        sentry_second_rust_span = sentry_sdk.get_current_span()
+        mytracelight_second_rust_span = mytracelight_sdk.get_current_span()
         rust_second_rust_span = rust_tracing.spans[5]
 
-        assert rust_second_rust_span == sentry_second_rust_span
+        assert rust_second_rust_span == mytracelight_second_rust_span
 
         rust_tracing.close_span(5)
 
-        # Ensure the current sentry span was moved back to the parent
-        sentry_span_after_close = sentry_sdk.get_current_span()
-        assert sentry_span_after_close == sentry_first_rust_span
-        assert sentry_span_after_close == rust_first_rust_span
+        # Ensure the current mytracelight span was moved back to the parent
+        mytracelight_span_after_close = mytracelight_sdk.get_current_span()
+        assert mytracelight_span_after_close == mytracelight_first_rust_span
+        assert mytracelight_span_after_close == rust_first_rust_span
 
         rust_tracing.close_span(3)
 
-        assert sentry_sdk.get_current_span() == original_sentry_span
+        assert mytracelight_sdk.get_current_span() == original_mytracelight_span
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     assert len(spans) == 3
 
@@ -191,26 +191,26 @@ def test_nested_on_new_span_on_close(
     assert second_span_data["version"] == "None"
 
 
-def test_on_new_span_without_active_span(sentry_init):
+def test_on_new_span_without_active_span(mytracelight_init):
     rust_tracing = FakeRustTracing()
     integration = RustTracingIntegration(
         "test_on_new_span_without_active_span", rust_tracing.set_layer_impl
     )
-    sentry_init(
+    mytracelight_init(
         integrations=[integration],
         traces_sample_rate=1.0,
     )
 
-    assert sentry_sdk.get_current_span() is None
+    assert mytracelight_sdk.get_current_span() is None
 
     # In streaming mode we do not create an orphan root segment when there
     # is no active span
     rust_tracing.new_span(RustTracingLevel.Info, 3)
-    assert sentry_sdk.get_current_span() is None
+    assert mytracelight_sdk.get_current_span() is None
 
 
 def test_on_event_exception(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
     rust_tracing = FakeRustTracing()
@@ -219,14 +219,14 @@ def test_on_event_exception(
         rust_tracing.set_layer_impl,
         event_type_mapping=_test_event_type_mapping,
     )
-    sentry_init(
+    mytracelight_init(
         integrations=[integration],
         traces_sample_rate=1.0,
     )
     items = capture_items("event")
-    sentry_sdk.get_isolation_scope().clear_breadcrumbs()
+    mytracelight_sdk.get_isolation_scope().clear_breadcrumbs()
 
-    with sentry_sdk.start_span(name="custom parent"):
+    with mytracelight_sdk.start_span(name="custom parent"):
         rust_tracing.new_span(RustTracingLevel.Info, 3)
 
         # Mapped to Exception
@@ -251,7 +251,7 @@ def test_on_event_exception(
 
 
 def test_on_event_breadcrumb(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
     rust_tracing = FakeRustTracing()
@@ -260,14 +260,14 @@ def test_on_event_breadcrumb(
         rust_tracing.set_layer_impl,
         event_type_mapping=_test_event_type_mapping,
     )
-    sentry_init(
+    mytracelight_init(
         integrations=[integration],
         traces_sample_rate=1.0,
     )
     items = capture_items("event")
-    sentry_sdk.get_isolation_scope().clear_breadcrumbs()
+    mytracelight_sdk.get_isolation_scope().clear_breadcrumbs()
 
-    with sentry_sdk.start_span(name="custom parent"):
+    with mytracelight_sdk.start_span(name="custom parent"):
         rust_tracing.new_span(RustTracingLevel.Info, 3)
 
         # Mapped to Breadcrumb
@@ -286,7 +286,7 @@ def test_on_event_breadcrumb(
 
 
 def test_on_event_event(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
     rust_tracing = FakeRustTracing()
@@ -295,14 +295,14 @@ def test_on_event_event(
         rust_tracing.set_layer_impl,
         event_type_mapping=_test_event_type_mapping,
     )
-    sentry_init(
+    mytracelight_init(
         integrations=[integration],
         traces_sample_rate=1.0,
     )
     items = capture_items("event")
-    sentry_sdk.get_isolation_scope().clear_breadcrumbs()
+    mytracelight_sdk.get_isolation_scope().clear_breadcrumbs()
 
-    with sentry_sdk.start_span(name="custom parent"):
+    with mytracelight_sdk.start_span(name="custom parent"):
         rust_tracing.new_span(RustTracingLevel.Info, 3)
 
         # Mapped to Event
@@ -327,7 +327,7 @@ def test_on_event_event(
 
 
 def test_on_event_ignored(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
     rust_tracing = FakeRustTracing()
@@ -336,14 +336,14 @@ def test_on_event_ignored(
         rust_tracing.set_layer_impl,
         event_type_mapping=_test_event_type_mapping,
     )
-    sentry_init(
+    mytracelight_init(
         integrations=[integration],
         traces_sample_rate=1.0,
     )
     items = capture_items("span")
-    sentry_sdk.get_isolation_scope().clear_breadcrumbs()
+    mytracelight_sdk.get_isolation_scope().clear_breadcrumbs()
 
-    with sentry_sdk.start_span(name="custom parent"):
+    with mytracelight_sdk.start_span(name="custom parent"):
         rust_tracing.new_span(RustTracingLevel.Info, 3)
 
         # Ignored
@@ -351,13 +351,13 @@ def test_on_event_ignored(
 
         rust_tracing.close_span(3)
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     assert spans[1]["is_segment"] is True
 
 
 def test_span_filter(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
     def span_filter(metadata: Dict[str, object]) -> bool:
@@ -375,30 +375,30 @@ def test_span_filter(
         span_filter=span_filter,
         include_tracing_fields=True,
     )
-    sentry_init(
+    mytracelight_init(
         integrations=[integration],
         traces_sample_rate=1.0,
     )
     items = capture_items("span")
-    with sentry_sdk.start_span(name="custom parent"):
-        original_sentry_span = sentry_sdk.get_current_span()
+    with mytracelight_sdk.start_span(name="custom parent"):
+        original_mytracelight_span = mytracelight_sdk.get_current_span()
 
         # Span is not ignored
         rust_tracing.new_span(RustTracingLevel.Info, 3, index_arg=10)
-        info_span = sentry_sdk.get_current_span()
+        info_span = mytracelight_sdk.get_current_span()
 
         # Span is ignored, current span should remain the same
         rust_tracing.new_span(RustTracingLevel.Trace, 5, index_arg=9)
-        assert sentry_sdk.get_current_span() == info_span
+        assert mytracelight_sdk.get_current_span() == info_span
 
         # Closing the filtered span should leave the current span alone
         rust_tracing.close_span(5)
-        assert sentry_sdk.get_current_span() == info_span
+        assert mytracelight_sdk.get_current_span() == info_span
 
         rust_tracing.close_span(3)
-        assert sentry_sdk.get_current_span() == original_sentry_span
+        assert mytracelight_sdk.get_current_span() == original_mytracelight_span
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     assert len(spans) == 2
     # The ignored span has index == 9
@@ -406,7 +406,7 @@ def test_span_filter(
 
 
 def test_record(
-    sentry_init,
+    mytracelight_init,
 ):
     rust_tracing = FakeRustTracing()
     integration = RustTracingIntegration(
@@ -414,24 +414,24 @@ def test_record(
         initializer=rust_tracing.set_layer_impl,
         include_tracing_fields=True,
     )
-    sentry_init(
+    mytracelight_init(
         integrations=[integration],
         traces_sample_rate=1.0,
     )
-    with sentry_sdk.start_span(name="custom parent"):
+    with mytracelight_sdk.start_span(name="custom parent"):
         rust_tracing.new_span(RustTracingLevel.Info, 3)
 
-        span_before_record = sentry_sdk.get_current_span()._to_json()
+        span_before_record = mytracelight_sdk.get_current_span()._to_json()
         assert span_before_record["attributes"]["version"] == "None"
 
         rust_tracing.record(3)
 
-        span_after_record = sentry_sdk.get_current_span()._to_json()
+        span_after_record = mytracelight_sdk.get_current_span()._to_json()
         assert span_after_record["attributes"]["version"] == "memoized"
 
 
 def test_record_in_ignored_span(
-    sentry_init,
+    mytracelight_init,
 ):
     def span_filter(metadata: Dict[str, object]) -> bool:
         # Just ignore Trace
@@ -444,21 +444,21 @@ def test_record_in_ignored_span(
         span_filter=span_filter,
         include_tracing_fields=True,
     )
-    sentry_init(
+    mytracelight_init(
         integrations=[integration],
         traces_sample_rate=1.0,
     )
-    with sentry_sdk.start_span(name="custom parent"):
+    with mytracelight_sdk.start_span(name="custom parent"):
         rust_tracing.new_span(RustTracingLevel.Info, 3)
 
-        span_before_record = sentry_sdk.get_current_span()._to_json()
+        span_before_record = mytracelight_sdk.get_current_span()._to_json()
         assert span_before_record["attributes"]["version"] == "None"
 
         rust_tracing.new_span(RustTracingLevel.Trace, 5)
         rust_tracing.record(5)
 
-        # `on_record()` should not do anything to the current Sentry span if the associated Rust span was ignored
-        span_after_record = sentry_sdk.get_current_span()._to_json()
+        # `on_record()` should not do anything to the current MyTraceLight span if the associated Rust span was ignored
+        span_after_record = mytracelight_sdk.get_current_span()._to_json()
         assert span_after_record["attributes"]["version"] == "None"
 
 
@@ -471,7 +471,7 @@ def test_record_in_ignored_span(
     ],
 )
 def test_include_tracing_fields(
-    sentry_init, include_tracing_fields, tracing_fields_expected
+    mytracelight_init, include_tracing_fields, tracing_fields_expected
 ):
     rust_tracing = FakeRustTracing()
     integration = RustTracingIntegration(
@@ -480,14 +480,14 @@ def test_include_tracing_fields(
         include_tracing_fields=include_tracing_fields,
     )
 
-    sentry_init(
+    mytracelight_init(
         integrations=[integration],
         traces_sample_rate=1.0,
     )
-    with sentry_sdk.start_span(name="custom parent"):
+    with mytracelight_sdk.start_span(name="custom parent"):
         rust_tracing.new_span(RustTracingLevel.Info, 3)
 
-        span_before_record = sentry_sdk.get_current_span()._to_json()
+        span_before_record = mytracelight_sdk.get_current_span()._to_json()
         if tracing_fields_expected:
             assert span_before_record["attributes"]["version"] == "None"
         else:
@@ -495,7 +495,7 @@ def test_include_tracing_fields(
 
         rust_tracing.record(3)
 
-        span_after_record = sentry_sdk.get_current_span()._to_json()
+        span_after_record = mytracelight_sdk.get_current_span()._to_json()
 
         if tracing_fields_expected:
             assert span_after_record["attributes"]["sentry.op"] == "function"

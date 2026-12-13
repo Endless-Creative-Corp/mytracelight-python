@@ -1,17 +1,17 @@
 import pytest
 
-from sentry_sdk.integrations.serverless import serverless_function
+from mytracelight_sdk.integrations.serverless import serverless_function
 
 
-def test_basic(sentry_init, capture_exceptions, monkeypatch):
-    sentry_init()
+def test_basic(mytracelight_init, capture_exceptions, monkeypatch):
+    mytracelight_init()
     exceptions = capture_exceptions()
 
     flush_calls = []
 
     @serverless_function
     def foo():
-        monkeypatch.setattr("sentry_sdk.flush", lambda: flush_calls.append(1))
+        monkeypatch.setattr("mytracelight_sdk.flush", lambda: flush_calls.append(1))
         1 / 0
 
     with pytest.raises(ZeroDivisionError):
@@ -23,13 +23,13 @@ def test_basic(sentry_init, capture_exceptions, monkeypatch):
     assert flush_calls == [1]
 
 
-def test_flush_disabled(sentry_init, capture_exceptions, monkeypatch):
-    sentry_init()
+def test_flush_disabled(mytracelight_init, capture_exceptions, monkeypatch):
+    mytracelight_init()
     exceptions = capture_exceptions()
 
     flush_calls = []
 
-    monkeypatch.setattr("sentry_sdk.flush", lambda: flush_calls.append(1))
+    monkeypatch.setattr("mytracelight_sdk.flush", lambda: flush_calls.append(1))
 
     @serverless_function(flush=False)
     def foo():

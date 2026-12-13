@@ -9,8 +9,8 @@ from langchain_core.messages import HumanMessage
 from langchain_core.outputs import ChatResult
 from langgraph.errors import GraphBubbleUp
 
-import sentry_sdk
-from sentry_sdk.consts import OP, SPANDATA
+import mytracelight_sdk
+from mytracelight_sdk.consts import OP, SPANDATA
 
 
 def mock_langgraph_imports():
@@ -33,7 +33,7 @@ def mock_langgraph_imports():
 
 mock_state_graph, mock_pregel = mock_langgraph_imports()
 
-from sentry_sdk.integrations.langgraph import (
+from mytracelight_sdk.integrations.langgraph import (
     LanggraphIntegration,
     _parse_langgraph_messages,
     _wrap_pregel_ainvoke,
@@ -138,11 +138,11 @@ class InterruptingChatModel(BaseChatModel):
 
 
 def test_pregel_invoke(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
     """Test Pregel.invoke() wrapper creates proper invoke_agent span."""
-    sentry_init(
+    mytracelight_init(
         integrations=[LanggraphIntegration()],
         traces_sample_rate=1.0,
         data_collection={
@@ -189,7 +189,7 @@ def test_pregel_invoke(
 
     assert result is not None
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     invoke_spans = [
         span
@@ -231,11 +231,11 @@ def test_pregel_invoke(
 
 
 def test_pregel_invoke_no_sensitive_data(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
     """Test Pregel.invoke() wrapper creates proper invoke_agent span."""
-    sentry_init(
+    mytracelight_init(
         integrations=[LanggraphIntegration()],
         traces_sample_rate=1.0,
         data_collection={
@@ -282,7 +282,7 @@ def test_pregel_invoke_no_sensitive_data(
 
     assert result is not None
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     invoke_spans = [
         span
@@ -304,11 +304,11 @@ def test_pregel_invoke_no_sensitive_data(
 
 
 def test_pregel_ainvoke(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
     """Test Pregel.ainvoke() async wrapper creates proper invoke_agent span."""
-    sentry_init(
+    mytracelight_init(
         integrations=[LanggraphIntegration()],
         traces_sample_rate=1.0,
         data_collection={
@@ -352,7 +352,7 @@ def test_pregel_ainvoke(
     result = asyncio.run(run_test())
     assert result is not None
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     invoke_spans = [
         span
@@ -386,11 +386,11 @@ def test_pregel_ainvoke(
 
 
 def test_pregel_ainvoke_no_sensitive_data(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
     """Test Pregel.ainvoke() async wrapper creates proper invoke_agent span."""
-    sentry_init(
+    mytracelight_init(
         integrations=[LanggraphIntegration()],
         traces_sample_rate=1.0,
         data_collection={
@@ -434,7 +434,7 @@ def test_pregel_ainvoke_no_sensitive_data(
     result = asyncio.run(run_test())
     assert result is not None
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     invoke_spans = [
         span
@@ -456,11 +456,11 @@ def test_pregel_ainvoke_no_sensitive_data(
 
 
 def test_pregel_invoke_error(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
     """Test error handling during graph execution."""
-    sentry_init(
+    mytracelight_init(
         integrations=[LanggraphIntegration()],
         traces_sample_rate=1.0,
         data_collection={
@@ -483,7 +483,7 @@ def test_pregel_invoke_error(
         wrapped_invoke = _wrap_pregel_invoke(original_invoke)
         wrapped_invoke(pregel, test_state)
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     invoke_spans = [
         span
@@ -497,11 +497,11 @@ def test_pregel_invoke_error(
 
 
 def test_pregel_ainvoke_error(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
     """Test error handling during async graph execution."""
-    sentry_init(
+    mytracelight_init(
         integrations=[LanggraphIntegration()],
         traces_sample_rate=1.0,
         data_collection={
@@ -527,7 +527,7 @@ def test_pregel_ainvoke_error(
 
     asyncio.run(run_error_test())
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     invoke_spans = [
         span
@@ -542,12 +542,12 @@ def test_pregel_ainvoke_error(
 
 @pytest.mark.parametrize("graph_name", ["my_graph", None, ""])
 def test_pregel_invoke_with_different_graph_names(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     graph_name,
 ):
     """Test Pregel.invoke() with different graph name scenarios."""
-    sentry_init(
+    mytracelight_init(
         integrations=[LanggraphIntegration()],
         traces_sample_rate=1.0,
         data_collection={
@@ -571,7 +571,7 @@ def test_pregel_invoke_with_different_graph_names(
     wrapped_invoke = _wrap_pregel_invoke(original_invoke)
     wrapped_invoke(pregel, {"messages": []})
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     invoke_spans = [
         span
@@ -640,11 +640,11 @@ def test_complex_message_parsing():
 
 
 def test_extraction_functions_complex_scenario(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
     """Test extraction functions with complex scenarios including multiple messages and edge cases."""
-    sentry_init(
+    mytracelight_init(
         integrations=[LanggraphIntegration()],
         traces_sample_rate=1.0,
         data_collection={
@@ -695,7 +695,7 @@ def test_extraction_functions_complex_scenario(
 
     assert result is not None
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     invoke_spans = [
         span
@@ -724,11 +724,11 @@ def test_extraction_functions_complex_scenario(
 
 
 def test_langgraph_message_role_mapping(
-    sentry_init,
+    mytracelight_init,
     capture_items,
 ):
     """Test that Langgraph integration properly maps message roles like 'ai' to 'assistant'"""
-    sentry_init(
+    mytracelight_init(
         integrations=[LanggraphIntegration()],
         traces_sample_rate=1.0,
         data_collection={
@@ -760,12 +760,12 @@ def test_langgraph_message_role_mapping(
     items = capture_items("span")
 
     # Use the wrapped invoke function directly
-    from sentry_sdk.integrations.langgraph import _wrap_pregel_invoke
+    from mytracelight_sdk.integrations.langgraph import _wrap_pregel_invoke
 
     wrapped_invoke = _wrap_pregel_invoke(lambda self, state_data: {"result": "success"})
     wrapped_invoke(pregel, state_data)
 
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     span = next(item.payload for item in items)
 
     # Verify that the span was created correctly
@@ -799,8 +799,8 @@ def test_langgraph_message_role_mapping(
     assert "ai" not in roles
 
 
-def test_graph_bubble_up_ignored(sentry_init, capture_items):
-    sentry_init(
+def test_graph_bubble_up_ignored(mytracelight_init, capture_items):
+    mytracelight_init(
         integrations=[LanggraphIntegration()],
     )
 
@@ -814,7 +814,7 @@ def test_graph_bubble_up_ignored(sentry_init, capture_items):
 
 
 def _invoke_span_data(items_or_events):
-    sentry_sdk.flush()
+    mytracelight_sdk.flush()
     spans = [item.payload for item in items_or_events]
     invoke_spans = [
         span
@@ -843,7 +843,7 @@ def _invoke_span_data(items_or_events):
     ],
 )
 def test_pregel_ainvoke_gates_inputs_and_outputs_independently(
-    sentry_init,
+    mytracelight_init,
     capture_items,
     data_collection,
     expect_inputs,
@@ -856,7 +856,7 @@ def test_pregel_ainvoke_gates_inputs_and_outputs_independently(
     if data_collection is not None:
         init_kwargs["data_collection"] = data_collection
 
-    sentry_init(**init_kwargs)
+    mytracelight_init(**init_kwargs)
 
     test_state = {"messages": [MockMessage("What is the weather?", name="user")]}
     pregel = MockPregelInstance("async_graph")
