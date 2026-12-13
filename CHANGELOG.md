@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Rebranded as MyTraceLight (based on upstream 3.1.0)
+
 ## 3.1.0
 
 ### New Features ✨
