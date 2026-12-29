@@ -1,4 +1,4 @@
 include LICENSE
 include mytracelight_sdk/py.typed
 include mytracelight_sdk/SETUP_CHECKLIST.md
-graft tests
+prune tests

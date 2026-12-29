@@ -52,7 +52,7 @@ INSTALLED_APPS = [
 
 class TestMiddleware(MiddlewareMixin):
     def process_request(self, request):
-        # https://github.com/enrichoalkalas01/mytracelight-python/issues/837 -- We should
+        # https://github.com/Endless-Creative-Corp/mytracelight-python/issues/837 -- We should
         # not touch the resolver_match because apparently people rely on it.
         if request.resolver_match:
             assert not getattr(request.resolver_match.callback, "__wrapped__", None)

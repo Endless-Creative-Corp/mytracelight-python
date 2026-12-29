@@ -784,7 +784,7 @@ def test_reentrant_add_does_not_deadlock(mytracelight_init, capture_envelopes):
     This covers the scenario where GC emits a ResourceWarning during
     _to_envelope_item (or _flush_event.wait/set), and the warning is
     routed through the logging integration back into batcher.add().
-    See https://github.com/enrichoalkalas01/mytracelight-python/issues/5681
+    See https://github.com/Endless-Creative-Corp/mytracelight-python/issues/5681
     """
     mytracelight_init()
     capture_envelopes()

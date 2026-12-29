@@ -5,7 +5,7 @@ MyTraceLight-Python - MyTraceLight SDK for Python
 =====================================
 
 **MyTraceLight-Python is an SDK for MyTraceLight.** Check out `GitHub
-<https://github.com/enrichoalkalas01/mytracelight-python>`_ to find out more.
+<https://github.com/Endless-Creative-Corp/mytracelight-python>`_ to find out more.
 """
 
 import os
@@ -25,10 +25,10 @@ setup(
     version="3.1.0",
     author="MyTraceLight Team and Contributors",
     author_email="hello@mytracelight.my.id",
-    url="https://github.com/enrichoalkalas01/mytracelight-python",
+    url="https://github.com/Endless-Creative-Corp/mytracelight-python",
     project_urls={
-        "Documentation": "https://docs.mytracelight.my.id/platforms/python/",
-        "Changelog": "https://github.com/enrichoalkalas01/mytracelight-python/blob/main/CHANGELOG.md",
+        "Documentation": "https://mytracelight.my.id/docs",
+        "Changelog": "https://github.com/Endless-Creative-Corp/mytracelight-python/blob/main/CHANGELOG.md",
     },
     description="Python client for MyTraceLight (https://mytracelight.my.id)",
     long_description=get_file_text("README.md"),

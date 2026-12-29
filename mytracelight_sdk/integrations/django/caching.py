@@ -139,7 +139,7 @@ def _get_address_port(
 
     # TODO: location can also be an array of locations
     #       see: https://docs.djangoproject.com/en/5.0/topics/cache/#redis
-    #       GitHub issue: https://github.com/enrichoalkalas01/mytracelight-python/issues/3062
+    #       GitHub issue: https://github.com/Endless-Creative-Corp/mytracelight-python/issues/3062
     if not isinstance(location, str):
         return None, None
 

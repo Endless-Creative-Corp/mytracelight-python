@@ -288,7 +288,7 @@ class EventHandler(_BaseHandler):
         # exc_info may also be any falsy value due to Python stdlib being
         # liberal with what it receives and Celery's billiard being "liberal"
         # with what it sends. See
-        # https://github.com/enrichoalkalas01/mytracelight-python/issues/904
+        # https://github.com/Endless-Creative-Corp/mytracelight-python/issues/904
         if record.exc_info and record.exc_info[0] is not None:
             event, hint = event_from_exception(
                 record.exc_info,

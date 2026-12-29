@@ -68,7 +68,7 @@ On macOS, we recommend using `brew` to install Python. For Windows, we recommend
 
 ### Fork and Clone the Repo
 
-Before you can contribute, you will need to [fork the `mytracelight-python` repository](https://github.com/enrichoalkalas01/mytracelight-python/fork). Then, clone the forked repository to your local development environment.
+Before you can contribute, you will need to [fork the `mytracelight-python` repository](https://github.com/Endless-Creative-Corp/mytracelight-python/fork). Then, clone the forked repository to your local development environment.
 
 ### Development Tooling
 
@@ -261,7 +261,7 @@ What's the concrete advice when writing a new integration?
 8. Obsess about the unhappy path.
   - Users are interested in seeing what went wrong when something doesn't work. The code in the `except` block should not be an afterthought.
   - Let exceptions bubble-up as far as possible when reporting unhandled exceptions.
-  - Preserve the user's original exception. Python chains exceptions when code in a `except` block throws, so if a `except` block in the SDK throws, the SDK exception takes the foreground ([#5188](https://github.com/enrichoalkalas01/mytracelight-python/issues/5188)).
+  - Preserve the user's original exception. Python chains exceptions when code in a `except` block throws, so if a `except` block in the SDK throws, the SDK exception takes the foreground ([#5188](https://github.com/Endless-Creative-Corp/mytracelight-python/issues/5188)).
   - Please don't report exceptions that are caught further up in the library's call chain as unhandled.
 
 9. Make sure your changes don't break end user contracts. The SDK should never alter the expected behavior of the underlying library or framework from the user's perspective and it shouldn't have any side effects.
@@ -277,7 +277,7 @@ What's the concrete advice when writing a new integration?
   - Mocks are _very expensive_ to maintain, particularly when testing patches for fast-moving libraries.
   - Consider the minimum versions supported, and document in `_MIN_VERSIONS` in `integrations/__init__.py`.
   - Create a new folder in `tests/integrations/`, with an `__init__` file that skips the entire suite if the package is not installed.
-  - Add the test suite to the script generating our test matrix. See [`scripts/populate_tox/README.md`](https://github.com/enrichoalkalas01/mytracelight-python/blob/main/scripts/populate_tox/README.md#add-a-new-test-suite).
+  - Add the test suite to the script generating our test matrix. See [`scripts/populate_tox/README.md`](https://github.com/Endless-Creative-Corp/mytracelight-python/blob/main/scripts/populate_tox/README.md#add-a-new-test-suite).
 
 12. Be careful patching decorators
   - Does the library's decorator apply to sync or async functions?

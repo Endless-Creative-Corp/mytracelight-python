@@ -65,7 +65,7 @@ class FlaskIntegration(Integration):
 
             if Flask == Quart:
                 # This is Quart masquerading as Flask, don't enable the Flask
-                # integration. See https://github.com/enrichoalkalas01/mytracelight-python/issues/2709
+                # integration. See https://github.com/Endless-Creative-Corp/mytracelight-python/issues/2709
                 raise DidNotEnable(
                     "This is not a Flask app but rather Quart pretending to be Flask"
                 )

@@ -317,7 +317,7 @@ def test_no_double_patching(celery):
     We used to have a bug in the Celery integration where its monkeypatching
     was repeated for every task invocation, leading to stackoverflows.
 
-    See https://github.com/enrichoalkalas01/mytracelight-python/issues/265
+    See https://github.com/Endless-Creative-Corp/mytracelight-python/issues/265
     """
 
     @celery.task(name="dummy_task")
@@ -949,7 +949,7 @@ def test_send_task_wrapped(
 
 def test_user_custom_headers_accessible_in_task(init_celery):
     """
-    Regression test for https://github.com/enrichoalkalas01/mytracelight-python/issues/5566
+    Regression test for https://github.com/Endless-Creative-Corp/mytracelight-python/issues/5566
 
     User-provided custom headers passed to apply_async() must be accessible
     via task.request.headers on the worker side.

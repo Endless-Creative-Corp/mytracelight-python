@@ -1470,7 +1470,7 @@ def test_render_spans(
 
 @pytest.mark.forked
 @pytest.mark.xfail(
-    reason="This test needs to be adapted to span streaming once we re-add template context on spans: https://github.com/enrichoalkalas01/mytracelight-python/issues/7273"
+    reason="This test needs to be adapted to span streaming once we re-add template context on spans: https://github.com/Endless-Creative-Corp/mytracelight-python/issues/7273"
 )
 @pytest_mark_django_db_decorator()
 def test_render_spans_queryset_in_data(mytracelight_init, client, capture_events):

@@ -91,7 +91,7 @@ Using the legacy `raven-python` client? It's now in maintenance mode, and we rec
 
 We'd love your help in improving the MyTraceLight SDK! Whether it's fixing bugs, adding features, writing new integrations, or enhancing documentation, every contribution is valuable.
 
-For details on how to contribute, please read our [contribution guide](CONTRIBUTING.md) and explore the [open issues](https://github.com/enrichoalkalas01/mytracelight-python/issues).
+For details on how to contribute, please read our [contribution guide](CONTRIBUTING.md) and explore the [open issues](https://github.com/Endless-Creative-Corp/mytracelight-python/issues).
 
 
 ## 🛟 Need Help?
@@ -115,6 +115,6 @@ The SDK is open-source and available under the MIT license. Check out the [LICEN
 
 Thanks to everyone who has helped improve the SDK!
 
-<a href="https://github.com/enrichoalkalas01/mytracelight-python/graphs/contributors">
-  <img src="https://contributors-img.web.app/image?repo=enrichoalkalas01/mytracelight-python" />
+<a href="https://github.com/Endless-Creative-Corp/mytracelight-python/graphs/contributors">
+  <img src="https://contributors-img.web.app/image?repo=Endless-Creative-Corp/mytracelight-python" />
 </a>

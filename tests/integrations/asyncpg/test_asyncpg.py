@@ -949,7 +949,7 @@ async def test_cursor_iteration_creates_db_cursor_iter_spans(
     capture_items,
 ) -> None:
     """
-    Regression test for https://github.com/enrichoalkalas01/mytracelight-python/issues/6576
+    Regression test for https://github.com/Endless-Creative-Corp/mytracelight-python/issues/6576
 
     When iterating a server-side cursor with a small prefetch, asyncpg fetches
     rows in batches. Each batch triggers BaseCursor._bind_exec (on first query) and

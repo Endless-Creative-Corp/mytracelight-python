@@ -80,7 +80,7 @@ class ThreadingIntegration(Integration):
 
             # Patching instance methods in `start()` creates a reference cycle if
             # done in a naive way. See
-            # https://github.com/enrichoalkalas01/mytracelight-python/pull/434
+            # https://github.com/Endless-Creative-Corp/mytracelight-python/pull/434
             #
             # In threading module, using current_thread API will access current thread instance
             # without holding it to avoid a reference cycle in an easier way.

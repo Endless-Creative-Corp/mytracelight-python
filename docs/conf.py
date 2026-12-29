@@ -81,7 +81,7 @@ html_theme = "shibuya"
 # documentation.
 #
 html_theme_options = {
-    "github_url": "https://github.com/enrichoalkalas01/mytracelight-python",
+    "github_url": "https://github.com/Endless-Creative-Corp/mytracelight-python",
 }
 
 # Add any paths that contain custom static files (such as style sheets) here,

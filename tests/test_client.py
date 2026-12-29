@@ -970,7 +970,7 @@ def test_dict_changed_during_iteration(mytracelight_init, capture_events):
     Some versions of Bottle modify the WSGI environment inside of this __repr__
     impl: https://github.com/bottlepy/bottle/blob/0.12.16/bottle.py#L1386
 
-    See https://github.com/enrichoalkalas01/mytracelight-python/pull/298 for discussion
+    See https://github.com/Endless-Creative-Corp/mytracelight-python/pull/298 for discussion
     """
     mytracelight_init()
     events = capture_events()

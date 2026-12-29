@@ -157,7 +157,7 @@ def _wrap_async_server(func: "Callable[P, AsyncServer]") -> "Callable[P, AsyncSe
 
         try:
             # We prefer interceptors as a list because of compatibility with
-            # opentelemetry https://github.com/enrichoalkalas01/mytracelight-python/issues/4389
+            # opentelemetry https://github.com/Endless-Creative-Corp/mytracelight-python/issues/4389
             # However, prior to grpc 1.42.0, only tuples were accepted, so we
             # have no choice there.
             if GRPC_VERSION is not None and GRPC_VERSION < (1, 42, 0):

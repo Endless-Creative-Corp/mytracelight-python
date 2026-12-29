@@ -100,7 +100,7 @@ class ShouldBeIncludedTestCase:
 def test_should_be_included(
     test_case: "ShouldBeIncludedTestCase", expected: bool
 ) -> None:
-    """Checking logic, see: https://github.com/enrichoalkalas01/mytracelight-python/issues/3312"""
+    """Checking logic, see: https://github.com/Endless-Creative-Corp/mytracelight-python/issues/3312"""
     kwargs = asdict(test_case)
     kwargs.pop("id")
     assert _should_be_included(**kwargs) == expected
