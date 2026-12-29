@@ -4,7 +4,7 @@
 extend-ignore-re = [
     "baGGage",           # tests that header matching ignores case
     "deprecat\\(",       # regex prefix in .github/release.yml
-    "ot-demo-test",      # example S3 bucket name from sentry-conventions
+    "ot-demo-test",      # example S3 bucket name
     "\\b[0-9a-f]{16}\\b", # span IDs
 ]
 

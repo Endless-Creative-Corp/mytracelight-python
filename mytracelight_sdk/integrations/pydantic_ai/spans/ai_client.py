@@ -282,8 +282,8 @@ def ai_client_context(
     context = _AgentFrameworkChatGenerationContext(
         name=f"chat {model_name}",
         attributes={
-            "sentry.op": OP.GEN_AI_CHAT,
-            "sentry.origin": SPAN_ORIGIN,
+            "mytracelight.op": OP.GEN_AI_CHAT,
+            "mytracelight.origin": SPAN_ORIGIN,
             SPANDATA.GEN_AI_OPERATION_NAME: "chat",
         },
     )

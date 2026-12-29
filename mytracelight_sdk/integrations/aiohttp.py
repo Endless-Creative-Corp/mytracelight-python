@@ -178,9 +178,9 @@ class AioHttpIntegration(Integration):
                         # resolver did not find a route or died trying.
                         name="generic AIOHTTP request",
                         attributes={
-                            "sentry.op": OP.HTTP_SERVER,
-                            "sentry.origin": AioHttpIntegration.origin,
-                            "sentry.segment.name.source": SegmentNameSource.ROUTE.value,
+                            "mytracelight.op": OP.HTTP_SERVER,
+                            "mytracelight.origin": AioHttpIntegration.origin,
+                            "mytracelight.segment.name.source": SegmentNameSource.ROUTE.value,
                             "http.request.method": request.method,
                             **url_attributes,
                             **client_address_attributes,
@@ -309,8 +309,8 @@ def create_trace_config() -> "TraceConfig":
 
         span: "Optional[Span]" = None
         attributes: "Attributes" = {
-            "sentry.op": OP.HTTP_CLIENT,
-            "sentry.origin": AioHttpIntegration.origin,
+            "mytracelight.op": OP.HTTP_CLIENT,
+            "mytracelight.origin": AioHttpIntegration.origin,
             "http.request.method": method,
         }
         if parsed_url is not None:
@@ -339,7 +339,7 @@ def create_trace_config() -> "TraceConfig":
             span = mytracelight_sdk.start_span(name=span_name, attributes=attributes)
 
         if should_propagate_trace(client, str(params.url)):
-            # existing `sentry-trace`: skip so it is not duplicated.
+            # existing `mytracelight-trace`: skip so it is not duplicated.
             headers_to_skip: "set[str]" = set()
             if MYTRACELIGHT_TRACE_HEADER_NAME in params.headers:
                 headers_to_skip.add(MYTRACELIGHT_TRACE_HEADER_NAME)
@@ -368,7 +368,7 @@ def create_trace_config() -> "TraceConfig":
                             authorization
                         )
                     )
-                    # skip signed `sentry-trace` and `baggage`.
+                    # skip signed `mytracelight-trace` and `baggage`.
                     headers_to_skip.update(
                         _MYTRACELIGHT_HEADER_NAMES.intersection(signed_headers)
                     )
@@ -387,7 +387,7 @@ def create_trace_config() -> "TraceConfig":
             ) in mytracelight_sdk.get_current_scope().iter_trace_propagation_headers(
                 span=span
             ):
-                # skip signed headers and an existing `sentry-trace`.
+                # skip signed headers and an existing `mytracelight-trace`.
                 if key.lower() in headers_to_skip:
                     logger.debug(
                         "[Tracing] Not adding `{key}` header to outgoing request "

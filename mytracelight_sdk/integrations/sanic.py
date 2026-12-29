@@ -161,9 +161,9 @@ async def _context_enter(request: "Request") -> None:
         name=request.path,
         attributes={
             **request_attributes,
-            "sentry.op": OP.HTTP_SERVER,
-            "sentry.origin": SanicIntegration.origin,
-            "sentry.segment.name.source": SegmentNameSource.URL.value,
+            "mytracelight.op": OP.HTTP_SERVER,
+            "mytracelight.origin": SanicIntegration.origin,
+            "mytracelight.segment.name.source": SegmentNameSource.URL.value,
         },
         parent_span=None,
     )

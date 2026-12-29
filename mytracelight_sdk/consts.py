@@ -8,7 +8,7 @@ DEFAULT_MAX_VALUE_LENGTH = None
 DEFAULT_MAX_STACK_FRAMES = 100
 DEFAULT_ADD_FULL_STACK = False
 
-_MYTRACELIGHT_HEADER_NAMES = frozenset(("baggage", "sentry-trace"))
+_MYTRACELIGHT_HEADER_NAMES = frozenset(("baggage", "mytracelight-trace"))
 
 
 # Also needs to be at the top to prevent circular import
@@ -99,7 +99,6 @@ class SPANNAME:
 class SPANDATA:
     """
     Additional information describing the type of the span.
-    See: https://docs.mytracelight.my.id/develop/sdk/performance/span-data-conventions/
     """
 
     AI_CITATIONS = "ai.citations"
@@ -1406,19 +1405,19 @@ class SPANDATA:
     Example: "a1b2c3d4e5f6"
     """
 
-    MYTRACELIGHT_DIST = "sentry.dist"
+    MYTRACELIGHT_DIST = "mytracelight.dist"
     """
     The MyTraceLight dist.
     Example: "1.0"
     """
 
-    MYTRACELIGHT_ENVIRONMENT = "sentry.environment"
+    MYTRACELIGHT_ENVIRONMENT = "mytracelight.environment"
     """
     The MyTraceLight environment.
     Example: "prod"
     """
 
-    MYTRACELIGHT_IS_LOCALHOST = "sentry.is_localhost"
+    MYTRACELIGHT_IS_LOCALHOST = "mytracelight.is_localhost"
     """
     Indicates whether a telemetry item was sent on a host, device or browser on
     a localhost URL or IP address.
@@ -1426,61 +1425,61 @@ class SPANDATA:
     Used in inbound filters.
     """
 
-    MYTRACELIGHT_KIND = "sentry.kind"
+    MYTRACELIGHT_KIND = "mytracelight.kind"
     """
     Used to clarify the relationship between parents and children, or to distinguish between spans, e.g. a `server` and `client` span with the same name.
     Example: "client", "server", "producer", "consumer", "internal"
     """
 
-    MYTRACELIGHT_LINK_TYPE = "sentry.link.type"
+    MYTRACELIGHT_LINK_TYPE = "mytracelight.link.type"
     """
     Set on a span link. Describes the relationship between the span and the linked span.
     Example: "message_origin"
     """
 
-    MYTRACELIGHT_OP = "sentry.op"
+    MYTRACELIGHT_OP = "mytracelight.op"
     """
     The operation of a span.
     Example: "http.client"
     """
 
-    MYTRACELIGHT_ORIGIN = "sentry.origin"
+    MYTRACELIGHT_ORIGIN = "mytracelight.origin"
     """
     The origin of the instrumentation (e.g. span, log, etc.)
     Example: "auto.http.otel.fastify"
     """
 
-    MYTRACELIGHT_RELEASE = "sentry.release"
+    MYTRACELIGHT_RELEASE = "mytracelight.release"
     """
     The MyTraceLight release.
     Example: "1.2.3"
     """
 
-    MYTRACELIGHT_PLATFORM = "sentry.platform"
+    MYTRACELIGHT_PLATFORM = "mytracelight.platform"
     """
     The sdk platform that generated the event.
     Example: "python"
     """
 
-    MYTRACELIGHT_SDK_NAME = "sentry.sdk.name"
+    MYTRACELIGHT_SDK_NAME = "mytracelight.sdk.name"
     """
     The name of the SDK.
     Example: "python"
     """
 
-    MYTRACELIGHT_SDK_VERSION = "sentry.sdk.version"
+    MYTRACELIGHT_SDK_VERSION = "mytracelight.sdk.version"
     """
     The SDK version.
     Example: "1.2.3"
     """
 
-    MYTRACELIGHT_SDK_INTEGRATIONS = "sentry.sdk.integrations"
+    MYTRACELIGHT_SDK_INTEGRATIONS = "mytracelight.sdk.integrations"
     """
     A list of names identifying enabled integrations.
     Example: ["AtexitIntegration", "StdlibIntegration"]
     """
 
-    MYTRACELIGHT_SEGMENT_NAME_SOURCE = "sentry.segment.name.source"
+    MYTRACELIGHT_SEGMENT_NAME_SOURCE = "mytracelight.segment.name.source"
     """
     The source of the segment span name. Should only be set on segment spans.
     Example: "route", "component", "view", "task", "custom", "url"
@@ -1661,8 +1660,6 @@ class ClientConstructor:
 
             The `dsn` config option takes precedence over the environment variable.
 
-            Learn more about `DSN utilization <https://docs.mytracelight.my.id/product/mytracelight-basics/dsn-explainer/#dsn-utilization>`_.
-
         :param debug: Turns debug mode on or off.
 
             When `True`, the SDK will attempt to print out debugging information. This can be useful if something goes
@@ -1680,13 +1677,10 @@ class ClientConstructor:
 
             Release names are strings, but some formats are detected by MyTraceLight and might be rendered differently.
 
-            See `the releases documentation <https://docs.mytracelight.my.id/platforms/python/configuration/releases/>`_ to learn how the SDK tries to
-            automatically configure a release.
-
             The `release` config option takes precedence over the environment variable.
 
-            Learn more about how to send release data so MyTraceLight can tell you about regressions between releases and
-            identify the potential source in `the product documentation <https://docs.mytracelight.my.id/product/releases/>`_.
+            With release data, MyTraceLight can tell you about regressions between releases and identify the potential
+            source.
 
         :param environment: Sets the environment. This string is freeform and set to `production` by default.
 
@@ -1730,7 +1724,7 @@ class ClientConstructor:
 
             This defaults to `100`, but you can set this to any number.
 
-            However, you should be aware that MyTraceLight has a `maximum payload size <https://docs.mytracelight.my.id/develop/sdk/data-model/envelopes/#size-limits>`_
+            However, you should be aware that MyTraceLight has a maximum payload size
             and any events exceeding that payload size will be dropped.
 
         :param attach_stacktrace: When enabled, stack traces are automatically attached to all messages logged.
@@ -1755,8 +1749,6 @@ class ClientConstructor:
                     dsn="...",
                     data_collection={"user_info": False, "http_bodies": []},
                 )
-
-            See https://docs.mytracelight.my.id/platforms/python/configuration/options/#data_collection for more details.
 
         :param add_full_stack: When capturing errors, MyTraceLight stack traces typically only include frames that start the
             moment an error occurs.
@@ -1807,9 +1799,8 @@ class ClientConstructor:
             - `medium`: Medium and small requests will be captured (typically 10KB).
             - `always`: The SDK will always capture the request body as long as MyTraceLight can make sense of it.
 
-            Please note that the MyTraceLight server [limits HTTP request body size](https://docs.mytracelight.my.id/develop/sdk/
-            expected-features/data-handling/#variable-size). The server always enforces its size limit, regardless of
-            how you configure this option.
+            Please note that the MyTraceLight server limits HTTP request body size. The server always enforces its size
+            limit, regardless of how you configure this option.
 
         :param max_value_length: The number of characters after which the values containing text in the event payload
             will be truncated.
@@ -1824,26 +1815,21 @@ class ClientConstructor:
             Client reports allow the client to send status reports about itself to MyTraceLight, such as information about
             events that were dropped before being sent.
 
-        :param integrations: List of integrations to enable in addition to `auto-enabling integrations (overview)
-            <https://docs.mytracelight.my.id/platforms/python/integrations>`_.
+        :param integrations: List of integrations to enable in addition to the auto-enabling integrations.
 
             This setting can be used to override the default config options for a specific auto-enabling integration
             or to add an integration that is not auto-enabled.
 
         :param disabled_integrations: List of integrations that will be disabled.
 
-            This setting can be used to explicitly turn off specific `auto-enabling integrations (list)
-            <https://docs.mytracelight.my.id/platforms/python/integrations/#available-integrations>`_ or
-            `default <https://docs.mytracelight.my.id/platforms/python/integrations/default-integrations/>`_ integrations.
+            This setting can be used to explicitly turn off specific auto-enabling or default integrations.
 
-        :param auto_enabling_integrations: Configures whether `auto-enabling integrations (configuration)
-            <https://docs.mytracelight.my.id/platforms/python/integrations/#available-integrations>`_ should be enabled.
+        :param auto_enabling_integrations: Configures whether auto-enabling integrations should be enabled.
 
             When set to `False`, no auto-enabling integrations will be enabled by default, even if the corresponding
             framework/library is detected.
 
-        :param default_integrations: Configures whether `default integrations
-            <https://docs.mytracelight.my.id/platforms/python/integrations/default-integrations/>`_ should be enabled.
+        :param default_integrations: Configures whether default integrations should be enabled.
 
             Setting `default_integrations` to `False` disables all default integrations **as well as all auto-enabling
             integrations**, unless they are specifically added in the `integrations` option, described above.
@@ -1935,7 +1921,7 @@ class ClientConstructor:
 
         :param trace_lifecycle: Controls how traces are sent. Span streaming is the only supported tracing mode,
             so the only accepted value is `"stream"`. Other values are ignored and a warning is logged.
-            This option only exists for backwards compatibility with 2.x and has no effect.
+            This option has no effect.
 
         :param traces_sampler: A function responsible for determining the percentage chance a given service span will be
             sent to MyTraceLight.
@@ -1949,7 +1935,7 @@ class ClientConstructor:
             Either this or `traces_sample_rate` must be defined to enable tracing.
 
         :param trace_propagation_targets: An optional property that controls which downstream services receive tracing
-            data, in the form of a `sentry-trace` and a `baggage` header attached to any outgoing HTTP requests.
+            data, in the form of a `mytracelight-trace` and a `baggage` header attached to any outgoing HTTP requests.
 
             The option may contain a list of strings or regex against which the URLs of outgoing requests are matched.
 
@@ -1970,8 +1956,6 @@ class ClientConstructor:
 
             This is a convenient option, making it possible to have one central place for configuring what functions
             to trace, instead of having custom instrumentation scattered all over your code base.
-
-            To learn more, see the `Custom Instrumentation <https://docs.mytracelight.my.id/platforms/python/tracing/instrumentation/custom-instrumentation/#define-span-creation-in-a-central-place>`_ documentation.
 
         :param enable_backpressure_handling: When enabled, a new monitor thread will be spawned to perform health
             checks on the SDK.
@@ -2030,7 +2014,7 @@ class ClientConstructor:
             This is useful to prevent traces of unknown third-party services from being continued in your application.
 
         :param org_id: An optional organization ID. The SDK will try to extract if from the DSN in most cases
-            but you can provide it explicitly for self-hosted and Relay setups. This value is used for
+            but you can provide it explicitly for self-hosted setups. This value is used for
             trace propagation and for features like `strict_trace_continuation`.
 
         :param before_send_span: An optional function to modify spans before they're sent to MyTraceLight.
@@ -2065,4 +2049,4 @@ DEFAULT_OPTIONS = _get_default_options()
 del _get_default_options
 
 
-VERSION = "3.1.0"
+VERSION = "1.0.0"

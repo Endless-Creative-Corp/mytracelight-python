@@ -76,8 +76,8 @@ def test_rediscluster_basic(mytracelight_init, capture_items, data_collection, d
     assert span["name"] == description
 
     attrs = span["attributes"]
-    assert attrs["sentry.op"] == OP.DB_QUERY
-    assert attrs["sentry.origin"] == "auto.db.redis"
+    assert attrs["mytracelight.op"] == OP.DB_QUERY
+    assert attrs["mytracelight.origin"] == "auto.db.redis"
     assert attrs[SPANDATA.DB_SYSTEM_NAME] == "redis"
     assert attrs[SPANDATA.DB_NAMESPACE] == "1"
     assert attrs[SPANDATA.SERVER_ADDRESS] == "localhost"
@@ -107,8 +107,8 @@ def test_rediscluster_pipeline(mytracelight_init, capture_items):
     assert span["name"] == "redis.pipeline.execute"
 
     attrs = span["attributes"]
-    assert attrs["sentry.op"] == OP.DB_QUERY
-    assert attrs["sentry.origin"] == "auto.db.redis"
+    assert attrs["mytracelight.op"] == OP.DB_QUERY
+    assert attrs["mytracelight.origin"] == "auto.db.redis"
     assert attrs[SPANDATA.DB_SYSTEM_NAME] == "redis"
     assert attrs[SPANDATA.DB_NAMESPACE] == "1"
     assert attrs[SPANDATA.SERVER_ADDRESS] == "localhost"

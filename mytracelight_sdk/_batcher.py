@@ -38,7 +38,7 @@ class Batcher(Generic[T]):
         self._flusher: "Optional[threading.Thread]" = None
         self._flusher_pid: "Optional[int]" = None
 
-        # See https://github.com/Endless-Creative-Corp/mytracelight-python/blob/051cc01640a29bfd64b1f1e2e3414c02f027dd1b/mytracelight_sdk/monitor.py#L41-L50
+        # A lock held by another thread at os.fork() stays locked in the child, see monitor.py.
         if hasattr(os, "register_at_fork"):
             weak_reset = weakref.WeakMethod(self._reset_thread_state)
 

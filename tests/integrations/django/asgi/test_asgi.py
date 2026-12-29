@@ -271,18 +271,18 @@ async def test_async_middleware_spans(
 
     # Filter out signal-receiver spans — their ordering depends on Django
     # module import order and is not what this middleware test verifies.
-    spans = [s for s in spans if s["attributes"].get("sentry.op") != OP.FUNCTION]
+    spans = [s for s in spans if s["attributes"].get("mytracelight.op") != OP.FUNCTION]
 
     assert (
         render_span_tree(spans)
         == """\
-- sentry.op="http.server": name="/simple_async_view"
-  - sentry.op="middleware": name="django.contrib.sessions.middleware.SessionMiddleware.__acall__"
-    - sentry.op="middleware": name="django.contrib.auth.middleware.AuthenticationMiddleware.__acall__"
-      - sentry.op="middleware": name="django.middleware.csrf.CsrfViewMiddleware.__acall__"
-        - sentry.op="middleware": name="tests.integrations.django.myapp.settings.TestMiddleware.__acall__"
-          - sentry.op="middleware": name="django.middleware.csrf.CsrfViewMiddleware.process_view"
-          - sentry.op="view.render": name="simple_async_view\""""
+- mytracelight.op="http.server": name="/simple_async_view"
+  - mytracelight.op="middleware": name="django.contrib.sessions.middleware.SessionMiddleware.__acall__"
+    - mytracelight.op="middleware": name="django.contrib.auth.middleware.AuthenticationMiddleware.__acall__"
+      - mytracelight.op="middleware": name="django.middleware.csrf.CsrfViewMiddleware.__acall__"
+        - mytracelight.op="middleware": name="tests.integrations.django.myapp.settings.TestMiddleware.__acall__"
+          - mytracelight.op="middleware": name="django.middleware.csrf.CsrfViewMiddleware.process_view"
+          - mytracelight.op="view.render": name="simple_async_view\""""
     )
 
 
@@ -379,7 +379,7 @@ async def test_trace_from_headers_if_performance_enabled(
         asgi_application,
         "GET",
         "/view-exc-with-msg",
-        headers=[(b"sentry-trace", mytracelight_trace_header.encode())],
+        headers=[(b"mytracelight-trace", mytracelight_trace_header.encode())],
     )
 
     items = capture_items("event", "span")
@@ -422,7 +422,7 @@ async def test_trace_from_headers_if_performance_disabled(
         asgi_application,
         "GET",
         "/view-exc-with-msg",
-        headers=[(b"sentry-trace", mytracelight_trace_header.encode())],
+        headers=[(b"mytracelight-trace", mytracelight_trace_header.encode())],
     )
 
     items = capture_items("event")

@@ -83,10 +83,8 @@ def test_traceparent_with_tracing_disabled(mytracelight_init):
 def test_baggage_with_tracing_disabled(mytracelight_init):
     mytracelight_init(release="1.0.0", environment="dev")
     propagation_context = get_isolation_scope()._propagation_context
-    expected_baggage = (
-        "sentry-trace_id={},sentry-environment=dev,sentry-release=1.0.0".format(
-            propagation_context.trace_id
-        )
+    expected_baggage = "mytracelight-trace_id={},mytracelight-environment=dev,mytracelight-release=1.0.0".format(
+        propagation_context.trace_id
     )
     assert get_baggage() == expected_baggage
 
@@ -98,7 +96,7 @@ def test_baggage_with_tracing_enabled(mytracelight_init):
         environment="dev",
     )
     with mytracelight_sdk.start_span(name="segment") as segment:
-        expected_baggage_re = r"^sentry-trace_id={},sentry-sample_rand=0\.\d{{6}},sentry-environment=dev,sentry-release=1\.0\.0,sentry-transaction=segment,sentry-sample_rate=1\.0,sentry-sampled={}$".format(
+        expected_baggage_re = r"^mytracelight-trace_id={},mytracelight-sample_rand=0\.\d{{6}},mytracelight-environment=dev,mytracelight-release=1\.0\.0,mytracelight-transaction=segment,mytracelight-sample_rate=1\.0,mytracelight-sampled={}$".format(
             segment.trace_id, "true" if segment.sampled else "false"
         )
         assert re.match(expected_baggage_re, get_baggage())
@@ -113,7 +111,7 @@ def test_baggage_with_dsn(mytracelight_init):
         transport=TestTransportWithOptions,
     )
     with mytracelight_sdk.start_span(name="segment") as segment:
-        expected_baggage_re = r"^sentry-trace_id={},sentry-sample_rand=0\.\d{{6}},sentry-environment=dev,sentry-release=2\.0\.0,sentry-public_key=97333d956c9e40989a0139756c121c34,sentry-transaction=segment,sentry-sample_rate=1\.0,sentry-sampled={}$".format(
+        expected_baggage_re = r"^mytracelight-trace_id={},mytracelight-sample_rand=0\.\d{{6}},mytracelight-environment=dev,mytracelight-release=2\.0\.0,mytracelight-public_key=97333d956c9e40989a0139756c121c34,mytracelight-transaction=segment,mytracelight-sample_rate=1\.0,mytracelight-sampled={}$".format(
             segment.trace_id, "true" if segment.sampled else "false"
         )
         assert re.match(expected_baggage_re, get_baggage())
@@ -127,8 +125,10 @@ def test_continue_trace(mytracelight_init):
     parent_sampled = 1
     mytracelight_sdk.continue_trace(
         {
-            "sentry-trace": "{}-{}-{}".format(trace_id, parent_span_id, parent_sampled),
-            "baggage": "sentry-trace_id=566e3688a61d4bc888951642d6f14a19,sentry-sample_rand=0.123456",
+            "mytracelight-trace": "{}-{}-{}".format(
+                trace_id, parent_span_id, parent_sampled
+            ),
+            "baggage": "mytracelight-trace_id=566e3688a61d4bc888951642d6f14a19,mytracelight-sample_rand=0.123456",
         }
     )
     with mytracelight_sdk.start_span(name="some name") as segment:

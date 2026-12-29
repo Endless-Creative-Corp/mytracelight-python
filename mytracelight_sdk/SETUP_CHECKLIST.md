@@ -1,6 +1,6 @@
 # MyTraceLight Python SDK: setup checklist
 
-This is MyTraceLight's official setup guidance, shipped in the `mytracelight-sdk` package and maintained by MyTraceLight with the SDK. It matches the agent setup guide at https://docs.mytracelight.my.id/ai/agent-setup/get-started.md.
+This is MyTraceLight's official setup guidance, shipped in the `mytracelight-sdk` package and maintained by MyTraceLight with the SDK. The documentation is at https://app.mytracelight.my.id/docs.
 
 ## Required
 

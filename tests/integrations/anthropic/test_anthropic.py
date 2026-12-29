@@ -344,7 +344,7 @@ def test_nonstreaming_create_message(
 
     (span,) = spans
 
-    assert span["attributes"]["sentry.op"] == OP.GEN_AI_CHAT
+    assert span["attributes"]["mytracelight.op"] == OP.GEN_AI_CHAT
     assert span["name"] == "chat model"
     assert span["attributes"][SPANDATA.GEN_AI_PROVIDER_NAME] == "anthropic"
     assert span["attributes"][SPANDATA.GEN_AI_OPERATION_NAME] == "chat"
@@ -431,7 +431,7 @@ def test_nonstreaming_create_message_no_sensitive_data(
 
     (span,) = spans
 
-    assert span["attributes"]["sentry.op"] == OP.GEN_AI_CHAT
+    assert span["attributes"]["mytracelight.op"] == OP.GEN_AI_CHAT
     assert span["name"] == "chat model"
     assert span["attributes"][SPANDATA.GEN_AI_PROVIDER_NAME] == "anthropic"
     assert span["attributes"][SPANDATA.GEN_AI_OPERATION_NAME] == "chat"
@@ -499,7 +499,7 @@ async def test_nonstreaming_create_message_async(
 
     (span,) = spans
 
-    assert span["attributes"]["sentry.op"] == OP.GEN_AI_CHAT
+    assert span["attributes"]["mytracelight.op"] == OP.GEN_AI_CHAT
     assert span["name"] == "chat model"
     assert span["attributes"][SPANDATA.GEN_AI_PROVIDER_NAME] == "anthropic"
     assert span["attributes"][SPANDATA.GEN_AI_OPERATION_NAME] == "chat"
@@ -588,7 +588,7 @@ async def test_nonstreaming_create_message_async_no_sensitive_data(
 
     (span,) = spans
 
-    assert span["attributes"]["sentry.op"] == OP.GEN_AI_CHAT
+    assert span["attributes"]["mytracelight.op"] == OP.GEN_AI_CHAT
     assert span["name"] == "chat model"
     assert span["attributes"][SPANDATA.GEN_AI_PROVIDER_NAME] == "anthropic"
     assert span["attributes"][SPANDATA.GEN_AI_OPERATION_NAME] == "chat"
@@ -668,10 +668,12 @@ def test_streaming_create_message(
     mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     span = next(
-        span for span in spans if span["attributes"]["sentry.op"] == OP.GEN_AI_CHAT
+        span
+        for span in spans
+        if span["attributes"]["mytracelight.op"] == OP.GEN_AI_CHAT
     )
 
-    assert span["attributes"]["sentry.op"] == OP.GEN_AI_CHAT
+    assert span["attributes"]["mytracelight.op"] == OP.GEN_AI_CHAT
     assert span["name"] == "chat model"
     assert span["attributes"][SPANDATA.GEN_AI_PROVIDER_NAME] == "anthropic"
     assert span["attributes"][SPANDATA.GEN_AI_OPERATION_NAME] == "chat"
@@ -774,10 +776,12 @@ def test_streaming_create_message_no_sensitive_data(
     mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     span = next(
-        span for span in spans if span["attributes"]["sentry.op"] == OP.GEN_AI_CHAT
+        span
+        for span in spans
+        if span["attributes"]["mytracelight.op"] == OP.GEN_AI_CHAT
     )
 
-    assert span["attributes"]["sentry.op"] == OP.GEN_AI_CHAT
+    assert span["attributes"]["mytracelight.op"] == OP.GEN_AI_CHAT
     assert span["name"] == "chat model"
     assert span["attributes"][SPANDATA.GEN_AI_PROVIDER_NAME] == "anthropic"
     assert span["attributes"][SPANDATA.GEN_AI_OPERATION_NAME] == "chat"
@@ -847,10 +851,12 @@ def test_streaming_create_message_close(
     mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     span = next(
-        span for span in spans if span["attributes"]["sentry.op"] == OP.GEN_AI_CHAT
+        span
+        for span in spans
+        if span["attributes"]["mytracelight.op"] == OP.GEN_AI_CHAT
     )
 
-    assert span["attributes"]["sentry.op"] == OP.GEN_AI_CHAT
+    assert span["attributes"]["mytracelight.op"] == OP.GEN_AI_CHAT
     assert span["name"] == "chat model"
     assert span["attributes"][SPANDATA.GEN_AI_PROVIDER_NAME] == "anthropic"
     assert span["attributes"][SPANDATA.GEN_AI_OPERATION_NAME] == "chat"
@@ -926,10 +932,12 @@ def test_streaming_create_message_api_error(
     mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     span = next(
-        span for span in spans if span["attributes"]["sentry.op"] == OP.GEN_AI_CHAT
+        span
+        for span in spans
+        if span["attributes"]["mytracelight.op"] == OP.GEN_AI_CHAT
     )
 
-    assert span["attributes"]["sentry.op"] == OP.GEN_AI_CHAT
+    assert span["attributes"]["mytracelight.op"] == OP.GEN_AI_CHAT
     assert span["name"] == "chat model"
     assert span["attributes"][SPANDATA.GEN_AI_PROVIDER_NAME] == "anthropic"
     assert span["attributes"][SPANDATA.GEN_AI_OPERATION_NAME] == "chat"
@@ -1016,10 +1024,12 @@ def test_stream_messages(
     mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     span = next(
-        span for span in spans if span["attributes"]["sentry.op"] == OP.GEN_AI_CHAT
+        span
+        for span in spans
+        if span["attributes"]["mytracelight.op"] == OP.GEN_AI_CHAT
     )
 
-    assert span["attributes"]["sentry.op"] == OP.GEN_AI_CHAT
+    assert span["attributes"]["mytracelight.op"] == OP.GEN_AI_CHAT
     assert span["name"] == "chat model"
     assert span["attributes"][SPANDATA.GEN_AI_PROVIDER_NAME] == "anthropic"
     assert span["attributes"][SPANDATA.GEN_AI_OPERATION_NAME] == "chat"
@@ -1122,10 +1132,12 @@ def test_stream_messages_no_sensitive_data(
     mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     span = next(
-        span for span in spans if span["attributes"]["sentry.op"] == OP.GEN_AI_CHAT
+        span
+        for span in spans
+        if span["attributes"]["mytracelight.op"] == OP.GEN_AI_CHAT
     )
 
-    assert span["attributes"]["sentry.op"] == OP.GEN_AI_CHAT
+    assert span["attributes"]["mytracelight.op"] == OP.GEN_AI_CHAT
     assert span["name"] == "chat model"
     assert span["attributes"][SPANDATA.GEN_AI_PROVIDER_NAME] == "anthropic"
     assert span["attributes"][SPANDATA.GEN_AI_OPERATION_NAME] == "chat"
@@ -1199,10 +1211,12 @@ def test_stream_messages_close(
     mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     span = next(
-        span for span in spans if span["attributes"]["sentry.op"] == OP.GEN_AI_CHAT
+        span
+        for span in spans
+        if span["attributes"]["mytracelight.op"] == OP.GEN_AI_CHAT
     )
 
-    assert span["attributes"]["sentry.op"] == OP.GEN_AI_CHAT
+    assert span["attributes"]["mytracelight.op"] == OP.GEN_AI_CHAT
     assert span["name"] == "chat model"
     assert span["attributes"][SPANDATA.GEN_AI_PROVIDER_NAME] == "anthropic"
     assert span["attributes"][SPANDATA.GEN_AI_OPERATION_NAME] == "chat"
@@ -1278,10 +1292,12 @@ def test_stream_messages_api_error(
     mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     span = next(
-        span for span in spans if span["attributes"]["sentry.op"] == OP.GEN_AI_CHAT
+        span
+        for span in spans
+        if span["attributes"]["mytracelight.op"] == OP.GEN_AI_CHAT
     )
 
-    assert span["attributes"]["sentry.op"] == OP.GEN_AI_CHAT
+    assert span["attributes"]["mytracelight.op"] == OP.GEN_AI_CHAT
     assert span["name"] == "chat model"
     assert span["attributes"][SPANDATA.GEN_AI_PROVIDER_NAME] == "anthropic"
     assert span["attributes"][SPANDATA.GEN_AI_OPERATION_NAME] == "chat"
@@ -1376,7 +1392,7 @@ async def test_streaming_create_message_async(
 
     (span,) = spans
 
-    assert span["attributes"]["sentry.op"] == OP.GEN_AI_CHAT
+    assert span["attributes"]["mytracelight.op"] == OP.GEN_AI_CHAT
     assert span["name"] == "chat model"
     assert span["attributes"][SPANDATA.GEN_AI_PROVIDER_NAME] == "anthropic"
     assert span["attributes"][SPANDATA.GEN_AI_OPERATION_NAME] == "chat"
@@ -1487,7 +1503,7 @@ async def test_streaming_create_message_async_no_sensitive_data(
 
     (span,) = spans
 
-    assert span["attributes"]["sentry.op"] == OP.GEN_AI_CHAT
+    assert span["attributes"]["mytracelight.op"] == OP.GEN_AI_CHAT
     assert span["name"] == "chat model"
     assert span["attributes"][SPANDATA.GEN_AI_PROVIDER_NAME] == "anthropic"
     assert span["attributes"][SPANDATA.GEN_AI_OPERATION_NAME] == "chat"
@@ -1558,10 +1574,12 @@ async def test_streaming_create_message_async_close(
     mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     span = next(
-        span for span in spans if span["attributes"]["sentry.op"] == OP.GEN_AI_CHAT
+        span
+        for span in spans
+        if span["attributes"]["mytracelight.op"] == OP.GEN_AI_CHAT
     )
 
-    assert span["attributes"]["sentry.op"] == OP.GEN_AI_CHAT
+    assert span["attributes"]["mytracelight.op"] == OP.GEN_AI_CHAT
     assert span["name"] == "chat model"
     assert span["attributes"][SPANDATA.GEN_AI_PROVIDER_NAME] == "anthropic"
     assert span["attributes"][SPANDATA.GEN_AI_OPERATION_NAME] == "chat"
@@ -1639,10 +1657,12 @@ async def test_streaming_create_message_async_api_error(
     mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     span = next(
-        span for span in spans if span["attributes"]["sentry.op"] == OP.GEN_AI_CHAT
+        span
+        for span in spans
+        if span["attributes"]["mytracelight.op"] == OP.GEN_AI_CHAT
     )
 
-    assert span["attributes"]["sentry.op"] == OP.GEN_AI_CHAT
+    assert span["attributes"]["mytracelight.op"] == OP.GEN_AI_CHAT
     assert span["name"] == "chat model"
     assert span["attributes"][SPANDATA.GEN_AI_PROVIDER_NAME] == "anthropic"
     assert span["attributes"][SPANDATA.GEN_AI_OPERATION_NAME] == "chat"
@@ -1737,7 +1757,7 @@ async def test_stream_message_async(
 
     (span,) = spans
 
-    assert span["attributes"]["sentry.op"] == OP.GEN_AI_CHAT
+    assert span["attributes"]["mytracelight.op"] == OP.GEN_AI_CHAT
     assert span["name"] == "chat model"
     assert span["attributes"][SPANDATA.GEN_AI_PROVIDER_NAME] == "anthropic"
     assert span["attributes"][SPANDATA.GEN_AI_OPERATION_NAME] == "chat"
@@ -1847,7 +1867,7 @@ async def test_stream_message_async_no_sensitive_data(
 
     (span,) = spans
 
-    assert span["attributes"]["sentry.op"] == OP.GEN_AI_CHAT
+    assert span["attributes"]["mytracelight.op"] == OP.GEN_AI_CHAT
     assert span["name"] == "chat model"
     assert span["attributes"][SPANDATA.GEN_AI_PROVIDER_NAME] == "anthropic"
     assert span["attributes"][SPANDATA.GEN_AI_OPERATION_NAME] == "chat"
@@ -1921,10 +1941,12 @@ async def test_stream_messages_async_api_error(
     mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     span = next(
-        span for span in spans if span["attributes"]["sentry.op"] == OP.GEN_AI_CHAT
+        span
+        for span in spans
+        if span["attributes"]["mytracelight.op"] == OP.GEN_AI_CHAT
     )
 
-    assert span["attributes"]["sentry.op"] == OP.GEN_AI_CHAT
+    assert span["attributes"]["mytracelight.op"] == OP.GEN_AI_CHAT
     assert span["name"] == "chat model"
     assert span["attributes"][SPANDATA.GEN_AI_PROVIDER_NAME] == "anthropic"
     assert span["attributes"][SPANDATA.GEN_AI_OPERATION_NAME] == "chat"
@@ -2009,10 +2031,12 @@ async def test_stream_messages_async_close(
     mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     span = next(
-        span for span in spans if span["attributes"]["sentry.op"] == OP.GEN_AI_CHAT
+        span
+        for span in spans
+        if span["attributes"]["mytracelight.op"] == OP.GEN_AI_CHAT
     )
 
-    assert span["attributes"]["sentry.op"] == OP.GEN_AI_CHAT
+    assert span["attributes"]["mytracelight.op"] == OP.GEN_AI_CHAT
     assert span["name"] == "chat model"
     assert span["attributes"][SPANDATA.GEN_AI_PROVIDER_NAME] == "anthropic"
     assert span["attributes"][SPANDATA.GEN_AI_OPERATION_NAME] == "chat"
@@ -2153,7 +2177,7 @@ def test_streaming_create_message_with_input_json_delta(
 
     (span,) = spans
 
-    assert span["attributes"]["sentry.op"] == OP.GEN_AI_CHAT
+    assert span["attributes"]["mytracelight.op"] == OP.GEN_AI_CHAT
     assert span["name"] == "chat model"
     assert span["attributes"][SPANDATA.GEN_AI_PROVIDER_NAME] == "anthropic"
     assert span["attributes"][SPANDATA.GEN_AI_OPERATION_NAME] == "chat"
@@ -2293,7 +2317,7 @@ def test_streaming_create_message_with_input_json_delta_no_sensitive_data(
 
     (span,) = spans
 
-    assert span["attributes"]["sentry.op"] == OP.GEN_AI_CHAT
+    assert span["attributes"]["mytracelight.op"] == OP.GEN_AI_CHAT
     assert span["name"] == "chat model"
     assert span["attributes"][SPANDATA.GEN_AI_PROVIDER_NAME] == "anthropic"
     assert span["attributes"][SPANDATA.GEN_AI_OPERATION_NAME] == "chat"
@@ -2425,7 +2449,7 @@ def test_stream_messages_with_input_json_delta(
 
     (span,) = spans
 
-    assert span["attributes"]["sentry.op"] == OP.GEN_AI_CHAT
+    assert span["attributes"]["mytracelight.op"] == OP.GEN_AI_CHAT
     assert span["name"] == "chat model"
     assert span["attributes"][SPANDATA.GEN_AI_PROVIDER_NAME] == "anthropic"
     assert span["attributes"][SPANDATA.GEN_AI_OPERATION_NAME] == "chat"
@@ -2565,7 +2589,7 @@ def test_stream_messages_with_input_json_delta_no_sensitive_data(
 
     (span,) = spans
 
-    assert span["attributes"]["sentry.op"] == OP.GEN_AI_CHAT
+    assert span["attributes"]["mytracelight.op"] == OP.GEN_AI_CHAT
     assert span["name"] == "chat model"
     assert span["attributes"][SPANDATA.GEN_AI_PROVIDER_NAME] == "anthropic"
     assert span["attributes"][SPANDATA.GEN_AI_OPERATION_NAME] == "chat"
@@ -2704,7 +2728,7 @@ async def test_streaming_create_message_with_input_json_delta_async(
 
     (span,) = spans
 
-    assert span["attributes"]["sentry.op"] == OP.GEN_AI_CHAT
+    assert span["attributes"]["mytracelight.op"] == OP.GEN_AI_CHAT
     assert span["name"] == "chat model"
     assert span["attributes"][SPANDATA.GEN_AI_PROVIDER_NAME] == "anthropic"
     assert span["attributes"][SPANDATA.GEN_AI_OPERATION_NAME] == "chat"
@@ -2851,7 +2875,7 @@ async def test_streaming_create_message_with_input_json_delta_async_no_sensitive
 
     (span,) = spans
 
-    assert span["attributes"]["sentry.op"] == OP.GEN_AI_CHAT
+    assert span["attributes"]["mytracelight.op"] == OP.GEN_AI_CHAT
     assert span["name"] == "chat model"
     assert span["attributes"][SPANDATA.GEN_AI_PROVIDER_NAME] == "anthropic"
     assert span["attributes"][SPANDATA.GEN_AI_OPERATION_NAME] == "chat"
@@ -2991,7 +3015,7 @@ async def test_stream_message_with_input_json_delta_async(
 
     (span,) = spans
 
-    assert span["attributes"]["sentry.op"] == OP.GEN_AI_CHAT
+    assert span["attributes"]["mytracelight.op"] == OP.GEN_AI_CHAT
     assert span["name"] == "chat model"
     assert span["attributes"][SPANDATA.GEN_AI_PROVIDER_NAME] == "anthropic"
     assert span["attributes"][SPANDATA.GEN_AI_OPERATION_NAME] == "chat"
@@ -3139,7 +3163,7 @@ async def test_stream_message_with_input_json_delta_async_no_sensitive_data(
 
     (span,) = spans
 
-    assert span["attributes"]["sentry.op"] == OP.GEN_AI_CHAT
+    assert span["attributes"]["mytracelight.op"] == OP.GEN_AI_CHAT
     assert span["name"] == "chat model"
     assert span["attributes"][SPANDATA.GEN_AI_PROVIDER_NAME] == "anthropic"
     assert span["attributes"][SPANDATA.GEN_AI_OPERATION_NAME] == "chat"
@@ -3299,7 +3323,7 @@ def test_span_origin(
 
     mytracelight_sdk.flush()
     spans = [item.payload for item in items]
-    assert spans[0]["attributes"]["sentry.origin"] == "auto.ai.anthropic"
+    assert spans[0]["attributes"]["mytracelight.origin"] == "auto.ai.anthropic"
     assert spans[0]["attributes"][SPANDATA.GEN_AI_PROVIDER_NAME] == "anthropic"
     assert spans[0]["attributes"][SPANDATA.GEN_AI_OPERATION_NAME] == "chat"
 
@@ -3330,7 +3354,7 @@ async def test_span_origin_async(
 
     mytracelight_sdk.flush()
     spans = [item.payload for item in items]
-    assert spans[0]["attributes"]["sentry.origin"] == "auto.ai.anthropic"
+    assert spans[0]["attributes"]["mytracelight.origin"] == "auto.ai.anthropic"
     assert spans[0]["attributes"][SPANDATA.GEN_AI_PROVIDER_NAME] == "anthropic"
     assert spans[0]["attributes"][SPANDATA.GEN_AI_OPERATION_NAME] == "chat"
 
@@ -3474,7 +3498,7 @@ def test_anthropic_message_role_mapping(
     span = next(item.payload for item in items)
 
     # Verify that the span was created correctly
-    assert span["attributes"]["sentry.op"] == "gen_ai.chat"
+    assert span["attributes"]["mytracelight.op"] == "gen_ai.chat"
     assert span["attributes"][SPANDATA.GEN_AI_PROVIDER_NAME] == "anthropic"
     assert span["attributes"][SPANDATA.GEN_AI_OPERATION_NAME] == "chat"
     assert SPANDATA.GEN_AI_REQUEST_MESSAGES in span["attributes"]
@@ -3532,7 +3556,7 @@ def test_nonstreaming_create_message_with_system_prompt(
 
     (span,) = spans
 
-    assert span["attributes"]["sentry.op"] == OP.GEN_AI_CHAT
+    assert span["attributes"]["mytracelight.op"] == OP.GEN_AI_CHAT
     assert span["name"] == "chat model"
     assert span["attributes"][SPANDATA.GEN_AI_PROVIDER_NAME] == "anthropic"
     assert span["attributes"][SPANDATA.GEN_AI_OPERATION_NAME] == "chat"
@@ -3620,7 +3644,7 @@ def test_nonstreaming_create_message_with_system_prompt_no_sensitive_data(
 
     (span,) = spans
 
-    assert span["attributes"]["sentry.op"] == OP.GEN_AI_CHAT
+    assert span["attributes"]["mytracelight.op"] == OP.GEN_AI_CHAT
     assert span["name"] == "chat model"
     assert span["attributes"][SPANDATA.GEN_AI_PROVIDER_NAME] == "anthropic"
     assert span["attributes"][SPANDATA.GEN_AI_OPERATION_NAME] == "chat"
@@ -3685,7 +3709,7 @@ async def test_nonstreaming_create_message_with_system_prompt_async(
 
     (span,) = spans
 
-    assert span["attributes"]["sentry.op"] == OP.GEN_AI_CHAT
+    assert span["attributes"]["mytracelight.op"] == OP.GEN_AI_CHAT
     assert span["name"] == "chat model"
     assert span["attributes"][SPANDATA.GEN_AI_PROVIDER_NAME] == "anthropic"
     assert span["attributes"][SPANDATA.GEN_AI_OPERATION_NAME] == "chat"
@@ -3774,7 +3798,7 @@ async def test_nonstreaming_create_message_with_system_prompt_async_no_sensitive
 
     (span,) = spans
 
-    assert span["attributes"]["sentry.op"] == OP.GEN_AI_CHAT
+    assert span["attributes"]["mytracelight.op"] == OP.GEN_AI_CHAT
     assert span["name"] == "chat model"
     assert span["attributes"][SPANDATA.GEN_AI_PROVIDER_NAME] == "anthropic"
     assert span["attributes"][SPANDATA.GEN_AI_OPERATION_NAME] == "chat"
@@ -3856,7 +3880,7 @@ def test_streaming_create_message_with_system_prompt(
 
     (span,) = spans
 
-    assert span["attributes"]["sentry.op"] == OP.GEN_AI_CHAT
+    assert span["attributes"]["mytracelight.op"] == OP.GEN_AI_CHAT
     assert span["name"] == "chat model"
     assert span["attributes"][SPANDATA.GEN_AI_PROVIDER_NAME] == "anthropic"
     assert span["attributes"][SPANDATA.GEN_AI_OPERATION_NAME] == "chat"
@@ -3961,7 +3985,7 @@ def test_streaming_create_message_with_system_prompt_no_sensitive_data(
 
     (span,) = spans
 
-    assert span["attributes"]["sentry.op"] == OP.GEN_AI_CHAT
+    assert span["attributes"]["mytracelight.op"] == OP.GEN_AI_CHAT
     assert span["name"] == "chat model"
     assert span["attributes"][SPANDATA.GEN_AI_PROVIDER_NAME] == "anthropic"
     assert span["attributes"][SPANDATA.GEN_AI_OPERATION_NAME] == "chat"
@@ -4039,7 +4063,7 @@ def test_stream_messages_with_system_prompt(
 
     (span,) = spans
 
-    assert span["attributes"]["sentry.op"] == OP.GEN_AI_CHAT
+    assert span["attributes"]["mytracelight.op"] == OP.GEN_AI_CHAT
     assert span["name"] == "chat model"
     assert span["attributes"][SPANDATA.GEN_AI_PROVIDER_NAME] == "anthropic"
     assert span["attributes"][SPANDATA.GEN_AI_OPERATION_NAME] == "chat"
@@ -4140,7 +4164,7 @@ def test_stream_messages_with_system_prompt_no_sensitive_data(
 
     (span,) = spans
 
-    assert span["attributes"]["sentry.op"] == OP.GEN_AI_CHAT
+    assert span["attributes"]["mytracelight.op"] == OP.GEN_AI_CHAT
     assert span["name"] == "chat model"
     assert span["attributes"][SPANDATA.GEN_AI_PROVIDER_NAME] == "anthropic"
     assert span["attributes"][SPANDATA.GEN_AI_OPERATION_NAME] == "chat"
@@ -4223,7 +4247,7 @@ async def test_stream_message_with_system_prompt_async(
 
     (span,) = spans
 
-    assert span["attributes"]["sentry.op"] == OP.GEN_AI_CHAT
+    assert span["attributes"]["mytracelight.op"] == OP.GEN_AI_CHAT
     assert span["name"] == "chat model"
     assert span["attributes"][SPANDATA.GEN_AI_PROVIDER_NAME] == "anthropic"
     assert span["attributes"][SPANDATA.GEN_AI_OPERATION_NAME] == "chat"
@@ -4330,7 +4354,7 @@ async def test_stream_message_with_system_prompt_async_no_sensitive_data(
 
     (span,) = spans
 
-    assert span["attributes"]["sentry.op"] == OP.GEN_AI_CHAT
+    assert span["attributes"]["mytracelight.op"] == OP.GEN_AI_CHAT
     assert span["name"] == "chat model"
     assert span["attributes"][SPANDATA.GEN_AI_PROVIDER_NAME] == "anthropic"
     assert span["attributes"][SPANDATA.GEN_AI_OPERATION_NAME] == "chat"
@@ -4415,7 +4439,7 @@ async def test_streaming_create_message_with_system_prompt_async(
     assert len(spans) == 1
     (span,) = spans
 
-    assert span["attributes"]["sentry.op"] == OP.GEN_AI_CHAT
+    assert span["attributes"]["mytracelight.op"] == OP.GEN_AI_CHAT
     assert span["name"] == "chat model"
     assert span["attributes"][SPANDATA.GEN_AI_PROVIDER_NAME] == "anthropic"
     assert span["attributes"][SPANDATA.GEN_AI_OPERATION_NAME] == "chat"
@@ -4525,7 +4549,7 @@ async def test_streaming_create_message_with_system_prompt_async_no_sensitive_da
     assert len(spans) == 1
     (span,) = spans
 
-    assert span["attributes"]["sentry.op"] == OP.GEN_AI_CHAT
+    assert span["attributes"]["mytracelight.op"] == OP.GEN_AI_CHAT
     assert span["name"] == "chat model"
     assert span["attributes"][SPANDATA.GEN_AI_PROVIDER_NAME] == "anthropic"
     assert span["attributes"][SPANDATA.GEN_AI_OPERATION_NAME] == "chat"

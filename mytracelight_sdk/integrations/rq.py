@@ -113,9 +113,9 @@ class RqIntegration(Integration):
                     with mytracelight_sdk.start_span(
                         name="unknown RQ task" if func_name is None else func_name,
                         attributes={
-                            "sentry.op": OP.QUEUE_PROCESS,
-                            "sentry.origin": RqIntegration.origin,
-                            "sentry.segment.name.source": SegmentNameSource.TASK,
+                            "mytracelight.op": OP.QUEUE_PROCESS,
+                            "mytracelight.origin": RqIntegration.origin,
+                            "mytracelight.segment.name.source": SegmentNameSource.TASK,
                             SPANDATA.MESSAGING_MESSAGE_ID: job.id,
                             SPANDATA.MESSAGING_DESTINATION_NAME: queue.name,
                         },

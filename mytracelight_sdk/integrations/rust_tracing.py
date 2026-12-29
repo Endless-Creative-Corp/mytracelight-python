@@ -204,8 +204,8 @@ class RustTracingLayer:
         mytracelight_span = mytracelight_sdk.start_span(
             name=mytracelight_span_name,
             attributes={
-                "sentry.op": "function",
-                "sentry.origin": self.origin,
+                "mytracelight.op": "function",
+                "mytracelight.origin": self.origin,
             },
         )
         fields = metadata.get("fields", [])

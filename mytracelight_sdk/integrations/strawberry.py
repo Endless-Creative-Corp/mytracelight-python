@@ -175,8 +175,8 @@ class MyTraceLightAsyncExtension(SchemaExtension):
         graphql_span = mytracelight_sdk.start_span(
             name=description,
             attributes={
-                "sentry.origin": StrawberryIntegration.origin,
-                "sentry.op": op,
+                "mytracelight.origin": StrawberryIntegration.origin,
+                "mytracelight.op": op,
                 "graphql.operation.type": operation_type,
                 **additional_attributes,
             },
@@ -187,9 +187,9 @@ class MyTraceLightAsyncExtension(SchemaExtension):
         if self.execution_context.operation_name:
             segment = graphql_span._segment
             segment.set_attribute(
-                "sentry.segment.name.source", SegmentNameSource.COMPONENT
+                "mytracelight.segment.name.source", SegmentNameSource.COMPONENT
             )
-            segment.set_attribute("sentry.op", op)
+            segment.set_attribute("mytracelight.op", op)
             segment.name = self.execution_context.operation_name
 
         graphql_span.end()
@@ -202,8 +202,8 @@ class MyTraceLightAsyncExtension(SchemaExtension):
         validation_span = mytracelight_sdk.start_span(
             name="validation",
             attributes={
-                "sentry.op": OP.GRAPHQL_VALIDATE,
-                "sentry.origin": StrawberryIntegration.origin,
+                "mytracelight.op": OP.GRAPHQL_VALIDATE,
+                "mytracelight.origin": StrawberryIntegration.origin,
             },
         )
 
@@ -221,8 +221,8 @@ class MyTraceLightAsyncExtension(SchemaExtension):
         parsing_span = mytracelight_sdk.start_span(
             name="parsing",
             attributes={
-                "sentry.op": OP.GRAPHQL_PARSE,
-                "sentry.origin": StrawberryIntegration.origin,
+                "mytracelight.op": OP.GRAPHQL_PARSE,
+                "mytracelight.origin": StrawberryIntegration.origin,
             },
         )
 
@@ -273,8 +273,8 @@ class MyTraceLightAsyncExtension(SchemaExtension):
         with mytracelight_sdk.start_span(
             name=f"resolving {field_path}",
             attributes={
-                "sentry.origin": StrawberryIntegration.origin,
-                "sentry.op": OP.GRAPHQL_RESOLVE,
+                "mytracelight.origin": StrawberryIntegration.origin,
+                "mytracelight.op": OP.GRAPHQL_RESOLVE,
             },
         ):
             return await self._resolve(_next, root, info, *args, **kwargs)
@@ -300,8 +300,8 @@ class MyTraceLightSyncExtension(MyTraceLightAsyncExtension):
         with mytracelight_sdk.start_span(
             name=f"resolving {field_path}",
             attributes={
-                "sentry.origin": StrawberryIntegration.origin,
-                "sentry.op": OP.GRAPHQL_RESOLVE,
+                "mytracelight.origin": StrawberryIntegration.origin,
+                "mytracelight.op": OP.GRAPHQL_RESOLVE,
             },
         ):
             return _next(root, info, *args, **kwargs)

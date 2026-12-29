@@ -207,8 +207,8 @@ async def test_capture_transaction(
     assert span["is_segment"] is True
     assert span["name"] == "/some_url"
 
-    assert span["attributes"]["sentry.segment.name.source"] == "url"
-    assert span["attributes"]["sentry.op"] == "http.server"
+    assert span["attributes"]["mytracelight.segment.name.source"] == "url"
+    assert span["attributes"]["mytracelight.op"] == "http.server"
 
     assert span["attributes"]["network.protocol.name"] == "http"
     assert span["attributes"]["http.request.method"] == "GET"
@@ -341,7 +341,7 @@ async def test_trace_from_headers_if_performance_enabled(
     with pytest.raises(ZeroDivisionError):
         async with TestClient(app) as client:
             items = capture_items("event", "span")
-            await client.get("/", headers={"sentry-trace": mytracelight_trace_header})
+            await client.get("/", headers={"mytracelight-trace": mytracelight_trace_header})
 
     mytracelight_sdk.flush()
 
@@ -381,7 +381,7 @@ async def test_trace_from_headers_if_performance_disabled(
     with pytest.raises(ZeroDivisionError):
         async with TestClient(app) as client:
             events = capture_events()
-            await client.get("/", headers={"sentry-trace": mytracelight_trace_header})
+            await client.get("/", headers={"mytracelight-trace": mytracelight_trace_header})
 
     msg_event, error_event = events
 
@@ -433,7 +433,7 @@ async def test_websocket(
     assert span.type == "span"
     span = span.payload
     assert span["name"] == request_url
-    assert span["attributes"]["sentry.segment.name.source"] == "url"
+    assert span["attributes"]["mytracelight.segment.name.source"] == "url"
 
 
 @pytest.mark.asyncio
@@ -506,7 +506,7 @@ async def test_fallback_segment_name_and_source(
     span = items[0].payload
 
     assert span["name"] == "generic ASGI request"
-    assert span["attributes"]["sentry.segment.name.source"] == "route"
+    assert span["attributes"]["mytracelight.segment.name.source"] == "route"
 
 
 def mock_asgi2_app():
@@ -970,7 +970,7 @@ async def test_segment_name_and_source(
     span = items[0].payload
 
     assert span["name"] == "/message/123456"
-    assert span["attributes"]["sentry.segment.name.source"] == "url"
+    assert span["attributes"]["mytracelight.segment.name.source"] == "url"
 
 
 @pytest.mark.asyncio
@@ -1020,7 +1020,7 @@ async def test_custom_transaction_name(
 
     assert span["is_segment"] is True
     assert span["name"] == "foobar"
-    assert span["attributes"]["sentry.segment.name.source"] == "custom"
+    assert span["attributes"]["mytracelight.segment.name.source"] == "custom"
 
 
 @pytest.mark.asyncio
@@ -1110,8 +1110,8 @@ async def test_is_localhost_attribute(
 
     child_span, server_span = [item.payload for item in items]
 
-    assert server_span["attributes"]["sentry.is_localhost"] is is_localhost
-    assert child_span["attributes"]["sentry.is_localhost"] is is_localhost
+    assert server_span["attributes"]["mytracelight.is_localhost"] is is_localhost
+    assert child_span["attributes"]["mytracelight.is_localhost"] is is_localhost
 
 
 @pytest.mark.asyncio

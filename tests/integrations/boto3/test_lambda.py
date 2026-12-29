@@ -144,8 +144,8 @@ def test_invoke_propagates_trace(client_factory, capture_items):
 
     sent_context = json.loads(base64.b64decode(sent["ClientContext"]))
     custom = sent_context["custom"]
-    assert custom.pop("sentry-trace") == f"{span['trace_id']}-{span['span_id']}-1"
-    assert f"sentry-trace_id={span['trace_id']}" in custom.pop("baggage")
+    assert custom.pop("mytracelight-trace") == f"{span['trace_id']}-{span['span_id']}-1"
+    assert f"mytracelight-trace_id={span['trace_id']}" in custom.pop("baggage")
     # caller's values and params should be left unchanged.
     assert sent_context == client_context
     assert params == original_params
@@ -186,7 +186,7 @@ def test_invoke_propagates_scope_trace(
     # the scope's trace is propagated instead.
     (params,) = sent
     custom = json.loads(base64.b64decode(params["ClientContext"]))["custom"]
-    assert custom["sentry-trace"] == expected["sentry-trace"]
+    assert custom["mytracelight-trace"] == expected["mytracelight-trace"]
 
 
 @pytest.mark.parametrize(
@@ -211,7 +211,9 @@ def test_invoke_propagates_scope_trace(
             {
                 "FunctionName": "billing",
                 "ClientContext": base64.b64encode(
-                    json.dumps({"custom": {"sentry-trace": "set-by-caller"}}).encode()
+                    json.dumps(
+                        {"custom": {"mytracelight-trace": "set-by-caller"}}
+                    ).encode()
                 ).decode(),
             },
             id="caller-trace",

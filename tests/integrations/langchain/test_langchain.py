@@ -343,7 +343,7 @@ def test_langchain_text_completion(
     llm_spans = [
         span
         for span in spans
-        if span["attributes"].get("sentry.op") == "gen_ai.text_completion"
+        if span["attributes"].get("mytracelight.op") == "gen_ai.text_completion"
     ]
     assert len(llm_spans) > 0
 
@@ -419,7 +419,7 @@ def test_langchain_chat_with_run_name(
 
     mytracelight_sdk.flush()
     spans = [item.payload for item in items]
-    chat_spans = list(x for x in spans if x["attributes"]["sentry.op"] == "gen_ai.chat")
+    chat_spans = list(x for x in spans if x["attributes"]["mytracelight.op"] == "gen_ai.chat")
     assert len(chat_spans) == 1
     assert (
         chat_spans[0]["attributes"][SPANDATA.GEN_AI_FUNCTION_ID] == "my-snazzy-pipeline"
@@ -471,7 +471,7 @@ def test_langchain_multi_choice_response(
 
     mytracelight_sdk.flush()
     spans = [item.payload for item in items]
-    chat_spans = list(x for x in spans if x["attributes"]["sentry.op"] == "gen_ai.chat")
+    chat_spans = list(x for x in spans if x["attributes"]["mytracelight.op"] == "gen_ai.chat")
     assert len(chat_spans) == 1
 
     assert chat_spans[0]["attributes"]["gen_ai.usage.input_tokens"] == 10
@@ -508,7 +508,7 @@ def test_langchain_tool_call_with_run_name(
     mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     tool_spans = list(
-        x for x in spans if x["attributes"]["sentry.op"] == "gen_ai.execute_tool"
+        x for x in spans if x["attributes"]["mytracelight.op"] == "gen_ai.execute_tool"
     )
     assert len(tool_spans) == 1
     assert (
@@ -625,10 +625,10 @@ def test_langchain_create_agent(
     mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     chat_spans = list(
-        x for x in spans if x["attributes"].get("sentry.op") == "gen_ai.chat"
+        x for x in spans if x["attributes"].get("mytracelight.op") == "gen_ai.chat"
     )
     assert len(chat_spans) == 1
-    assert chat_spans[0]["attributes"]["sentry.origin"] == "auto.ai.langchain"
+    assert chat_spans[0]["attributes"]["mytracelight.origin"] == "auto.ai.langchain"
 
     assert chat_spans[0]["attributes"][SPANDATA.GEN_AI_PROVIDER_NAME] == "openai-chat"
     assert chat_spans[0]["attributes"]["gen_ai.agent.name"] == "word_length_agent"
@@ -751,10 +751,10 @@ def test_langchain_create_agent_no_sensitive_data(
     mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     chat_spans = list(
-        x for x in spans if x["attributes"].get("sentry.op") == "gen_ai.chat"
+        x for x in spans if x["attributes"].get("mytracelight.op") == "gen_ai.chat"
     )
     assert len(chat_spans) == 1
-    assert chat_spans[0]["attributes"]["sentry.origin"] == "auto.ai.langchain"
+    assert chat_spans[0]["attributes"]["mytracelight.origin"] == "auto.ai.langchain"
 
     assert chat_spans[0]["attributes"][SPANDATA.GEN_AI_PROVIDER_NAME] == "openai-chat"
     assert chat_spans[0]["attributes"]["gen_ai.agent.name"] == "word_length_agent"
@@ -886,19 +886,19 @@ def test_tool_execution_span(
     mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     chat_spans = list(
-        x for x in spans if x["attributes"].get("sentry.op") == "gen_ai.chat"
+        x for x in spans if x["attributes"].get("mytracelight.op") == "gen_ai.chat"
     )
     assert len(chat_spans) == 2
 
     tool_exec_spans = list(
-        x for x in spans if x["attributes"].get("sentry.op") == "gen_ai.execute_tool"
+        x for x in spans if x["attributes"].get("mytracelight.op") == "gen_ai.execute_tool"
     )
     assert len(tool_exec_spans) == 1
     tool_exec_span = tool_exec_spans[0]
 
-    assert chat_spans[0]["attributes"]["sentry.origin"] == "auto.ai.langchain"
-    assert chat_spans[1]["attributes"]["sentry.origin"] == "auto.ai.langchain"
-    assert tool_exec_span["attributes"]["sentry.origin"] == "auto.ai.langchain"
+    assert chat_spans[0]["attributes"]["mytracelight.origin"] == "auto.ai.langchain"
+    assert chat_spans[1]["attributes"]["mytracelight.origin"] == "auto.ai.langchain"
+    assert tool_exec_span["attributes"]["mytracelight.origin"] == "auto.ai.langchain"
 
     assert chat_spans[0]["attributes"]["gen_ai.agent.name"] == "word_length_agent"
     assert chat_spans[1]["attributes"]["gen_ai.agent.name"] == "word_length_agent"
@@ -1057,19 +1057,19 @@ def test_tool_execution_span_no_sensitive_data(
     mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     chat_spans = list(
-        x for x in spans if x["attributes"].get("sentry.op") == "gen_ai.chat"
+        x for x in spans if x["attributes"].get("mytracelight.op") == "gen_ai.chat"
     )
     assert len(chat_spans) == 2
 
     tool_exec_spans = list(
-        x for x in spans if x["attributes"].get("sentry.op") == "gen_ai.execute_tool"
+        x for x in spans if x["attributes"].get("mytracelight.op") == "gen_ai.execute_tool"
     )
     assert len(tool_exec_spans) == 1
     tool_exec_span = tool_exec_spans[0]
 
-    assert chat_spans[0]["attributes"]["sentry.origin"] == "auto.ai.langchain"
-    assert chat_spans[1]["attributes"]["sentry.origin"] == "auto.ai.langchain"
-    assert tool_exec_span["attributes"]["sentry.origin"] == "auto.ai.langchain"
+    assert chat_spans[0]["attributes"]["mytracelight.origin"] == "auto.ai.langchain"
+    assert chat_spans[1]["attributes"]["mytracelight.origin"] == "auto.ai.langchain"
+    assert tool_exec_span["attributes"]["mytracelight.origin"] == "auto.ai.langchain"
 
     assert chat_spans[0]["attributes"]["gen_ai.agent.name"] == "word_length_agent"
     assert chat_spans[1]["attributes"]["gen_ai.agent.name"] == "word_length_agent"
@@ -1250,25 +1250,25 @@ def test_langchain_openai_tools_agent(
     mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     invoke_agent_span = next(
-        x for x in spans if x["attributes"].get("sentry.op") == "gen_ai.invoke_agent"
+        x for x in spans if x["attributes"].get("mytracelight.op") == "gen_ai.invoke_agent"
     )
     chat_spans = list(
-        x for x in spans if x["attributes"].get("sentry.op") == "gen_ai.chat"
+        x for x in spans if x["attributes"].get("mytracelight.op") == "gen_ai.chat"
     )
     tool_exec_span = next(
-        x for x in spans if x["attributes"].get("sentry.op") == "gen_ai.execute_tool"
+        x for x in spans if x["attributes"].get("mytracelight.op") == "gen_ai.execute_tool"
     )
 
     assert len(chat_spans) == 2
 
-    assert invoke_agent_span["attributes"]["sentry.origin"] == "auto.ai.langchain"
-    assert chat_spans[0]["attributes"]["sentry.origin"] == "auto.ai.langchain"
-    assert chat_spans[1]["attributes"]["sentry.origin"] == "auto.ai.langchain"
-    assert tool_exec_span["attributes"]["sentry.origin"] == "auto.ai.langchain"
+    assert invoke_agent_span["attributes"]["mytracelight.origin"] == "auto.ai.langchain"
+    assert chat_spans[0]["attributes"]["mytracelight.origin"] == "auto.ai.langchain"
+    assert chat_spans[1]["attributes"]["mytracelight.origin"] == "auto.ai.langchain"
+    assert tool_exec_span["attributes"]["mytracelight.origin"] == "auto.ai.langchain"
 
     # We can't guarantee anything about the "shape" of the langchain execution graph
     assert (
-        len(list(x for x in spans if x["attributes"].get("sentry.op") == "gen_ai.chat"))
+        len(list(x for x in spans if x["attributes"].get("mytracelight.op") == "gen_ai.chat"))
         > 0
     )
 
@@ -1409,27 +1409,27 @@ def test_langchain_openai_tools_agent_no_sensitive_data(
     mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     invoke_agent_span = next(
-        x for x in spans if x["attributes"].get("sentry.op") == "gen_ai.invoke_agent"
+        x for x in spans if x["attributes"].get("mytracelight.op") == "gen_ai.invoke_agent"
     )
     chat_spans = list(
-        x for x in spans if x["attributes"].get("sentry.op") == "gen_ai.chat"
+        x for x in spans if x["attributes"].get("mytracelight.op") == "gen_ai.chat"
     )
     tool_exec_span = next(
-        x for x in spans if x["attributes"].get("sentry.op") == "gen_ai.execute_tool"
+        x for x in spans if x["attributes"].get("mytracelight.op") == "gen_ai.execute_tool"
     )
 
     assert len(chat_spans) == 2
 
-    assert invoke_agent_span["attributes"]["sentry.origin"] == "auto.ai.langchain"
-    assert chat_spans[0]["attributes"]["sentry.origin"] == "auto.ai.langchain"
-    assert chat_spans[1]["attributes"]["sentry.origin"] == "auto.ai.langchain"
-    assert tool_exec_span["attributes"]["sentry.origin"] == "auto.ai.langchain"
+    assert invoke_agent_span["attributes"]["mytracelight.origin"] == "auto.ai.langchain"
+    assert chat_spans[0]["attributes"]["mytracelight.origin"] == "auto.ai.langchain"
+    assert chat_spans[1]["attributes"]["mytracelight.origin"] == "auto.ai.langchain"
+    assert tool_exec_span["attributes"]["mytracelight.origin"] == "auto.ai.langchain"
 
     assert invoke_agent_span["attributes"]["gen_ai.function_id"] == "my-snazzy-pipeline"
 
     # We can't guarantee anything about the "shape" of the langchain execution graph
     assert (
-        len(list(x for x in spans if x["attributes"].get("sentry.op") == "gen_ai.chat"))
+        len(list(x for x in spans if x["attributes"].get("mytracelight.op") == "gen_ai.chat"))
         > 0
     )
 
@@ -1558,7 +1558,7 @@ def test_langchain_openai_tools_agent_with_config(
     mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     invoke_agent_span = next(
-        x for x in spans if x["attributes"].get("sentry.op") == "gen_ai.invoke_agent"
+        x for x in spans if x["attributes"].get("mytracelight.op") == "gen_ai.invoke_agent"
     )
     assert invoke_agent_span["attributes"]["gen_ai.function_id"] == "my-snazzy-pipeline"
 
@@ -1634,21 +1634,21 @@ def test_langchain_openai_tools_agent_stream_no_sensitive_data(
     mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     invoke_agent_span = next(
-        x for x in spans if x["attributes"].get("sentry.op") == "gen_ai.invoke_agent"
+        x for x in spans if x["attributes"].get("mytracelight.op") == "gen_ai.invoke_agent"
     )
     chat_spans = list(
-        x for x in spans if x["attributes"].get("sentry.op") == "gen_ai.chat"
+        x for x in spans if x["attributes"].get("mytracelight.op") == "gen_ai.chat"
     )
     tool_exec_span = next(
-        x for x in spans if x["attributes"].get("sentry.op") == "gen_ai.execute_tool"
+        x for x in spans if x["attributes"].get("mytracelight.op") == "gen_ai.execute_tool"
     )
 
     assert len(chat_spans) == 2
 
-    assert invoke_agent_span["attributes"]["sentry.origin"] == "auto.ai.langchain"
-    assert chat_spans[0]["attributes"]["sentry.origin"] == "auto.ai.langchain"
-    assert chat_spans[1]["attributes"]["sentry.origin"] == "auto.ai.langchain"
-    assert tool_exec_span["attributes"]["sentry.origin"] == "auto.ai.langchain"
+    assert invoke_agent_span["attributes"]["mytracelight.origin"] == "auto.ai.langchain"
+    assert chat_spans[0]["attributes"]["mytracelight.origin"] == "auto.ai.langchain"
+    assert chat_spans[1]["attributes"]["mytracelight.origin"] == "auto.ai.langchain"
+    assert tool_exec_span["attributes"]["mytracelight.origin"] == "auto.ai.langchain"
 
     assert invoke_agent_span["attributes"]["gen_ai.function_id"] == "my-snazzy-pipeline"
 
@@ -1656,7 +1656,7 @@ def test_langchain_openai_tools_agent_stream_no_sensitive_data(
     spans = [item.payload for item in items]
     # We can't guarantee anything about the "shape" of the langchain execution graph
     assert (
-        len(list(x for x in spans if x["attributes"].get("sentry.op") == "gen_ai.chat"))
+        len(list(x for x in spans if x["attributes"].get("mytracelight.op") == "gen_ai.chat"))
         > 0
     )
 
@@ -1835,27 +1835,27 @@ def test_langchain_openai_tools_agent_stream(
     mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     invoke_agent_span = next(
-        x for x in spans if x["attributes"].get("sentry.op") == "gen_ai.invoke_agent"
+        x for x in spans if x["attributes"].get("mytracelight.op") == "gen_ai.invoke_agent"
     )
     chat_spans = list(
-        x for x in spans if x["attributes"].get("sentry.op") == "gen_ai.chat"
+        x for x in spans if x["attributes"].get("mytracelight.op") == "gen_ai.chat"
     )
     tool_exec_span = next(
-        x for x in spans if x["attributes"].get("sentry.op") == "gen_ai.execute_tool"
+        x for x in spans if x["attributes"].get("mytracelight.op") == "gen_ai.execute_tool"
     )
 
     assert len(chat_spans) == 2
 
-    assert invoke_agent_span["attributes"]["sentry.origin"] == "auto.ai.langchain"
-    assert chat_spans[0]["attributes"]["sentry.origin"] == "auto.ai.langchain"
-    assert chat_spans[1]["attributes"]["sentry.origin"] == "auto.ai.langchain"
-    assert tool_exec_span["attributes"]["sentry.origin"] == "auto.ai.langchain"
+    assert invoke_agent_span["attributes"]["mytracelight.origin"] == "auto.ai.langchain"
+    assert chat_spans[0]["attributes"]["mytracelight.origin"] == "auto.ai.langchain"
+    assert chat_spans[1]["attributes"]["mytracelight.origin"] == "auto.ai.langchain"
+    assert tool_exec_span["attributes"]["mytracelight.origin"] == "auto.ai.langchain"
 
     assert invoke_agent_span["attributes"]["gen_ai.function_id"] == "my-snazzy-pipeline"
 
     # We can't guarantee anything about the "shape" of the langchain execution graph
     assert (
-        len(list(x for x in spans if x["attributes"].get("sentry.op") == "gen_ai.chat"))
+        len(list(x for x in spans if x["attributes"].get("mytracelight.op") == "gen_ai.chat"))
         > 0
     )
 
@@ -1997,7 +1997,7 @@ def test_langchain_openai_tools_agent_stream_with_config(
     mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     invoke_agent_span = next(
-        x for x in spans if x["attributes"]["sentry.op"] == "gen_ai.invoke_agent"
+        x for x in spans if x["attributes"]["mytracelight.op"] == "gen_ai.invoke_agent"
     )
     assert invoke_agent_span["attributes"]["gen_ai.function_id"] == "my-snazzy-pipeline"
 
@@ -2486,7 +2486,7 @@ def test_langchain_message_role_mapping(
     gen_ai_spans = [
         span
         for span in spans
-        if span["attributes"].get("sentry.op", "").startswith("gen_ai")
+        if span["attributes"].get("mytracelight.op", "").startswith("gen_ai")
     ]
 
     # Check if any span has message data with normalized roles
@@ -2862,7 +2862,7 @@ def test_langchain_ai_system_detection(
     llm_spans = [
         span
         for span in spans
-        if span["attributes"].get("sentry.op") == "gen_ai.text_completion"
+        if span["attributes"].get("mytracelight.op") == "gen_ai.text_completion"
     ]
 
     assert len(llm_spans) > 0
@@ -3079,7 +3079,7 @@ def test_langchain_chat_data_collection(
 
     mytracelight_sdk.flush()
     spans = [item.payload for item in captured]
-    (span,) = [s for s in spans if s["attributes"].get("sentry.op") == "gen_ai.chat"]
+    (span,) = [s for s in spans if s["attributes"].get("mytracelight.op") == "gen_ai.chat"]
     span_data = span["attributes"]
 
     for key, expected in expected_present.items():
@@ -3183,7 +3183,7 @@ def test_langchain_text_completion_data_collection(
     mytracelight_sdk.flush()
     spans = [item.payload for item in captured]
     (span,) = [
-        s for s in spans if s["attributes"].get("sentry.op") == "gen_ai.text_completion"
+        s for s in spans if s["attributes"].get("mytracelight.op") == "gen_ai.text_completion"
     ]
     span_data = span["attributes"]
 
@@ -3289,7 +3289,7 @@ def test_langchain_data_collection_tools(
     chat_spans = [
         s["attributes"]
         for s in spans
-        if s["attributes"].get("sentry.op") == "gen_ai.chat"
+        if s["attributes"].get("mytracelight.op") == "gen_ai.chat"
     ]
 
     assert len(chat_spans) == 2
@@ -3365,7 +3365,7 @@ def test_langchain_data_collection_request_tool_call_params(
     (span_data,) = [
         s["attributes"]
         for s in spans
-        if s["attributes"].get("sentry.op") == "gen_ai.chat"
+        if s["attributes"].get("mytracelight.op") == "gen_ai.chat"
     ]
 
     if tool_calls_collected:
@@ -3455,7 +3455,7 @@ def test_langchain_tool_execution_data_collection(
     span_data = next(
         s["attributes"]
         for s in spans
-        if s["attributes"].get("sentry.op") == "gen_ai.execute_tool"
+        if s["attributes"].get("mytracelight.op") == "gen_ai.execute_tool"
     )
 
     for key, expected in expected_present.items():
@@ -3556,7 +3556,7 @@ def test_langchain_agent_executor_data_collection(
     span_data = next(
         s["attributes"]
         for s in spans
-        if s["attributes"].get("sentry.op") == "gen_ai.invoke_agent"
+        if s["attributes"].get("mytracelight.op") == "gen_ai.invoke_agent"
     )
 
     for key, expected in expected_present.items():

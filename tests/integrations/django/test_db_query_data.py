@@ -61,9 +61,9 @@ def test_query_source_disabled(
     spans = [item.payload for item in items]
 
     for span in spans:
-        if span["attributes"].get("sentry.op") == "db" and "auth_user" in span.get(
-            "name"
-        ):
+        if span["attributes"].get(
+            "mytracelight.op"
+        ) == "db" and "auth_user" in span.get("name"):
             attributes = span.get("attributes", {})
 
             assert SPANDATA.CODE_LINE_NUMBER not in attributes
@@ -111,9 +111,9 @@ def test_query_source_enabled(
     spans = [item.payload for item in items]
 
     for span in spans:
-        if span["attributes"].get("sentry.op") == "db" and "auth_user" in span.get(
-            "name"
-        ):
+        if span["attributes"].get(
+            "mytracelight.op"
+        ) == "db" and "auth_user" in span.get("name"):
             attributes = span.get("attributes", {})
 
             assert SPANDATA.CODE_LINE_NUMBER in attributes
@@ -154,9 +154,9 @@ def test_query_source(
     spans = [item.payload for item in items]
 
     for span in spans:
-        if span["attributes"].get("sentry.op") == "db" and "auth_user" in span.get(
-            "name"
-        ):
+        if span["attributes"].get(
+            "mytracelight.op"
+        ) == "db" and "auth_user" in span.get("name"):
             attributes = span.get("attributes", {})
 
             assert SPANDATA.CODE_LINE_NUMBER in attributes
@@ -220,9 +220,9 @@ def test_query_source_with_module_in_search_path(
     spans = [item.payload for item in items]
 
     for span in spans:
-        if span["attributes"].get("sentry.op") == "db" and "auth_user" in span.get(
-            "name"
-        ):
+        if span["attributes"].get(
+            "mytracelight.op"
+        ) == "db" and "auth_user" in span.get("name"):
             attributes = span.get("attributes", {})
 
             assert SPANDATA.CODE_LINE_NUMBER in attributes
@@ -274,9 +274,9 @@ def test_query_source_with_in_app_exclude(
     spans = [item.payload for item in items]
 
     for span in spans:
-        if span["attributes"].get("sentry.op") == "db" and "auth_user" in span.get(
-            "name"
-        ):
+        if span["attributes"].get(
+            "mytracelight.op"
+        ) == "db" and "auth_user" in span.get("name"):
             attributes = span.get("attributes", {})
 
             assert SPANDATA.CODE_LINE_NUMBER in attributes
@@ -343,9 +343,9 @@ def test_query_source_with_in_app_include(
     spans = [item.payload for item in items]
 
     for span in spans:
-        if span["attributes"].get("sentry.op") == "db" and "auth_user" in span.get(
-            "name"
-        ):
+        if span["attributes"].get(
+            "mytracelight.op"
+        ) == "db" and "auth_user" in span.get("name"):
             attributes = span.get("attributes", {})
 
             assert SPANDATA.CODE_LINE_NUMBER in attributes
@@ -423,9 +423,9 @@ def test_no_query_source_if_duration_too_short(
     spans = [item.payload for item in items]
 
     for span in spans:
-        if span["attributes"].get("sentry.op") == "db" and "auth_user" in span.get(
-            "name"
-        ):
+        if span["attributes"].get(
+            "mytracelight.op"
+        ) == "db" and "auth_user" in span.get("name"):
             attributes = span.get("attributes", {})
 
             assert SPANDATA.CODE_LINE_NUMBER not in attributes
@@ -491,9 +491,9 @@ def test_query_source_if_duration_over_threshold(
     spans = [item.payload for item in items]
 
     for span in spans:
-        if span["attributes"].get("sentry.op") == "db" and "auth_user" in span.get(
-            "name"
-        ):
+        if span["attributes"].get(
+            "mytracelight.op"
+        ) == "db" and "auth_user" in span.get("name"):
             attributes = span.get("attributes", {})
 
             assert SPANDATA.CODE_LINE_NUMBER in attributes
@@ -546,13 +546,13 @@ def test_db_span_origin_execute(
     mytracelight_sdk.flush()
     spans = [item.payload for item in items]
 
-    assert spans[1]["attributes"]["sentry.origin"] == "auto.http.django"
+    assert spans[1]["attributes"]["mytracelight.origin"] == "auto.http.django"
 
     for span in spans:
-        if span["attributes"]["sentry.op"] == "db":
-            assert span["attributes"]["sentry.origin"] == "auto.db.django"
+        if span["attributes"]["mytracelight.op"] == "db":
+            assert span["attributes"]["mytracelight.origin"] == "auto.db.django"
         else:
-            assert span["attributes"]["sentry.origin"] == "auto.http.django"
+            assert span["attributes"]["mytracelight.origin"] == "auto.http.django"
 
 
 @pytest.mark.forked
@@ -593,5 +593,5 @@ def test_db_span_origin_executemany(
     mytracelight_sdk.flush()
     spans = [item.payload for item in items]
 
-    assert spans[1]["attributes"]["sentry.origin"] == "manual"
-    assert spans[0]["attributes"]["sentry.origin"] == "auto.db.django"
+    assert spans[1]["attributes"]["mytracelight.origin"] == "manual"
+    assert spans[0]["attributes"]["mytracelight.origin"] == "auto.db.django"

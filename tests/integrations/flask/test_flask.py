@@ -129,7 +129,7 @@ def test_segment_name_and_source(
     assert len(spans) == 1
     (segment,) = spans
     assert segment["name"] == expected_transaction
-    assert segment["attributes"]["sentry.segment.name.source"] == expected_source
+    assert segment["attributes"]["mytracelight.segment.name.source"] == expected_source
 
 
 def test_http_route(
@@ -827,7 +827,7 @@ def test_tracing_success(
 
     assert segment["name"] == "/message_tx"
     assert segment["status"] == SpanStatus.OK
-    assert segment["attributes"]["sentry.origin"] == "auto.http.flask"
+    assert segment["attributes"]["mytracelight.origin"] == "auto.http.flask"
 
     assert message_event["message"] == "hi"
     assert message_event["transaction"] == "/message_tx"
@@ -934,7 +934,7 @@ def test_template_tracing_meta(mytracelight_init, app, capture_events, template_
         assert baggage != ""
 
     match = re.match(
-        r'^<meta name="sentry-trace" content="([^\"]*)"><meta name="baggage" content="([^\"]*)">',
+        r'^<meta name="mytracelight-trace" content="([^\"]*)"><meta name="baggage" content="([^\"]*)">',
         rendered_meta,
     )
     assert match is not None
@@ -1013,7 +1013,7 @@ def test_span_origin(mytracelight_init, app, capture_items):
     spans = [i.payload for i in items]
     assert len(spans) == 1
     (segment,) = spans
-    assert segment["attributes"]["sentry.origin"] == "auto.http.flask"
+    assert segment["attributes"]["mytracelight.origin"] == "auto.http.flask"
 
 
 def test_segment_http_method_default(

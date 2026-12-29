@@ -15,7 +15,7 @@ def _get_http_client_span(items):
     return next(
         item.payload
         for item in items
-        if item.payload.get("attributes", {}).get("sentry.op") == OP.HTTP_CLIENT
+        if item.payload.get("attributes", {}).get("mytracelight.op") == OP.HTTP_CLIENT
     )
 
 
@@ -342,9 +342,9 @@ def test_option_trace_propagation_targets_sync(
     request_headers = httpx2_mock.get_request().headers
 
     if trace_propagated:
-        assert "sentry-trace" in request_headers
+        assert "mytracelight-trace" in request_headers
     else:
-        assert "sentry-trace" not in request_headers
+        assert "mytracelight-trace" not in request_headers
 
 
 @pytest.mark.asyncio
@@ -419,9 +419,9 @@ async def test_option_trace_propagation_targets_async(
     request_headers = httpx2_mock.get_request().headers
 
     if trace_propagated:
-        assert "sentry-trace" in request_headers
+        assert "mytracelight-trace" in request_headers
     else:
-        assert "sentry-trace" not in request_headers
+        assert "mytracelight-trace" not in request_headers
 
 
 def test_outgoing_trace_headers_sync(mytracelight_init, capture_items, httpx2_mock):
@@ -444,7 +444,7 @@ def test_outgoing_trace_headers_sync(mytracelight_init, capture_items, httpx2_mo
     http_span = _get_http_client_span(items)
 
     assert response.request.headers[
-        "sentry-trace"
+        "mytracelight-trace"
     ] == "{trace_id}-{span_id}-{sampled}".format(
         trace_id=http_span["trace_id"],
         span_id=http_span["span_id"],
@@ -473,7 +473,7 @@ async def test_outgoing_trace_headers_async(mytracelight_init, capture_items, ht
     http_span = _get_http_client_span(items)
 
     assert response.request.headers[
-        "sentry-trace"
+        "mytracelight-trace"
     ] == "{trace_id}-{span_id}-{sampled}".format(
         trace_id=http_span["trace_id"],
         span_id=http_span["span_id"],
@@ -508,9 +508,9 @@ def test_outgoing_trace_headers_append_to_baggage_sync(
 
     baggage = response.request.headers["baggage"]
     assert baggage.startswith("custom=data,")
-    assert f"sentry-trace_id={http_span['trace_id']}" in baggage
-    assert "sentry-sample_rand=0.500000" in baggage
-    assert "sentry-sampled=true" in baggage
+    assert f"mytracelight-trace_id={http_span['trace_id']}" in baggage
+    assert "mytracelight-sample_rand=0.500000" in baggage
+    assert "mytracelight-sampled=true" in baggage
 
 
 @pytest.mark.asyncio
@@ -543,9 +543,9 @@ async def test_outgoing_trace_headers_append_to_baggage_async(
 
     baggage = response.request.headers["baggage"]
     assert baggage.startswith("custom=data,")
-    assert f"sentry-trace_id={http_span['trace_id']}" in baggage
-    assert "sentry-sample_rand=0.500000" in baggage
-    assert "sentry-sampled=true" in baggage
+    assert f"mytracelight-trace_id={http_span['trace_id']}" in baggage
+    assert "mytracelight-sample_rand=0.500000" in baggage
+    assert "mytracelight-sampled=true" in baggage
 
 
 def test_outgoing_trace_headers_no_current_span(mytracelight_init, httpx2_mock):
@@ -579,13 +579,13 @@ def test_outgoing_trace_headers_no_current_span(mytracelight_init, httpx2_mock):
 
     # Trace is still propagated from the scope's propagation context
     request_headers = httpx2_mock.get_request().headers
-    assert "sentry-trace" in request_headers
+    assert "mytracelight-trace" in request_headers
     assert "baggage" in request_headers
 
     # The propagated headers describe a single, coherent trace: the trace_id in
-    # sentry-trace matches the one carried in baggage.
-    trace_id = request_headers["sentry-trace"].split("-")[0]
-    assert f"sentry-trace_id={trace_id}" in request_headers["baggage"]
+    # mytracelight-trace matches the one carried in baggage.
+    trace_id = request_headers["mytracelight-trace"].split("-")[0]
+    assert f"mytracelight-trace_id={trace_id}" in request_headers["baggage"]
 
 
 @pytest.mark.asyncio
@@ -615,13 +615,13 @@ async def test_outgoing_trace_headers_no_current_span_async(mytracelight_init, h
 
     # Trace is still propagated from the scope's propagation context
     request_headers = httpx2_mock.get_request().headers
-    assert "sentry-trace" in request_headers
+    assert "mytracelight-trace" in request_headers
     assert "baggage" in request_headers
 
     # The propagated headers describe a single, coherent trace: the trace_id in
-    # sentry-trace matches the one carried in baggage.
-    trace_id = request_headers["sentry-trace"].split("-")[0]
-    assert f"sentry-trace_id={trace_id}" in request_headers["baggage"]
+    # mytracelight-trace matches the one carried in baggage.
+    trace_id = request_headers["mytracelight-trace"].split("-")[0]
+    assert f"mytracelight-trace_id={trace_id}" in request_headers["baggage"]
 
 
 def test_request_source_disabled_sync(mytracelight_init, capture_items, httpx2_mock):
@@ -1108,7 +1108,7 @@ def test_span_origin_sync(mytracelight_init, capture_items, httpx2_mock):
 
     http_span = _get_http_client_span(items)
 
-    assert http_span["attributes"]["sentry.origin"] == "auto.http.httpx2"
+    assert http_span["attributes"]["mytracelight.origin"] == "auto.http.httpx2"
 
 
 @pytest.mark.asyncio
@@ -1131,7 +1131,7 @@ async def test_span_origin_async(mytracelight_init, capture_items, httpx2_mock):
 
     http_span = _get_http_client_span(items)
 
-    assert http_span["attributes"]["sentry.origin"] == "auto.http.httpx2"
+    assert http_span["attributes"]["mytracelight.origin"] == "auto.http.httpx2"
 
 
 @pytest.mark.parametrize(

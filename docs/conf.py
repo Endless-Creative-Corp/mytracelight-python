@@ -17,7 +17,7 @@ project = "mytracelight-python"
 copyright = "2019-{}, MyTraceLight Team and Contributors".format(datetime.now().year)
 author = "MyTraceLight Team and Contributors"
 
-release = "3.1.0"
+release = "1.0.0"
 version = ".".join(release.split(".")[:2])  # The short X.Y version.
 
 

@@ -95,9 +95,9 @@ def _patch_ray_remote() -> None:
                 with mytracelight_sdk.start_span(
                     name="unknown Ray task" if function_name is None else function_name,
                     attributes={
-                        "sentry.op": OP.QUEUE_PROCESS,
-                        "sentry.origin": RayIntegration.origin,
-                        "sentry.segment.name.source": SegmentNameSource.TASK,
+                        "mytracelight.op": OP.QUEUE_PROCESS,
+                        "mytracelight.origin": RayIntegration.origin,
+                        "mytracelight.segment.name.source": SegmentNameSource.TASK,
                     },
                     parent_span=None,
                 ):
@@ -145,8 +145,8 @@ def _patch_ray_remote() -> None:
                 with mytracelight_sdk.start_span(
                     name="unknown Ray task" if function_name is None else function_name,
                     attributes={
-                        "sentry.op": OP.QUEUE_PUBLISH,
-                        "sentry.origin": RayIntegration.origin,
+                        "mytracelight.op": OP.QUEUE_PUBLISH,
+                        "mytracelight.origin": RayIntegration.origin,
                     },
                 ):
                     tracing = {

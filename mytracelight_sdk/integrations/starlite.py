@@ -157,8 +157,8 @@ def enable_span_for_middleware(middleware: "Middleware") -> "Middleware":
             return mytracelight_sdk.start_span(
                 name=name,
                 attributes={
-                    "sentry.op": op,
-                    "sentry.origin": StarliteIntegration.origin,
+                    "mytracelight.op": op,
+                    "mytracelight.origin": StarliteIntegration.origin,
                     SPANDATA.MIDDLEWARE_NAME: middleware_name,
                 },
             )

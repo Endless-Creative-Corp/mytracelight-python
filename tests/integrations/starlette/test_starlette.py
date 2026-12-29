@@ -318,7 +318,7 @@ async def test_request_info_json_body(mytracelight_init, capture_items):
     mytracelight_sdk.flush()
     spans = [item.payload for item in items if item.type == "span"]
     server_span = next(
-        span for span in spans if span["attributes"]["sentry.op"] == "http.server"
+        span for span in spans if span["attributes"]["mytracelight.op"] == "http.server"
     )
 
     assert json.loads(server_span["attributes"][SPANDATA.HTTP_REQUEST_BODY_DATA]) == {
@@ -358,7 +358,7 @@ async def test_formdata_request_body(mytracelight_init, capture_items):
     mytracelight_sdk.flush()
     spans = [item.payload for item in items if item.type == "span"]
     server_span = next(
-        span for span in spans if span["attributes"]["sentry.op"] == "http.server"
+        span for span in spans if span["attributes"]["mytracelight.op"] == "http.server"
     )
 
     # Going forward, the sanitization of data will need to happen within the `before_send_span` hooks
@@ -404,7 +404,7 @@ async def test_request_body_too_big(mytracelight_init, capture_items):
     mytracelight_sdk.flush()
     spans = [item.payload for item in items if item.type == "span"]
     server_span = next(
-        span for span in spans if span["attributes"]["sentry.op"] == "http.server"
+        span for span in spans if span["attributes"]["mytracelight.op"] == "http.server"
     )
 
     # Because request is too big only the AnnotatedValue is extracted.
@@ -440,7 +440,7 @@ async def test_formdata_request_body_data_collection_http_bodies_empty(
     mytracelight_sdk.flush()
     spans = [item.payload for item in items if item.type == "span"]
     server_span = next(
-        span for span in spans if span["attributes"]["sentry.op"] == "http.server"
+        span for span in spans if span["attributes"]["mytracelight.op"] == "http.server"
     )
     assert SPANDATA.HTTP_REQUEST_BODY_DATA not in server_span["attributes"]
 
@@ -484,7 +484,7 @@ async def test_request_body_data_collection(
     mytracelight_sdk.flush()
     spans = [item.payload for item in items if item.type == "span"]
     server_span = next(
-        span for span in spans if span["attributes"]["sentry.op"] == "http.server"
+        span for span in spans if span["attributes"]["mytracelight.op"] == "http.server"
     )
 
     if expect_body:
@@ -526,7 +526,7 @@ async def test_request_info_cookies_off(mytracelight_init, capture_items):
     mytracelight_sdk.flush()
     spans = [item.payload for item in items if item.type == "span"]
     server_span = next(
-        span for span in spans if span["attributes"]["sentry.op"] == "http.server"
+        span for span in spans if span["attributes"]["mytracelight.op"] == "http.server"
     )
     assert (
         json.loads(server_span["attributes"][SPANDATA.HTTP_REQUEST_BODY_DATA])
@@ -722,7 +722,7 @@ def test_span_http_query_data_collection(
         item.payload
         for item in items
         if item.payload.get("is_segment")
-        and item.payload["attributes"].get("sentry.op") == "http.server"
+        and item.payload["attributes"].get("mytracelight.op") == "http.server"
     ]
     (segment,) = segments
     attributes = segment["attributes"]
@@ -857,10 +857,10 @@ def test_hosted_route_transaction_info(mytracelight_init, capture_items):
     # Starlette starting setting scope["route"] with https://github.com/Kludex/starlette/commit/9c594b56e8da9c3d8c35baa40f357e7bc94f6d02
     if STARLETTE_VERSION >= (1, 7):
         assert segments[0]["name"].endswith("/users/{user_id}")
-        assert segments[0]["attributes"]["sentry.segment.name.source"] == "route"
+        assert segments[0]["attributes"]["mytracelight.segment.name.source"] == "route"
     else:
         assert segments[0]["name"].endswith("/users/123456")
-        assert segments[0]["attributes"]["sentry.segment.name.source"] == "url"
+        assert segments[0]["attributes"]["mytracelight.segment.name.source"] == "url"
 
 
 @pytest.mark.parametrize(
@@ -1016,7 +1016,7 @@ def test_middleware_spans(mytracelight_init, capture_items):
     mytracelight_init(
         traces_sample_rate=1.0,
         integrations=[StarletteIntegration(middleware_spans=True)],
-        auto_enabling_integrations=False,  # disable because httpx will enable otherwise, leading to the segment span being an `http.client` sentry.op (the TestClient initiating the request), rather than the more realistic `http.server`.
+        auto_enabling_integrations=False,  # disable because httpx will enable otherwise, leading to the segment span being an `http.client` mytracelight.op (the TestClient initiating the request), rather than the more realistic `http.server`.
     )
     starlette_app = starlette_app_factory(
         middleware=[Middleware(AuthenticationMiddleware, backend=BasicAuthBackend())]
@@ -1052,7 +1052,7 @@ def test_middleware_spans(mytracelight_init, capture_items):
     assert len(middleware_spans) == len(expected_middleware_spans)
 
     assert segment["is_segment"] is True
-    assert segment["attributes"]["sentry.op"] == "http.server"
+    assert segment["attributes"]["mytracelight.op"] == "http.server"
 
     idx = 0
     for idx, span in enumerate(middleware_spans):
@@ -1063,7 +1063,7 @@ def test_middleware_spans_disabled(mytracelight_init, capture_items):
     mytracelight_init(
         traces_sample_rate=1.0,
         integrations=[StarletteIntegration(middleware_spans=False)],
-        auto_enabling_integrations=False,  # disable because httpx will enable otherwise, leading to the segment span being an `http.client` sentry.op (the TestClient initiating the request), rather than the more realistic `http.server`.
+        auto_enabling_integrations=False,  # disable because httpx will enable otherwise, leading to the segment span being an `http.client` mytracelight.op (the TestClient initiating the request), rather than the more realistic `http.server`.
     )
     starlette_app = starlette_app_factory(
         middleware=[Middleware(AuthenticationMiddleware, backend=BasicAuthBackend())]
@@ -1085,14 +1085,14 @@ def test_middleware_spans_disabled(mytracelight_init, capture_items):
     assert len(middleware_spans) == 0
 
     assert segment["is_segment"] is True
-    assert segment["attributes"]["sentry.op"] == "http.server"
+    assert segment["attributes"]["mytracelight.op"] == "http.server"
 
 
 def test_middleware_callback_spans(mytracelight_init, capture_items):
     mytracelight_init(
         traces_sample_rate=1.0,
         integrations=[StarletteIntegration(middleware_spans=True)],
-        auto_enabling_integrations=False,  # disable because httpx will enable otherwise, leading to the segment span being an `http.client` sentry.op (the TestClient initiating the request), rather than the more realistic `http.server`.
+        auto_enabling_integrations=False,  # disable because httpx will enable otherwise, leading to the segment span being an `http.client` mytracelight.op (the TestClient initiating the request), rather than the more realistic `http.server`.
     )
     starlette_app = starlette_app_factory(middleware=[Middleware(SampleMiddleware)])
 
@@ -1164,10 +1164,10 @@ def test_middleware_callback_spans(mytracelight_init, capture_items):
     assert len(middleware_spans) == len(expected)
 
     assert segment["is_segment"] is True
-    assert segment["attributes"]["sentry.op"] == "http.server"
+    assert segment["attributes"]["mytracelight.op"] == "http.server"
 
     for span, exp in zip(middleware_spans, expected):
-        assert span["attributes"]["sentry.op"] == exp["op"]
+        assert span["attributes"]["mytracelight.op"] == exp["op"]
         assert span["name"] == exp["description"]
         assert span["attributes"]["middleware.name"] == exp["middleware_name"]
 
@@ -1251,10 +1251,10 @@ def test_middleware_partial_receive_send(mytracelight_init, capture_items):
     ]
 
     assert segment["is_segment"] is True
-    assert segment["attributes"]["sentry.op"] == "http.server"
+    assert segment["attributes"]["mytracelight.op"] == "http.server"
 
     for span, exp in zip(middleware_spans, expected):
-        assert span["attributes"]["sentry.op"] == exp["op"]
+        assert span["attributes"]["mytracelight.op"] == exp["op"]
         assert span["name"].startswith(exp["description"])
 
 
@@ -1338,7 +1338,7 @@ def test_http_route(mytracelight_init, capture_items, endpoint):
     segments = [item.payload for item in items if item.payload.get("is_segment")]
     assert len(segments) == 1
     assert segments[0]["name"] == endpoint
-    assert segments[0]["attributes"]["sentry.segment.name.source"] == "route"
+    assert segments[0]["attributes"]["mytracelight.segment.name.source"] == "route"
     assert segments[0]["attributes"]["http.route"] == endpoint
 
 
@@ -1362,7 +1362,7 @@ def test_segment_name_is_route_resolved_name_static(
     segments = [item.payload for item in items if item.payload.get("is_segment")]
     assert len(segments) == 1
     assert segments[0]["name"] == endpoint
-    assert segments[0]["attributes"]["sentry.segment.name.source"] == "route"
+    assert segments[0]["attributes"]["mytracelight.segment.name.source"] == "route"
 
 
 def test_original_request_not_scrubbed(mytracelight_init, capture_events):
@@ -1426,7 +1426,7 @@ def test_template_tracing_meta(mytracelight_init, capture_events):
     assert baggage != ""
 
     match = re.match(
-        r'^<meta name="sentry-trace" content="([^\"]*)"><meta name="baggage" content="([^\"]*)">',
+        r'^<meta name="mytracelight-trace" content="([^\"]*)"><meta name="baggage" content="([^\"]*)">',
         rendered_meta,
     )
     assert match is not None
@@ -1460,7 +1460,7 @@ def test_transaction_name(
     segments = [item.payload for item in items if item.payload.get("is_segment")]
     assert len(segments) == 1
     assert segments[0]["name"] == "/message/{message_id}"
-    assert segments[0]["attributes"]["sentry.segment.name.source"] == "route"
+    assert segments[0]["attributes"]["mytracelight.segment.name.source"] == "route"
 
 
 def test_transaction_name_in_traces_sampler(
@@ -1525,7 +1525,7 @@ def test_transaction_name_in_middleware(
     segments = [item.payload for item in items if item.payload.get("is_segment")]
     assert len(segments) == 1
     assert segments[0]["name"] == "http://testserver/message/123456"
-    assert segments[0]["attributes"]["sentry.segment.name.source"] == "url"
+    assert segments[0]["attributes"]["mytracelight.segment.name.source"] == "url"
 
 
 def test_span_origin(mytracelight_init, capture_items):
@@ -1550,7 +1550,7 @@ def test_span_origin(mytracelight_init, capture_items):
 
     assert len(items) > 0
     for item in items:
-        assert item.payload["attributes"]["sentry.origin"] == "auto.http.starlette"
+        assert item.payload["attributes"]["mytracelight.origin"] == "auto.http.starlette"
 
 
 @pytest.mark.skipif(
@@ -1603,7 +1603,7 @@ def test_request_url(mytracelight_init, capture_items):
     spans = [item.payload for item in items]
 
     (server_span,) = (
-        span for span in spans if span["attributes"].get("sentry.op") == "http.server"
+        span for span in spans if span["attributes"].get("mytracelight.op") == "http.server"
     )
     assert server_span["attributes"][SPANDATA.URL_FULL] == (
         "http://testserver/root/nomessage"

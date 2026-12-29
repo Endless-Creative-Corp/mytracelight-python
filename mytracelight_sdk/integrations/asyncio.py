@@ -152,8 +152,8 @@ def patch_asyncio() -> None:
                         span_ctx = mytracelight_sdk.start_span(
                             name=get_name(coro),
                             attributes={
-                                "sentry.op": OP.FUNCTION,
-                                "sentry.origin": AsyncioIntegration.origin,
+                                "mytracelight.op": OP.FUNCTION,
+                                "mytracelight.origin": AsyncioIntegration.origin,
                             },
                         )
 
@@ -189,7 +189,7 @@ def patch_asyncio() -> None:
             "There is no running asyncio loop so there is nothing MyTraceLight can patch. "
             "Please make sure you call mytracelight_sdk.init() within a running "
             "asyncio loop for the AsyncioIntegration to work. "
-            "See https://docs.mytracelight.my.id/platforms/python/integrations/asyncio/"
+            "See https://app.mytracelight.my.id/docs"
         )
 
 

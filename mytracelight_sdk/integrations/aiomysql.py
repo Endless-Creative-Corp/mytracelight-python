@@ -181,8 +181,8 @@ def _wrap_connect(f: Callable[..., Awaitable[T]]) -> Callable[..., Awaitable[T]]
             return await f(self)
 
         span_attributes: dict[str, Any] = {
-            "sentry.op": OP.DB,
-            "sentry.origin": AioMySQLIntegration.origin,
+            "mytracelight.op": OP.DB,
+            "mytracelight.origin": AioMySQLIntegration.origin,
         } | breadcrumb_data
 
         with mytracelight_sdk.start_span(name="connect", attributes=span_attributes):

@@ -121,9 +121,9 @@ def _handle_request_impl(self: "RequestHandler") -> "Generator[None, None, None]
             name=_DEFAULT_ROOT_SPAN_NAME,
             attributes={
                 **request_attributes,
-                "sentry.op": OP.HTTP_SERVER,
-                "sentry.origin": TornadoIntegration.origin,
-                "sentry.segment.name.source": SegmentNameSource.ROUTE,
+                "mytracelight.op": OP.HTTP_SERVER,
+                "mytracelight.origin": TornadoIntegration.origin,
+                "mytracelight.segment.name.source": SegmentNameSource.ROUTE,
             },
             parent_span=None,
         ) as span:
@@ -137,7 +137,7 @@ def _handle_request_impl(self: "RequestHandler") -> "Generator[None, None, None]
                         if span_name:
                             span.name = span_name
                             span.set_attribute(
-                                "sentry.segment.name.source",
+                                "mytracelight.segment.name.source",
                                 SegmentNameSource.COMPONENT,
                             )
 

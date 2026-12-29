@@ -542,7 +542,7 @@ class Scope:
 
     def get_traceparent(self, *args: "Any", **kwargs: "Any") -> "Optional[str]":
         """
-        Returns the MyTraceLight "sentry-trace" header (aka the traceparent) from the
+        Returns the MyTraceLight "mytracelight-trace" header (aka the traceparent) from the
         currently active span or the scopes Propagation Context.
         """
         client = self.get_client()
@@ -704,7 +704,7 @@ class Scope:
             self._span._segment.name = name
             if source:
                 self._span._segment.set_attribute(
-                    "sentry.segment.name.source", getattr(source, "value", source)
+                    "mytracelight.segment.name.source", getattr(source, "value", source)
                 )
 
         if source:
@@ -734,18 +734,18 @@ class Scope:
 
         if type(span) is Span:
             self._transaction = span.name
-            if span._attributes.get("sentry.segment.name.source"):
+            if span._attributes.get("mytracelight.segment.name.source"):
                 self._transaction_info["source"] = str(
-                    span._attributes["sentry.segment.name.source"]
+                    span._attributes["mytracelight.segment.name.source"]
                 )
             return
 
         if type(span) is NoOpSpan:
             if span._name is not None:
                 self._transaction = span.name
-            if span._attributes.get("sentry.segment.name.source"):
+            if span._attributes.get("mytracelight.segment.name.source"):
                 self._transaction_info["source"] = str(
-                    span._attributes["sentry.segment.name.source"]
+                    span._attributes["mytracelight.segment.name.source"]
                 )
 
     def set_tag(self, key: str, value: "Any") -> None:

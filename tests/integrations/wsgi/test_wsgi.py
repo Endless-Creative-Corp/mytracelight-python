@@ -216,8 +216,8 @@ def test_transaction_no_error(
 
     assert span["is_segment"] is True
     assert span["name"] == "generic WSGI request"
-    assert span["attributes"]["sentry.op"] == "http.server"
-    assert span["attributes"]["sentry.segment.name.source"] == "route"
+    assert span["attributes"]["mytracelight.op"] == "http.server"
+    assert span["attributes"]["mytracelight.segment.name.source"] == "route"
     assert span["attributes"]["http.request.method"] == "GET"
     assert span["attributes"]["http.response.status_code"] == 200
     assert span["status"] == "ok"
@@ -325,7 +325,7 @@ def test_trace_from_headers_if_performance_enabled(
     with pytest.raises(ValueError, match="Fetch aborted"):
         client.get(
             "http://dogs.are.great/sit/stay/rollover/",
-            headers={"sentry-trace": mytracelight_trace_header},
+            headers={"mytracelight-trace": mytracelight_trace_header},
         )
 
     mytracelight_sdk.flush()
@@ -356,7 +356,7 @@ def test_trace_from_headers_if_performance_disabled(
     with pytest.raises(ValueError, match="Fetch aborted"):
         client.get(
             "http://dogs.are.great/sit/stay/rollover/",
-            headers={"sentry-trace": mytracelight_trace_header},
+            headers={"mytracelight-trace": mytracelight_trace_header},
         )
 
     msg_event, error_event = events
@@ -516,7 +516,7 @@ def test_span_origin_manual(mytracelight_init, capture_items):
     mytracelight_sdk.flush()
 
     assert len(items) == 1
-    assert items[0].payload["attributes"]["sentry.origin"] == "manual"
+    assert items[0].payload["attributes"]["mytracelight.origin"] == "manual"
 
 
 def test_span_origin_custom(mytracelight_init, capture_items):
@@ -540,7 +540,7 @@ def test_span_origin_custom(mytracelight_init, capture_items):
     mytracelight_sdk.flush()
 
     assert len(items) == 1
-    assert items[0].payload["attributes"]["sentry.origin"] == "auto.dogpark.deluxe"
+    assert items[0].payload["attributes"]["mytracelight.origin"] == "auto.dogpark.deluxe"
 
 
 @pytest.mark.parametrize(
@@ -1037,8 +1037,8 @@ def test_is_localhost_attribute(
 
     child_span, server_span = [item.payload for item in items]
 
-    assert server_span["attributes"]["sentry.is_localhost"] is is_localhost
-    assert child_span["attributes"]["sentry.is_localhost"] is is_localhost
+    assert server_span["attributes"]["mytracelight.is_localhost"] is is_localhost
+    assert child_span["attributes"]["mytracelight.is_localhost"] is is_localhost
 
 
 def test_user_agent_attribute(mytracelight_init, capture_items):

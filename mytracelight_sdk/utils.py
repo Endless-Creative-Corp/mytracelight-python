@@ -435,12 +435,12 @@ class Auth:
 
     def to_header(self) -> str:
         """Returns the auth header a string."""
-        rv = [("sentry_key", self.public_key), ("sentry_version", self.version)]
+        rv = [("mytracelight_key", self.public_key), ("mytracelight_version", self.version)]
         if self.client is not None:
-            rv.append(("sentry_client", self.client))
+            rv.append(("mytracelight_client", self.client))
         if self.secret_key is not None:
-            rv.append(("sentry_secret", self.secret_key))
-        return "Sentry " + ", ".join("%s=%s" % (key, value) for key, value in rv)
+            rv.append(("mytracelight_secret", self.secret_key))
+        return "MyTraceLight " + ", ".join("%s=%s" % (key, value) for key, value in rv)
 
 
 def get_type_name(cls: "Optional[type]") -> "Optional[str]":
@@ -716,9 +716,6 @@ def single_exception_from_error_tuple(
 ) -> "Dict[str, Any]":
     """
     Creates a dict that goes into the events `exception.values` list and is ingestible by MyTraceLight.
-
-    See the Exception Interface documentation for more details:
-    https://docs.mytracelight.my.id/develop/sdk/event-payloads/exception/
     """
     exception_value: "Dict[str, Any]" = {}
     exception_value["mechanism"] = (
@@ -780,7 +777,7 @@ def single_exception_from_error_tuple(
     if len(frames) > MAX_STACK_FRAMES:
         # If we have more frames than the limit, we remove the stacktrace completely.
         # We don't trim the stacktrace here because we have not processed the whole
-        # thing (see above, we stop at MAX_STACK_FRAMES + 1). Normally, Relay would
+        # thing (see above, we stop at MAX_STACK_FRAMES + 1). Normally, the server would
         # intelligently trim by removing frames in the middle of the stacktrace, but
         # since we don't have the whole stacktrace, we can't do that. Instead, we
         # drop the entire stacktrace.
@@ -855,8 +852,7 @@ def exceptions_from_error(
     Convert the given exception information into the MyTraceLight "exception" format.
 
     This will return a list of exceptions (a flattened tree of exceptions) in the
-    format of the Exception Interface documentation:
-    https://docs.mytracelight.my.id/develop/sdk/telemetry/errors/#exception-interface
+    format of the Exception Interface.
 
     This function can handle:
     - simple exceptions
@@ -965,7 +961,6 @@ def exceptions_from_error_tuple(
     """
     Convert an exception into MyTraceLight's structured "exception" format.
 
-    See https://docs.mytracelight.my.id/develop/sdk/telemetry/errors/#exception-interface
     This is the entry point for exception handling.
     """
     exc_type, exc_value, tb = exc_info
@@ -1958,8 +1953,7 @@ def format_attribute(val: "Any") -> "AttributeValue":
     logs, metrics and similar from having live references to various objects.
 
     Note: This is not the final attribute value format. Before they're sent,
-    they're serialized further into the actual format the protocol expects:
-    https://docs.mytracelight.my.id/develop/sdk/telemetry/attributes/
+    they're serialized further into the actual format the protocol expects.
     """
     if isinstance(val, (bool, int, float, str)):
         if isinstance(val, float) and (math.isinf(val) or math.isnan(val)):
@@ -2034,7 +2028,7 @@ def _is_localhost(
     """
     Determine if a request originates from localhost.
 
-    Based on the logic in relay's localhost filter.
+    Based on the logic in the server's localhost filter.
     """
     if client_ip is not None and client_ip.strip("[]") in _LOCAL_IPS:
         return True

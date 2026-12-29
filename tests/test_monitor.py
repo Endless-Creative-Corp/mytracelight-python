@@ -50,7 +50,7 @@ def test_monitor_unhealthy(mytracelight_init):
     monitor = mytracelight_sdk.get_client().monitor
     # This test calls monitor.run() itself. Stop the background thread
     # from running health checks too, or it can bump downsample_factor
-    # between our asserts on a slow runner (#8031).
+    # between our asserts on a slow runner.
     monitor.kill()
 
     assert monitor.is_healthy() is True
@@ -72,7 +72,7 @@ def test_segment_uses_downsampled_rate(mytracelight_init, capture_record_lost_ev
     monitor = mytracelight_sdk.get_client().monitor
     # This test calls monitor.run() itself. Stop the background thread
     # from running health checks too, or it can bump downsample_factor
-    # between our asserts on a slow runner (#8031).
+    # between our asserts on a slow runner.
     monitor.kill()
 
     assert monitor.is_healthy() is True
@@ -115,7 +115,7 @@ def test_monitor_no_thread_on_shutdown_no_errors(mytracelight_init):
     reason="requires POSIX fork and os.register_at_fork (Python 3.7+)",
 )
 def test_monitor_thread_lock_reset_in_child_after_fork(mytracelight_init):
-    """Regression test for #6148.
+    """Regression test for a lock held across os.fork().
 
     If os.fork() runs while Monitor._thread_lock is held, the child
     inherits the lock locked. The holding thread does not exist in the

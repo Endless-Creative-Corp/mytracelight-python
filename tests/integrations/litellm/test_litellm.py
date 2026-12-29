@@ -195,13 +195,13 @@ def test_nonstreaming_chat_completion(
     chat_spans = list(
         x
         for x in spans
-        if x["attributes"].get("sentry.op") == OP.GEN_AI_CHAT
-        and x["attributes"].get("sentry.origin") == "auto.ai.litellm"
+        if x["attributes"].get("mytracelight.op") == OP.GEN_AI_CHAT
+        and x["attributes"].get("mytracelight.origin") == "auto.ai.litellm"
     )
     assert len(chat_spans) == 1
     span = chat_spans[0]
 
-    assert span["attributes"]["sentry.op"] == OP.GEN_AI_CHAT
+    assert span["attributes"]["mytracelight.op"] == OP.GEN_AI_CHAT
     assert span["name"] == "chat gpt-3.5-turbo"
     assert span["attributes"][SPANDATA.GEN_AI_REQUEST_MODEL] == "gpt-3.5-turbo"
     assert span["attributes"][SPANDATA.GEN_AI_RESPONSE_MODEL] == "gpt-3.5-turbo"
@@ -283,13 +283,13 @@ def test_nonstreaming_chat_completion_no_sensitive_data(
     chat_spans = list(
         x
         for x in spans
-        if x["attributes"].get("sentry.op") == OP.GEN_AI_CHAT
-        and x["attributes"].get("sentry.origin") == "auto.ai.litellm"
+        if x["attributes"].get("mytracelight.op") == OP.GEN_AI_CHAT
+        and x["attributes"].get("mytracelight.origin") == "auto.ai.litellm"
     )
     assert len(chat_spans) == 1
     span = chat_spans[0]
 
-    assert span["attributes"]["sentry.op"] == OP.GEN_AI_CHAT
+    assert span["attributes"]["mytracelight.op"] == OP.GEN_AI_CHAT
     assert span["name"] == "chat gpt-3.5-turbo"
     assert span["attributes"][SPANDATA.GEN_AI_REQUEST_MODEL] == "gpt-3.5-turbo"
     assert span["attributes"][SPANDATA.GEN_AI_RESPONSE_MODEL] == "gpt-3.5-turbo"
@@ -366,13 +366,13 @@ async def test_async_nonstreaming_chat_completion(
     chat_spans = list(
         x
         for x in spans
-        if x["attributes"].get("sentry.op") == OP.GEN_AI_CHAT
-        and x["attributes"].get("sentry.origin") == "auto.ai.litellm"
+        if x["attributes"].get("mytracelight.op") == OP.GEN_AI_CHAT
+        and x["attributes"].get("mytracelight.origin") == "auto.ai.litellm"
     )
     assert len(chat_spans) == 1
     span = chat_spans[0]
 
-    assert span["attributes"]["sentry.op"] == OP.GEN_AI_CHAT
+    assert span["attributes"]["mytracelight.op"] == OP.GEN_AI_CHAT
     assert span["name"] == "chat gpt-3.5-turbo"
     assert span["attributes"][SPANDATA.GEN_AI_REQUEST_MODEL] == "gpt-3.5-turbo"
     assert span["attributes"][SPANDATA.GEN_AI_RESPONSE_MODEL] == "gpt-3.5-turbo"
@@ -455,13 +455,13 @@ async def test_async_nonstreaming_chat_completion_no_sensitive_data(
     chat_spans = list(
         x
         for x in spans
-        if x["attributes"].get("sentry.op") == OP.GEN_AI_CHAT
-        and x["attributes"].get("sentry.origin") == "auto.ai.litellm"
+        if x["attributes"].get("mytracelight.op") == OP.GEN_AI_CHAT
+        and x["attributes"].get("mytracelight.origin") == "auto.ai.litellm"
     )
     assert len(chat_spans) == 1
     span = chat_spans[0]
 
-    assert span["attributes"]["sentry.op"] == OP.GEN_AI_CHAT
+    assert span["attributes"]["mytracelight.op"] == OP.GEN_AI_CHAT
     assert span["name"] == "chat gpt-3.5-turbo"
     assert span["attributes"][SPANDATA.GEN_AI_REQUEST_MODEL] == "gpt-3.5-turbo"
     assert span["attributes"][SPANDATA.GEN_AI_RESPONSE_MODEL] == "gpt-3.5-turbo"
@@ -534,13 +534,13 @@ def test_streaming_chat_completion(
     chat_spans = list(
         x
         for x in spans
-        if x["attributes"]["sentry.op"] == OP.GEN_AI_CHAT
-        and x["attributes"]["sentry.origin"] == "auto.ai.litellm"
+        if x["attributes"]["mytracelight.op"] == OP.GEN_AI_CHAT
+        and x["attributes"]["mytracelight.origin"] == "auto.ai.litellm"
     )
     assert len(chat_spans) == 1
     span = chat_spans[0]
 
-    assert span["attributes"]["sentry.op"] == OP.GEN_AI_CHAT
+    assert span["attributes"]["mytracelight.op"] == OP.GEN_AI_CHAT
     assert span["attributes"][SPANDATA.GEN_AI_RESPONSE_STREAMING] is True
 
 
@@ -606,13 +606,13 @@ async def test_async_streaming_chat_completion(
     chat_spans = list(
         x
         for x in spans
-        if x["attributes"]["sentry.op"] == OP.GEN_AI_CHAT
-        and x["attributes"]["sentry.origin"] == "auto.ai.litellm"
+        if x["attributes"]["mytracelight.op"] == OP.GEN_AI_CHAT
+        and x["attributes"]["mytracelight.origin"] == "auto.ai.litellm"
     )
     assert len(chat_spans) == 1
     span = chat_spans[0]
 
-    assert span["attributes"]["sentry.op"] == OP.GEN_AI_CHAT
+    assert span["attributes"]["mytracelight.op"] == OP.GEN_AI_CHAT
     assert span["attributes"][SPANDATA.GEN_AI_RESPONSE_STREAMING] is True
 
 
@@ -670,14 +670,14 @@ def test_embeddings_create(
         spans = list(
             x
             for x in spans
-            if x["attributes"]["sentry.op"] == OP.GEN_AI_EMBEDDINGS
-            and x["attributes"]["sentry.origin"] == "auto.ai.litellm"
+            if x["attributes"]["mytracelight.op"] == OP.GEN_AI_EMBEDDINGS
+            and x["attributes"]["mytracelight.origin"] == "auto.ai.litellm"
         )
 
         assert len(spans) == 1
         span = spans[0]
 
-        assert span["attributes"]["sentry.op"] == OP.GEN_AI_EMBEDDINGS
+        assert span["attributes"]["mytracelight.op"] == OP.GEN_AI_EMBEDDINGS
         assert span["name"] == "embeddings text-embedding-ada-002"
         assert span["attributes"][SPANDATA.GEN_AI_OPERATION_NAME] == "embeddings"
         assert span["attributes"][SPANDATA.GEN_AI_USAGE_INPUT_TOKENS] == 5
@@ -746,13 +746,13 @@ async def test_async_embeddings_create(
         spans = list(
             x
             for x in spans
-            if x["attributes"]["sentry.op"] == OP.GEN_AI_EMBEDDINGS
-            and x["attributes"]["sentry.origin"] == "auto.ai.litellm"
+            if x["attributes"]["mytracelight.op"] == OP.GEN_AI_EMBEDDINGS
+            and x["attributes"]["mytracelight.origin"] == "auto.ai.litellm"
         )
         assert len(spans) == 1
         span = spans[0]
 
-        assert span["attributes"]["sentry.op"] == OP.GEN_AI_EMBEDDINGS
+        assert span["attributes"]["mytracelight.op"] == OP.GEN_AI_EMBEDDINGS
         assert span["name"] == "embeddings text-embedding-ada-002"
         assert span["attributes"][SPANDATA.GEN_AI_OPERATION_NAME] == "embeddings"
         assert span["attributes"][SPANDATA.GEN_AI_USAGE_INPUT_TOKENS] == 5
@@ -816,13 +816,13 @@ def test_embeddings_create_with_list_input(
         spans = list(
             x
             for x in spans
-            if x["attributes"]["sentry.op"] == OP.GEN_AI_EMBEDDINGS
-            and x["attributes"]["sentry.origin"] == "auto.ai.litellm"
+            if x["attributes"]["mytracelight.op"] == OP.GEN_AI_EMBEDDINGS
+            and x["attributes"]["mytracelight.origin"] == "auto.ai.litellm"
         )
         assert len(spans) == 1
         span = spans[0]
 
-        assert span["attributes"]["sentry.op"] == OP.GEN_AI_EMBEDDINGS
+        assert span["attributes"]["mytracelight.op"] == OP.GEN_AI_EMBEDDINGS
         assert span["attributes"][SPANDATA.GEN_AI_OPERATION_NAME] == "embeddings"
         # Check that list of embeddings input is captured (it's JSON serialized)
         embeddings_input = span["attributes"][SPANDATA.GEN_AI_EMBEDDINGS_INPUT]
@@ -885,13 +885,13 @@ async def test_async_embeddings_create_with_list_input(
         spans = list(
             x
             for x in spans
-            if x["attributes"]["sentry.op"] == OP.GEN_AI_EMBEDDINGS
-            and x["attributes"]["sentry.origin"] == "auto.ai.litellm"
+            if x["attributes"]["mytracelight.op"] == OP.GEN_AI_EMBEDDINGS
+            and x["attributes"]["mytracelight.origin"] == "auto.ai.litellm"
         )
         assert len(spans) == 1
         span = spans[0]
 
-        assert span["attributes"]["sentry.op"] == OP.GEN_AI_EMBEDDINGS
+        assert span["attributes"]["mytracelight.op"] == OP.GEN_AI_EMBEDDINGS
         assert span["attributes"][SPANDATA.GEN_AI_OPERATION_NAME] == "embeddings"
         # Check that list of embeddings input is captured (it's JSON serialized)
         embeddings_input = span["attributes"][SPANDATA.GEN_AI_EMBEDDINGS_INPUT]
@@ -951,13 +951,13 @@ def test_embeddings_no_sensitive_data(
         spans = list(
             x
             for x in spans
-            if x["attributes"]["sentry.op"] == OP.GEN_AI_EMBEDDINGS
-            and x["attributes"]["sentry.origin"] == "auto.ai.litellm"
+            if x["attributes"]["mytracelight.op"] == OP.GEN_AI_EMBEDDINGS
+            and x["attributes"]["mytracelight.origin"] == "auto.ai.litellm"
         )
         assert len(spans) == 1
         span = spans[0]
 
-        assert span["attributes"]["sentry.op"] == OP.GEN_AI_EMBEDDINGS
+        assert span["attributes"]["mytracelight.op"] == OP.GEN_AI_EMBEDDINGS
         assert SPANDATA.GEN_AI_EMBEDDINGS_INPUT not in span["attributes"]
 
 
@@ -1011,13 +1011,13 @@ async def test_async_embeddings_no_sensitive_data(
         spans = list(
             x
             for x in spans
-            if x["attributes"]["sentry.op"] == OP.GEN_AI_EMBEDDINGS
-            and x["attributes"]["sentry.origin"] == "auto.ai.litellm"
+            if x["attributes"]["mytracelight.op"] == OP.GEN_AI_EMBEDDINGS
+            and x["attributes"]["mytracelight.origin"] == "auto.ai.litellm"
         )
         assert len(spans) == 1
         span = spans[0]
 
-        assert span["attributes"]["sentry.op"] == OP.GEN_AI_EMBEDDINGS
+        assert span["attributes"]["mytracelight.op"] == OP.GEN_AI_EMBEDDINGS
         assert SPANDATA.GEN_AI_EMBEDDINGS_INPUT not in span["attributes"]
 
 
@@ -1072,7 +1072,7 @@ def test_span_origin(
     spans = [
         item.payload
         for item in items
-        if item.payload["attributes"]["sentry.origin"] == "auto.ai.litellm"
+        if item.payload["attributes"]["mytracelight.origin"] == "auto.ai.litellm"
     ]
     assert len(spans) == 1
 
@@ -1339,8 +1339,8 @@ def test_additional_parameters(
     chat_spans = list(
         x
         for x in spans
-        if x["attributes"]["sentry.op"] == OP.GEN_AI_CHAT
-        and x["attributes"]["sentry.origin"] == "auto.ai.litellm"
+        if x["attributes"]["mytracelight.op"] == OP.GEN_AI_CHAT
+        and x["attributes"]["mytracelight.origin"] == "auto.ai.litellm"
     )
     assert len(chat_spans) == 1
     span = chat_spans[0]
@@ -1410,8 +1410,8 @@ async def test_async_additional_parameters(
     chat_spans = list(
         x
         for x in spans
-        if x["attributes"]["sentry.op"] == OP.GEN_AI_CHAT
-        and x["attributes"]["sentry.origin"] == "auto.ai.litellm"
+        if x["attributes"]["mytracelight.op"] == OP.GEN_AI_CHAT
+        and x["attributes"]["mytracelight.origin"] == "auto.ai.litellm"
     )
     assert len(chat_spans) == 1
     span = chat_spans[0]
@@ -1474,8 +1474,8 @@ def test_no_integration(
     chat_spans = list(
         x
         for x in spans
-        if x["attributes"]["sentry.op"] == OP.GEN_AI_CHAT
-        and x["attributes"]["sentry.origin"] == "auto.ai.litellm"
+        if x["attributes"]["mytracelight.op"] == OP.GEN_AI_CHAT
+        and x["attributes"]["mytracelight.origin"] == "auto.ai.litellm"
     )
     assert len(chat_spans) == 0
 
@@ -1532,8 +1532,8 @@ async def test_async_no_integration(
     chat_spans = list(
         x
         for x in spans
-        if x["attributes"]["sentry.op"] == OP.GEN_AI_CHAT
-        and x["attributes"]["sentry.origin"] == "auto.ai.litellm"
+        if x["attributes"]["mytracelight.op"] == OP.GEN_AI_CHAT
+        and x["attributes"]["mytracelight.origin"] == "auto.ai.litellm"
     )
     assert len(chat_spans) == 0
 
@@ -1579,7 +1579,7 @@ def test_response_without_usage(
     (span,) = (item.payload for item in items)
 
     # Span should still be created even without usage info
-    assert span["attributes"]["sentry.op"] == OP.GEN_AI_CHAT
+    assert span["attributes"]["mytracelight.op"] == OP.GEN_AI_CHAT
     assert span["name"] == "chat gpt-3.5-turbo"
 
 
@@ -1671,8 +1671,8 @@ def test_binary_content_encoding_image_url(
     chat_spans = list(
         x
         for x in spans
-        if x["attributes"]["sentry.op"] == OP.GEN_AI_CHAT
-        and x["attributes"]["sentry.origin"] == "auto.ai.litellm"
+        if x["attributes"]["mytracelight.op"] == OP.GEN_AI_CHAT
+        and x["attributes"]["mytracelight.origin"] == "auto.ai.litellm"
     )
     assert len(chat_spans) == 1
     span = chat_spans[0]
@@ -1767,8 +1767,8 @@ async def test_async_binary_content_encoding_image_url(
     chat_spans = list(
         x
         for x in spans
-        if x["attributes"]["sentry.op"] == OP.GEN_AI_CHAT
-        and x["attributes"]["sentry.origin"] == "auto.ai.litellm"
+        if x["attributes"]["mytracelight.op"] == OP.GEN_AI_CHAT
+        and x["attributes"]["mytracelight.origin"] == "auto.ai.litellm"
     )
     assert len(chat_spans) == 1
     span = chat_spans[0]
@@ -1863,8 +1863,8 @@ def test_binary_content_encoding_mixed_content(
     chat_spans = list(
         x
         for x in spans
-        if x["attributes"]["sentry.op"] == OP.GEN_AI_CHAT
-        and x["attributes"]["sentry.origin"] == "auto.ai.litellm"
+        if x["attributes"]["mytracelight.op"] == OP.GEN_AI_CHAT
+        and x["attributes"]["mytracelight.origin"] == "auto.ai.litellm"
     )
     assert len(chat_spans) == 1
     span = chat_spans[0]
@@ -1948,8 +1948,8 @@ async def test_async_binary_content_encoding_mixed_content(
     chat_spans = list(
         x
         for x in spans
-        if x["attributes"]["sentry.op"] == OP.GEN_AI_CHAT
-        and x["attributes"]["sentry.origin"] == "auto.ai.litellm"
+        if x["attributes"]["mytracelight.op"] == OP.GEN_AI_CHAT
+        and x["attributes"]["mytracelight.origin"] == "auto.ai.litellm"
     )
     assert len(chat_spans) == 1
     span = chat_spans[0]
@@ -2029,8 +2029,8 @@ def test_binary_content_encoding_uri_type(
     chat_spans = list(
         x
         for x in spans
-        if x["attributes"]["sentry.op"] == OP.GEN_AI_CHAT
-        and x["attributes"]["sentry.origin"] == "auto.ai.litellm"
+        if x["attributes"]["mytracelight.op"] == OP.GEN_AI_CHAT
+        and x["attributes"]["mytracelight.origin"] == "auto.ai.litellm"
     )
     assert len(chat_spans) == 1
     span = chat_spans[0]
@@ -2119,8 +2119,8 @@ async def test_async_binary_content_encoding_uri_type(
     chat_spans = list(
         x
         for x in spans
-        if x["attributes"]["sentry.op"] == OP.GEN_AI_CHAT
-        and x["attributes"]["sentry.origin"] == "auto.ai.litellm"
+        if x["attributes"]["mytracelight.op"] == OP.GEN_AI_CHAT
+        and x["attributes"]["mytracelight.origin"] == "auto.ai.litellm"
     )
     assert len(chat_spans) == 1
     span = chat_spans[0]
@@ -2317,8 +2317,8 @@ def test_chat_completion_data_collection(
     (span,) = [
         x
         for x in spans
-        if x["attributes"].get("sentry.op") == OP.GEN_AI_CHAT
-        and x["attributes"].get("sentry.origin") == "auto.ai.litellm"
+        if x["attributes"].get("mytracelight.op") == OP.GEN_AI_CHAT
+        and x["attributes"].get("mytracelight.origin") == "auto.ai.litellm"
     ]
     span_data = span["attributes"]
 

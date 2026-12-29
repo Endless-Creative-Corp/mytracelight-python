@@ -1,9 +1,6 @@
 """
 This tests test for the correctness of the dynamic sampling context (DSC) in the trace header of envelopes.
 
-The DSC is defined here:
-https://docs.mytracelight.my.id/develop/sdk/telemetry/traces/dynamic-sampling-context/#dsc-specification
-
 The DSC is propagated between service using a header called "baggage".
 This is not tested in this file.
 """
@@ -122,17 +119,17 @@ def test_dsc_continuation_of_trace(mytracelight_init, capture_envelopes):
     mytracelight_trace = "771a43a4192642f0b136d5159a501700-1234567890abcdef-1"
     baggage = (
         "other-vendor-value-1=foo;bar;baz, "
-        "sentry-trace_id=771a43a4192642f0b136d5159a501700, "
-        "sentry-public_key=frontendpublickey, "
-        "sentry-sample_rate=0.01337, "
-        "sentry-sampled=true, "
-        "sentry-release=myfrontend@1.2.3, "
-        "sentry-environment=bird, "
-        "sentry-transaction=bar, "
+        "mytracelight-trace_id=771a43a4192642f0b136d5159a501700, "
+        "mytracelight-public_key=frontendpublickey, "
+        "mytracelight-sample_rate=0.01337, "
+        "mytracelight-sampled=true, "
+        "mytracelight-release=myfrontend@1.2.3, "
+        "mytracelight-environment=bird, "
+        "mytracelight-transaction=bar, "
         "other-vendor-value-2=foo;bar;"
     )
     incoming_http_headers = {
-        "HTTP_SENTRY_TRACE": mytracelight_trace,
+        "HTTP_MYTRACELIGHT_TRACE": mytracelight_trace,
         "HTTP_BAGGAGE": baggage,
     }
 
@@ -202,17 +199,17 @@ def test_dsc_continuation_of_trace_sample_rate_changed_in_traces_sampler(
     mytracelight_trace = "771a43a4192642f0b136d5159a501700-1234567890abcdef-1"
     baggage = (
         "other-vendor-value-1=foo;bar;baz, "
-        "sentry-trace_id=771a43a4192642f0b136d5159a501700, "
-        "sentry-public_key=frontendpublickey, "
-        "sentry-sample_rate=1.0, "
-        "sentry-sampled=true, "
-        "sentry-release=myfrontend@1.2.3, "
-        "sentry-environment=bird, "
-        "sentry-transaction=bar, "
+        "mytracelight-trace_id=771a43a4192642f0b136d5159a501700, "
+        "mytracelight-public_key=frontendpublickey, "
+        "mytracelight-sample_rate=1.0, "
+        "mytracelight-sampled=true, "
+        "mytracelight-release=myfrontend@1.2.3, "
+        "mytracelight-environment=bird, "
+        "mytracelight-transaction=bar, "
         "other-vendor-value-2=foo;bar;"
     )
     incoming_http_headers = {
-        "HTTP_SENTRY_TRACE": mytracelight_trace,
+        "HTTP_MYTRACELIGHT_TRACE": mytracelight_trace,
         "HTTP_BAGGAGE": baggage,
     }
 
@@ -400,17 +397,17 @@ def test_dsc_issue_twp(mytracelight_init, capture_envelopes, traces_sample_rate)
     mytracelight_trace = "771a43a4192642f0b136d5159a501700-1234567890abcdef-1"
     baggage = (
         "other-vendor-value-1=foo;bar;baz, "
-        "sentry-trace_id=771a43a4192642f0b136d5159a501700, "
-        "sentry-public_key=frontendpublickey, "
-        "sentry-sample_rate=0.01337, "
-        "sentry-sampled=true, "
-        "sentry-release=myfrontend@1.2.3, "
-        "sentry-environment=bird, "
-        "sentry-transaction=bar, "
+        "mytracelight-trace_id=771a43a4192642f0b136d5159a501700, "
+        "mytracelight-public_key=frontendpublickey, "
+        "mytracelight-sample_rate=0.01337, "
+        "mytracelight-sampled=true, "
+        "mytracelight-release=myfrontend@1.2.3, "
+        "mytracelight-environment=bird, "
+        "mytracelight-transaction=bar, "
         "other-vendor-value-2=foo;bar;"
     )
     incoming_http_headers = {
-        "HTTP_SENTRY_TRACE": mytracelight_trace,
+        "HTTP_MYTRACELIGHT_TRACE": mytracelight_trace,
         "HTTP_BAGGAGE": baggage,
     }
 

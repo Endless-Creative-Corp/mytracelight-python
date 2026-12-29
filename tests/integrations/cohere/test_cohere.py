@@ -55,7 +55,7 @@ def test_nonstreaming_chat(
     assert len(items) == 1
     span = items[0].payload
 
-    assert span["attributes"]["sentry.op"] == OP.GEN_AI_CHAT
+    assert span["attributes"]["mytracelight.op"] == OP.GEN_AI_CHAT
     assert span["attributes"][SPANDATA.GEN_AI_OPERATION_NAME] == "chat"
     assert span["attributes"][SPANDATA.AI_MODEL_ID] == "some-model"
 
@@ -118,7 +118,7 @@ def test_nonstreaming_chat_no_sensitive_data(
     assert len(items) == 1
     span = items[0].payload
 
-    assert span["attributes"]["sentry.op"] == OP.GEN_AI_CHAT
+    assert span["attributes"]["mytracelight.op"] == OP.GEN_AI_CHAT
     assert span["attributes"][SPANDATA.GEN_AI_OPERATION_NAME] == "chat"
     assert span["attributes"][SPANDATA.AI_MODEL_ID] == "some-model"
 
@@ -189,7 +189,7 @@ def test_streaming_chat(
     assert len(items) == 1
     span = items[0].payload
 
-    assert span["attributes"]["sentry.op"] == OP.GEN_AI_CHAT
+    assert span["attributes"]["mytracelight.op"] == OP.GEN_AI_CHAT
     assert span["attributes"][SPANDATA.GEN_AI_OPERATION_NAME] == "chat"
     assert span["attributes"][SPANDATA.AI_MODEL_ID] == "some-model"
 
@@ -267,7 +267,7 @@ def test_streaming_chat_no_sensitive_data(
     assert len(items) == 1
     span = items[0].payload
 
-    assert span["attributes"]["sentry.op"] == OP.GEN_AI_CHAT
+    assert span["attributes"]["mytracelight.op"] == OP.GEN_AI_CHAT
     assert span["attributes"][SPANDATA.GEN_AI_OPERATION_NAME] == "chat"
     assert span["attributes"][SPANDATA.AI_MODEL_ID] == "some-model"
 
@@ -321,7 +321,7 @@ def test_embed(
     assert len(items) == 1
     span = items[0].payload
 
-    assert span["attributes"]["sentry.op"] == OP.GEN_AI_EMBEDDINGS
+    assert span["attributes"]["mytracelight.op"] == OP.GEN_AI_EMBEDDINGS
     assert span["attributes"][SPANDATA.GEN_AI_OPERATION_NAME] == "embeddings"
     assert "hello" in span["attributes"][SPANDATA.AI_INPUT_MESSAGES]
 
@@ -371,7 +371,7 @@ def test_embed_no_sensitive_data(
     assert len(items) == 1
     span = items[0].payload
 
-    assert span["attributes"]["sentry.op"] == OP.GEN_AI_EMBEDDINGS
+    assert span["attributes"]["mytracelight.op"] == OP.GEN_AI_EMBEDDINGS
     assert span["attributes"][SPANDATA.GEN_AI_OPERATION_NAME] == "embeddings"
     assert SPANDATA.AI_INPUT_MESSAGES not in span["attributes"]
 
@@ -455,7 +455,7 @@ def test_span_origin_chat(mytracelight_init, capture_items):
 
     mytracelight_sdk.flush()
     (span,) = (item.payload for item in items)
-    assert span["attributes"]["sentry.origin"] == "auto.ai.cohere"
+    assert span["attributes"]["mytracelight.origin"] == "auto.ai.cohere"
 
 
 def test_span_origin_embed(mytracelight_init, capture_items):
@@ -488,7 +488,7 @@ def test_span_origin_embed(mytracelight_init, capture_items):
 
     mytracelight_sdk.flush()
     (span,) = (item.payload for item in items)
-    assert span["attributes"]["sentry.origin"] == "auto.ai.cohere"
+    assert span["attributes"]["mytracelight.origin"] == "auto.ai.cohere"
 
 
 # data_collection config, expect_inputs, expect_outputs

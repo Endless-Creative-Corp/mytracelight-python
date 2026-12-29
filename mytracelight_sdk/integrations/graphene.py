@@ -153,7 +153,7 @@ def graphql_span(
     _graphql_span = mytracelight_sdk.start_span(
         name=operation_name,
         attributes={
-            "sentry.op": op,
+            "mytracelight.op": op,
             "graphql.operation.name": operation_name,
             "graphql.operation.type": operation_type,
             **additional_attributes,

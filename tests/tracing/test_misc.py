@@ -141,7 +141,7 @@ def test_start_span_segment_updates_scope_name(mytracelight_init):
     scope = mytracelight_sdk.get_current_scope()
 
     with mytracelight_sdk.start_span(
-        name="foobar", attributes={"sentry.segment.name.source": "test"}
+        name="foobar", attributes={"mytracelight.segment.name.source": "test"}
     ):
         assert scope._transaction == "foobar"
         assert scope._transaction_info == {"source": "test"}

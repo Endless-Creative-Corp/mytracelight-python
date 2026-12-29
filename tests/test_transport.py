@@ -499,7 +499,7 @@ def test_shorter_rate_limit_does_not_override_longer_one(
     mytracelight_init()
     client = make_client(send_client_reports=False)
     capturing_server.respond_with(
-        code=429, headers={"X-Sentry-Rate-Limits": rate_limits_header}
+        code=429, headers={"X-MyTraceLight-Rate-Limits": rate_limits_header}
     )
 
     client.capture_event({"type": "error"})
@@ -536,7 +536,7 @@ def test_data_category_limits(
 
     capturing_server.respond_with(
         code=response_code,
-        headers={"X-Sentry-Rate-Limits": "4711:session:organization"},
+        headers={"X-MyTraceLight-Rate-Limits": "4711:session:organization"},
     )
 
     session_envelope = Envelope()
@@ -588,7 +588,7 @@ def test_data_category_limits_reporting(
     capturing_server.respond_with(
         code=response_code,
         headers={
-            "X-Sentry-Rate-Limits": "4711:session:organization, 4711:attachment:organization"
+            "X-MyTraceLight-Rate-Limits": "4711:session:organization, 4711:attachment:organization"
         },
     )
 
@@ -701,7 +701,7 @@ def test_complex_limits_without_data_category(
     client = make_client()
     capturing_server.respond_with(
         code=response_code,
-        headers={"X-Sentry-Rate-Limits": "4711::organization"},
+        headers={"X-MyTraceLight-Rate-Limits": "4711::organization"},
     )
 
     client.capture_event({"type": "transaction"})
@@ -728,7 +728,7 @@ def test_complex_limits_without_data_category(
         Item(payload=b"{}", type="log"),
         Item(
             type="log",
-            content_type="application/vnd.sentry.items.log+json",
+            content_type="application/vnd.mytracelight.items.log+json",
             headers={
                 "item_count": 2,
             },
@@ -743,27 +743,27 @@ def test_complex_limits_without_data_category(
                             ).timestamp(),
                             "trace_id": "00000000-0000-0000-0000-000000000000",
                             "attributes": {
-                                "sentry.environment": {
+                                "mytracelight.environment": {
                                     "value": "production",
                                     "type": "string",
                                 },
-                                "sentry.release": {
+                                "mytracelight.release": {
                                     "value": "1.0.0",
                                     "type": "string",
                                 },
-                                "sentry.sdk.name": {
+                                "mytracelight.sdk.name": {
                                     "value": "mytracelight.python",
                                     "type": "string",
                                 },
-                                "sentry.sdk.version": {
+                                "mytracelight.sdk.version": {
                                     "value": "2.45.0",
                                     "type": "string",
                                 },
-                                "sentry.severity_number": {
+                                "mytracelight.severity_number": {
                                     "value": 9,
                                     "type": "integer",
                                 },
-                                "sentry.severity_text": {
+                                "mytracelight.severity_text": {
                                     "value": "info",
                                     "type": "string",
                                 },
@@ -781,19 +781,19 @@ def test_complex_limits_without_data_category(
                             ).timestamp(),
                             "trace_id": "00000000-0000-0000-0000-000000000000",
                             "attributes": {
-                                "sentry.message.parameter.float_var": {
+                                "mytracelight.message.parameter.float_var": {
                                     "value": 2.0,
                                     "type": "double",
                                 },
-                                "sentry.message.template": {
+                                "mytracelight.message.template": {
                                     "value": "The recorded value was '{float_var}'",
                                     "type": "string",
                                 },
-                                "sentry.sdk.name": {
+                                "mytracelight.sdk.name": {
                                     "value": "mytracelight.python",
                                     "type": "string",
                                 },
-                                "sentry.sdk.version": {
+                                "mytracelight.sdk.version": {
                                     "value": "2.45.0",
                                     "type": "string",
                                 },
@@ -801,19 +801,19 @@ def test_complex_limits_without_data_category(
                                     "value": "test-server",
                                     "type": "string",
                                 },
-                                "sentry.environment": {
+                                "mytracelight.environment": {
                                     "value": "production",
                                     "type": "string",
                                 },
-                                "sentry.release": {
+                                "mytracelight.release": {
                                     "value": "1.0.0",
                                     "type": "string",
                                 },
-                                "sentry.severity_number": {
+                                "mytracelight.severity_number": {
                                     "value": 13,
                                     "type": "integer",
                                 },
-                                "sentry.severity_text": {
+                                "mytracelight.severity_text": {
                                     "value": "warn",
                                     "type": "string",
                                 },
@@ -830,7 +830,7 @@ def test_log_item_limits(capturing_server, response_code, item, make_client):
     capturing_server.respond_with(
         code=response_code,
         headers={
-            "X-Sentry-Rate-Limits": "4711:log_item:organization:quota_exceeded:custom"
+            "X-MyTraceLight-Rate-Limits": "4711:log_item:organization:quota_exceeded:custom"
         },
     )
 
@@ -860,7 +860,7 @@ def test_log_item_limits(capturing_server, response_code, item, make_client):
         "quantity": item.headers.get("item_count", 1),
     } in report["discarded_events"]
 
-    expected_lost_bytes = 1255
+    expected_lost_bytes = 1339
     if item.payload.bytes == b"{}":
         expected_lost_bytes = 2
 
@@ -897,19 +897,19 @@ def test_record_lost_event_quantity(capturing_server, make_client, quantity):
     [
         (
             "span",
-            "application/vnd.sentry.items.span.v2+json",
+            "application/vnd.mytracelight.items.span.v2+json",
             "span",
             None,
         ),
         (
             "log",
-            "application/vnd.sentry.items.log+json",
+            "application/vnd.mytracelight.items.log+json",
             "log_item",
             "log_byte",
         ),
         (
             "trace_metric",
-            "application/vnd.sentry.items.trace-metric+json",
+            "application/vnd.mytracelight.items.trace-metric+json",
             "trace_metric",
             "trace_metric_byte",
         ),
@@ -972,9 +972,9 @@ def test_failed_batched_items_record_item_count(capturing_server, make_client):
 
     envelope = Envelope()
     for item_type, content_type in (
-        ("span", "application/vnd.sentry.items.span.v2+json"),
-        ("log", "application/vnd.sentry.items.log+json"),
-        ("trace_metric", "application/vnd.sentry.items.trace-metric+json"),
+        ("span", "application/vnd.mytracelight.items.span.v2+json"),
+        ("log", "application/vnd.mytracelight.items.log+json"),
+        ("trace_metric", "application/vnd.mytracelight.items.trace-metric+json"),
     ):
         envelope.add_item(
             Item(
@@ -1168,7 +1168,7 @@ async def test_async_transport_rate_limiting_with_concurrency(
     mytracelight_sdk.get_global_scope().set_client(client)
     request.addfinalizer(lambda: mytracelight_sdk.get_global_scope().set_client(None))
     capturing_server.respond_with(
-        code=429, headers={"X-Sentry-Rate-Limits": "60:error:organization"}
+        code=429, headers={"X-MyTraceLight-Rate-Limits": "60:error:organization"}
     )
 
     # Send one request first to trigger rate limiting

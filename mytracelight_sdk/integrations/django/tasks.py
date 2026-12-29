@@ -38,8 +38,8 @@ def patch_tasks() -> None:
         with mytracelight_sdk.start_span(
             name=name,
             attributes={
-                "sentry.op": OP.QUEUE_PUBLISH,
-                "sentry.origin": DjangoIntegration.origin,
+                "mytracelight.op": OP.QUEUE_PUBLISH,
+                "mytracelight.origin": DjangoIntegration.origin,
             },
         ):
             return old_task_enqueue(self, *args, **kwargs)

@@ -170,8 +170,8 @@ def enable_span_for_middleware(middleware: "Middleware") -> "Middleware":
         with mytracelight_sdk.start_span(
             name=middleware_name,
             attributes={
-                "sentry.op": OP.MIDDLEWARE,
-                "sentry.origin": LitestarIntegration.origin,
+                "mytracelight.op": OP.MIDDLEWARE,
+                "mytracelight.origin": LitestarIntegration.origin,
             },
         ) as middleware_span:
             middleware_span.set_attribute(SPANDATA.MIDDLEWARE_NAME, middleware_name)
@@ -187,8 +187,8 @@ def enable_span_for_middleware(middleware: "Middleware") -> "Middleware":
                 with mytracelight_sdk.start_span(
                     name=getattr(receive, "__qualname__", str(receive)),
                     attributes={
-                        "sentry.op": OP.MIDDLEWARE,
-                        "sentry.origin": LitestarIntegration.origin,
+                        "mytracelight.op": OP.MIDDLEWARE,
+                        "mytracelight.origin": LitestarIntegration.origin,
                     },
                 ) as span:
                     span.set_attribute(SPANDATA.MIDDLEWARE_NAME, middleware_name)
@@ -207,8 +207,8 @@ def enable_span_for_middleware(middleware: "Middleware") -> "Middleware":
                 with mytracelight_sdk.start_span(
                     name=getattr(send, "__qualname__", str(send)),
                     attributes={
-                        "sentry.op": OP.MIDDLEWARE,
-                        "sentry.origin": LitestarIntegration.origin,
+                        "mytracelight.op": OP.MIDDLEWARE,
+                        "mytracelight.origin": LitestarIntegration.origin,
                     },
                 ) as span:
                     span.set_attribute(SPANDATA.MIDDLEWARE_NAME, middleware_name)

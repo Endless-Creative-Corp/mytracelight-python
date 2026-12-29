@@ -61,7 +61,7 @@ class SpotlightClient:
                 body=body.getvalue(),
                 method="POST",
                 headers={
-                    "Content-Type": "application/x-sentry-envelope",
+                    "Content-Type": "application/x-mytracelight-envelope",
                 },
             )
             req.close()
@@ -90,8 +90,7 @@ def _resolve_spotlight_url(
     """
     Resolve the Spotlight URL based on config and environment variable.
 
-    Implements precedence rules per the SDK spec:
-    https://docs.mytracelight.my.id/develop/sdk/expected-features/spotlight/
+    Implements precedence rules per the SDK spec.
 
     Returns the resolved URL string, or None if Spotlight should be disabled.
     """
@@ -109,8 +108,7 @@ def _resolve_spotlight_url(
         else:
             spotlight_from_env = parsed
 
-    # Apply precedence rules per spec:
-    # https://docs.mytracelight.my.id/develop/sdk/expected-features/spotlight/#precedence-rules
+    # Apply precedence rules per spec
     if spotlight_config is False:
         # Config explicitly disables spotlight - warn if env var was set
         if spotlight_from_env:

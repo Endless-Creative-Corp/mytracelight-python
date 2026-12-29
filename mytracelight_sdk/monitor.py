@@ -37,7 +37,6 @@ class Monitor:
         self._running = True
         self._reset_thread_state()
 
-        # See https://github.com/Endless-Creative-Corp/mytracelight-python/issues/6148.
         # If os.fork() runs while another thread holds self._thread_lock,
         # the child inherits the lock locked but the holding thread does
         # not exist in the child, so the lock can never be released and

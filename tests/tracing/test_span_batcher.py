@@ -413,7 +413,7 @@ def test_transport_format(mytracelight_init, capture_envelopes):
     assert item.headers == {
         "type": "span",
         "item_count": 1,
-        "content_type": "application/vnd.sentry.items.span.v2+json",
+        "content_type": "application/vnd.mytracelight.items.span.v2+json",
     }
     assert item.payload.json == {
         "version": 2,
@@ -529,7 +529,7 @@ def test_span_batcher_lock_reset_in_child_after_fork(mytracelight_init):
 def test_flush_loop_swallows_flush_exception():
     """The flush loop must not let one failed flush kill the flusher thread.
 
-    Regression test for #7138: an unhandled exception inside _flush_loop
+    Regression test: an unhandled exception inside _flush_loop
     terminated the daemon flusher thread. After that the span buffer filled up
     with nothing draining it, and every later span was dropped for the rest of
     the process lifetime. The loop must swallow the error and keep running.

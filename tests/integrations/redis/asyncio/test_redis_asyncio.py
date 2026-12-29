@@ -60,7 +60,7 @@ async def test_async_redis_pipeline(mytracelight_init, capture_items):
     assert parent_span["name"] == "custom parent"
     assert pipeline_span["name"] == "redis.pipeline.execute"
     attrs = pipeline_span["attributes"]
-    assert attrs["sentry.op"] == OP.DB_QUERY
+    assert attrs["mytracelight.op"] == OP.DB_QUERY
     assert attrs[SPANDATA.DB_SYSTEM_NAME] == "redis"
     assert attrs[SPANDATA.DB_DRIVER_NAME] == "redis-py"
     assert attrs[SPANDATA.DB_NAMESPACE] == "0"
@@ -95,6 +95,6 @@ async def test_async_span_origin(mytracelight_init, capture_items):
     set_span, pipeline_span, parent_span = [item.payload for item in items]
 
     assert parent_span["name"] == "custom parent"
-    assert parent_span["attributes"]["sentry.origin"] == "manual"
-    assert set_span["attributes"]["sentry.origin"] == "auto.db.redis"
-    assert pipeline_span["attributes"]["sentry.origin"] == "auto.db.redis"
+    assert parent_span["attributes"]["mytracelight.origin"] == "manual"
+    assert set_span["attributes"]["mytracelight.origin"] == "auto.db.redis"
+    assert pipeline_span["attributes"]["mytracelight.origin"] == "auto.db.redis"

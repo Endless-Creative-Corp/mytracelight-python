@@ -150,9 +150,9 @@ def test_common_args():
 
 
 BAGGAGE_VALUE = (
-    "other-vendor-value-1=foo;bar;baz, sentry-trace_id=771a43a4192642f0b136d5159a501700, "
-    "sentry-public_key=49d0f7386ad645858ae85020e393bef3, sentry-sample_rate=0.01337, "
-    "sentry-user_id=Am%C3%A9lie, other-vendor-value-2=foo;bar;"
+    "other-vendor-value-1=foo;bar;baz, mytracelight-trace_id=771a43a4192642f0b136d5159a501700, "
+    "mytracelight-public_key=49d0f7386ad645858ae85020e393bef3, mytracelight-sample_rate=0.01337, "
+    "mytracelight-user_id=Am%C3%A9lie, other-vendor-value-2=foo;bar;"
 )
 
 MYTRACELIGHT_TRACE_VALUE = "771a43a4192642f0b136d5159a501700-1234567890abcdef-1"
@@ -166,7 +166,7 @@ MYTRACELIGHT_TRACE_VALUE = "771a43a4192642f0b136d5159a501700-1234567890abcdef-1"
                 "MYTRACELIGHT_TRACE": MYTRACELIGHT_TRACE_VALUE,
             },
             {
-                "sentry-trace": MYTRACELIGHT_TRACE_VALUE,
+                "mytracelight-trace": MYTRACELIGHT_TRACE_VALUE,
             },
         ),
         (
@@ -183,7 +183,7 @@ MYTRACELIGHT_TRACE_VALUE = "771a43a4192642f0b136d5159a501700-1234567890abcdef-1"
                 "MYTRACELIGHT_BAGGAGE": BAGGAGE_VALUE,
             },
             {
-                "sentry-trace": MYTRACELIGHT_TRACE_VALUE,
+                "mytracelight-trace": MYTRACELIGHT_TRACE_VALUE,
                 "baggage": BAGGAGE_VALUE,
             },
         ),
@@ -194,7 +194,7 @@ MYTRACELIGHT_TRACE_VALUE = "771a43a4192642f0b136d5159a501700-1234567890abcdef-1"
                 "MYTRACELIGHT_BAGGAGE": BAGGAGE_VALUE,
             },
             {
-                "sentry-trace": MYTRACELIGHT_TRACE_VALUE,
+                "mytracelight-trace": MYTRACELIGHT_TRACE_VALUE,
                 "baggage": BAGGAGE_VALUE,
             },
         ),
@@ -205,7 +205,7 @@ MYTRACELIGHT_TRACE_VALUE = "771a43a4192642f0b136d5159a501700-1234567890abcdef-1"
                 "MYTRACELIGHT_BAGGAGE": BAGGAGE_VALUE,
             },
             {
-                "sentry-trace": MYTRACELIGHT_TRACE_VALUE,
+                "mytracelight-trace": MYTRACELIGHT_TRACE_VALUE,
                 "baggage": BAGGAGE_VALUE,
             },
         ),

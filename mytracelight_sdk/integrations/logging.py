@@ -287,8 +287,7 @@ class EventHandler(_BaseHandler):
         #
         # exc_info may also be any falsy value due to Python stdlib being
         # liberal with what it receives and Celery's billiard being "liberal"
-        # with what it sends. See
-        # https://github.com/Endless-Creative-Corp/mytracelight-python/issues/904
+        # with what it sends.
         if record.exc_info and record.exc_info[0] is not None:
             event, hint = event_from_exception(
                 record.exc_info,
@@ -414,14 +413,14 @@ class LogsHandler(_BaseHandler):
         project_root = client.options["project_root"]
 
         attrs: "Any" = self._extra_from_record(record)
-        attrs["sentry.origin"] = "auto.log.stdlib"
+        attrs["mytracelight.origin"] = "auto.log.stdlib"
 
         parameters_set = False
         if record.args is not None:
             if isinstance(record.args, tuple):
                 parameters_set = bool(record.args)
                 for i, arg in enumerate(record.args):
-                    attrs[f"sentry.message.parameter.{i}"] = (
+                    attrs[f"mytracelight.message.parameter.{i}"] = (
                         arg
                         if isinstance(arg, (str, float, int, bool))
                         else safe_repr(arg)
@@ -429,7 +428,7 @@ class LogsHandler(_BaseHandler):
             elif isinstance(record.args, dict):
                 parameters_set = bool(record.args)
                 for key, value in record.args.items():
-                    attrs[f"sentry.message.parameter.{key}"] = (
+                    attrs[f"mytracelight.message.parameter.{key}"] = (
                         value
                         if isinstance(value, (str, float, int, bool))
                         else safe_repr(value)
@@ -437,8 +436,8 @@ class LogsHandler(_BaseHandler):
 
         if parameters_set and isinstance(record.msg, str):
             # only include template if there is at least one
-            # sentry.message.parameter.X set
-            attrs["sentry.message.template"] = record.msg
+            # mytracelight.message.parameter.X set
+            attrs["mytracelight.message.template"] = record.msg
 
         if record.lineno:
             attrs["code.line.number"] = record.lineno

@@ -95,8 +95,8 @@ def patch_enqueue_job() -> None:
         with mytracelight_sdk.start_span(
             name=function,
             attributes={
-                "sentry.op": OP.QUEUE_PUBLISH,
-                "sentry.origin": ArqIntegration.origin,
+                "mytracelight.op": OP.QUEUE_PUBLISH,
+                "mytracelight.origin": ArqIntegration.origin,
             },
         ):
             return await old_enqueue_job(self, function, *args, **kwargs)
@@ -120,9 +120,9 @@ def patch_run_job() -> None:
             with mytracelight_sdk.start_span(
                 name="unknown arq task",
                 attributes={
-                    "sentry.op": OP.QUEUE_PROCESS,
-                    "sentry.origin": ArqIntegration.origin,
-                    "sentry.segment.name.source": SegmentNameSource.TASK,
+                    "mytracelight.op": OP.QUEUE_PROCESS,
+                    "mytracelight.origin": ArqIntegration.origin,
+                    "mytracelight.segment.name.source": SegmentNameSource.TASK,
                     SPANDATA.MESSAGING_MESSAGE_ID: job_id,
                 },
                 parent_span=None,

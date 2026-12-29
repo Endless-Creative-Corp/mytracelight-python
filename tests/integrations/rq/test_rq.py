@@ -174,14 +174,16 @@ def test_worker_span_with_error(
     (span,) = (
         span
         for span in spans
-        if span["attributes"].get("sentry.op") == OP.QUEUE_PROCESS
+        if span["attributes"].get("mytracelight.op") == OP.QUEUE_PROCESS
     )
 
     assert span["trace_id"] == error_event["contexts"]["trace"]["trace_id"]
     assert span["span_id"] == error_event["contexts"]["trace"]["span_id"]
-    assert span["attributes"]["sentry.op"] == error_event["contexts"]["trace"]["op"]
     assert (
-        span["attributes"]["sentry.origin"]
+        span["attributes"]["mytracelight.op"] == error_event["contexts"]["trace"]["op"]
+    )
+    assert (
+        span["attributes"]["mytracelight.origin"]
         == error_event["contexts"]["trace"]["origin"]
     )
     assert (
@@ -226,7 +228,7 @@ def test_tracing_enabled(
     with mytracelight_sdk.start_span(
         name="custom parent",
         attributes={
-            "sentry.op": "rq transaction",
+            "mytracelight.op": "rq transaction",
         },
     ) as span:
         queue.enqueue(crashing_job, foo=None)
@@ -241,14 +243,16 @@ def test_tracing_enabled(
     (span,) = (
         span
         for span in spans
-        if span["attributes"].get("sentry.op") == OP.QUEUE_PROCESS
+        if span["attributes"].get("mytracelight.op") == OP.QUEUE_PROCESS
     )
 
     assert span["trace_id"] == error_event["contexts"]["trace"]["trace_id"]
     assert span["span_id"] == error_event["contexts"]["trace"]["span_id"]
-    assert span["attributes"]["sentry.op"] == error_event["contexts"]["trace"]["op"]
     assert (
-        span["attributes"]["sentry.origin"]
+        span["attributes"]["mytracelight.op"] == error_event["contexts"]["trace"]["op"]
+    )
+    assert (
+        span["attributes"]["mytracelight.origin"]
         == error_event["contexts"]["trace"]["origin"]
     )
 
@@ -294,10 +298,10 @@ def test_worker_span_no_error(
     (span,) = (
         span
         for span in spans
-        if span["attributes"].get("sentry.op") == OP.QUEUE_PROCESS
+        if span["attributes"].get("mytracelight.op") == OP.QUEUE_PROCESS
     )
 
-    assert span["attributes"]["sentry.op"] == OP.QUEUE_PROCESS
+    assert span["attributes"]["mytracelight.op"] == OP.QUEUE_PROCESS
     assert span["name"] == "tests.integrations.rq.test_rq.do_trick"
     assert span["attributes"][SPANDATA.MESSAGING_DESTINATION_NAME] == queue.name
 
@@ -378,7 +382,7 @@ def test_span_origin(
     (span,) = (
         span
         for span in spans
-        if span["attributes"].get("sentry.op") == OP.QUEUE_PROCESS
+        if span["attributes"].get("mytracelight.op") == OP.QUEUE_PROCESS
     )
 
-    assert span["attributes"]["sentry.origin"] == "auto.queue.rq"
+    assert span["attributes"]["mytracelight.origin"] == "auto.queue.rq"

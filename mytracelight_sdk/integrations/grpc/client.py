@@ -38,8 +38,8 @@ class ClientInterceptor(
         with mytracelight_sdk.start_span(
             name="unary unary call to %s" % method,
             attributes={
-                "sentry.op": OP.GRPC_CLIENT,
-                "sentry.origin": SPAN_ORIGIN,
+                "mytracelight.op": OP.GRPC_CLIENT,
+                "mytracelight.origin": SPAN_ORIGIN,
                 SPANDATA.RPC_METHOD: method,
             },
         ) as span:
@@ -69,8 +69,8 @@ class ClientInterceptor(
         with mytracelight_sdk.start_span(
             name="unary stream call to %s" % method,
             attributes={
-                "sentry.op": OP.GRPC_CLIENT,
-                "sentry.origin": SPAN_ORIGIN,
+                "mytracelight.op": OP.GRPC_CLIENT,
+                "mytracelight.origin": SPAN_ORIGIN,
                 SPANDATA.RPC_METHOD: method,
             },
         ):

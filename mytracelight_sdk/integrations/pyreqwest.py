@@ -124,8 +124,8 @@ def _mytracelight_pyreqwest_span(
     with mytracelight_sdk.start_span(
         name=f"{request.method} {parsed_url.url if parsed_url else SENSITIVE_DATA_SUBSTITUTE}",
         attributes={
-            "sentry.op": OP.HTTP_CLIENT,
-            "sentry.origin": PyreqwestIntegration.origin,
+            "mytracelight.op": OP.HTTP_CLIENT,
+            "mytracelight.origin": PyreqwestIntegration.origin,
             SPANDATA.HTTP_REQUEST_METHOD: request.method,
         },
     ) as span:

@@ -179,9 +179,9 @@ def _wrap_chat(f: "Callable[..., Any]", streaming: bool) -> "Callable[..., Any]"
         span = mytracelight_sdk.start_span(
             name="cohere.client.Chat",
             attributes={
-                "sentry.op": consts.OP.GEN_AI_CHAT,
+                "mytracelight.op": consts.OP.GEN_AI_CHAT,
                 SPANDATA.GEN_AI_OPERATION_NAME: "chat",
-                "sentry.origin": CohereIntegration.origin,
+                "mytracelight.origin": CohereIntegration.origin,
             },
         )
 
@@ -274,9 +274,9 @@ def _wrap_embed(f: "Callable[..., Any]") -> "Callable[..., Any]":
         with mytracelight_sdk.start_span(
             name="Cohere Embedding Creation",
             attributes={
-                "sentry.op": consts.OP.GEN_AI_EMBEDDINGS,
+                "mytracelight.op": consts.OP.GEN_AI_EMBEDDINGS,
                 SPANDATA.GEN_AI_OPERATION_NAME: "embeddings",
-                "sentry.origin": CohereIntegration.origin,
+                "mytracelight.origin": CohereIntegration.origin,
             },
         ) as span:
             if (

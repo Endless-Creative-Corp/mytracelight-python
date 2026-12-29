@@ -155,7 +155,7 @@ def test_nonstreaming_generate_content(
     chat_span = next(item.payload for item in items if item.type == "span")
 
     # Check chat span
-    assert chat_span["attributes"]["sentry.op"] == OP.GEN_AI_CHAT
+    assert chat_span["attributes"]["mytracelight.op"] == OP.GEN_AI_CHAT
     assert chat_span["name"] == "chat gemini-1.5-flash"
     assert chat_span["attributes"][SPANDATA.GEN_AI_OPERATION_NAME] == "chat"
     assert chat_span["attributes"][SPANDATA.GEN_AI_PROVIDER_NAME] == "gcp.gemini"
@@ -234,7 +234,7 @@ def test_nonstreaming_generate_content_no_sensitive_data(
     chat_span = next(item.payload for item in items if item.type == "span")
 
     # Check chat span
-    assert chat_span["attributes"]["sentry.op"] == OP.GEN_AI_CHAT
+    assert chat_span["attributes"]["mytracelight.op"] == OP.GEN_AI_CHAT
     assert chat_span["name"] == "chat gemini-1.5-flash"
     assert chat_span["attributes"][SPANDATA.GEN_AI_OPERATION_NAME] == "chat"
     assert chat_span["attributes"][SPANDATA.GEN_AI_PROVIDER_NAME] == "gcp.gemini"
@@ -461,7 +461,7 @@ def test_tool_execution(
     mytracelight_sdk.flush()
     tool_span = next(item.payload for item in items)
 
-    assert tool_span["attributes"]["sentry.op"] == OP.GEN_AI_EXECUTE_TOOL
+    assert tool_span["attributes"]["mytracelight.op"] == OP.GEN_AI_EXECUTE_TOOL
     assert tool_span["name"] == "execute_tool get_weather"
     assert tool_span["attributes"][SPANDATA.GEN_AI_TOOL_NAME] == "get_weather"
     assert (
@@ -673,7 +673,7 @@ def test_span_origin(
     mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     for span in spans:
-        assert span["attributes"]["sentry.origin"] == "auto.ai.google_genai"
+        assert span["attributes"]["mytracelight.origin"] == "auto.ai.google_genai"
 
 
 def test_response_without_usage_metadata(
@@ -1131,7 +1131,7 @@ def test_embed_content(
     (embed_span,) = spans
 
     # Check embeddings span
-    assert embed_span["attributes"]["sentry.op"] == OP.GEN_AI_EMBEDDINGS
+    assert embed_span["attributes"]["mytracelight.op"] == OP.GEN_AI_EMBEDDINGS
     assert embed_span["name"] == "embeddings text-embedding-004"
     assert embed_span["attributes"][SPANDATA.GEN_AI_OPERATION_NAME] == "embeddings"
     assert embed_span["attributes"][SPANDATA.GEN_AI_PROVIDER_NAME] == "gcp.gemini"
@@ -1191,7 +1191,7 @@ def test_embed_content_no_sensitive_data(
     (embed_span,) = spans
 
     # Check embeddings span
-    assert embed_span["attributes"]["sentry.op"] == OP.GEN_AI_EMBEDDINGS
+    assert embed_span["attributes"]["mytracelight.op"] == OP.GEN_AI_EMBEDDINGS
     assert embed_span["name"] == "embeddings text-embedding-004"
     assert embed_span["attributes"][SPANDATA.GEN_AI_OPERATION_NAME] == "embeddings"
     assert embed_span["attributes"][SPANDATA.GEN_AI_PROVIDER_NAME] == "gcp.gemini"
@@ -1362,7 +1362,7 @@ def test_embed_content_span_origin(
     mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     for span in spans:
-        assert span["attributes"]["sentry.origin"] == "auto.ai.google_genai"
+        assert span["attributes"]["mytracelight.origin"] == "auto.ai.google_genai"
 
 
 @pytest.mark.asyncio
@@ -1407,7 +1407,7 @@ async def test_async_embed_content(
     (embed_span,) = spans
 
     # Check embeddings span
-    assert embed_span["attributes"]["sentry.op"] == OP.GEN_AI_EMBEDDINGS
+    assert embed_span["attributes"]["mytracelight.op"] == OP.GEN_AI_EMBEDDINGS
     assert embed_span["name"] == "embeddings text-embedding-004"
     assert embed_span["attributes"][SPANDATA.GEN_AI_OPERATION_NAME] == "embeddings"
     assert embed_span["attributes"][SPANDATA.GEN_AI_PROVIDER_NAME] == "gcp.gemini"
@@ -1469,7 +1469,7 @@ async def test_async_embed_content_no_sensitive_data(
     (embed_span,) = spans
 
     # Check embeddings span
-    assert embed_span["attributes"]["sentry.op"] == OP.GEN_AI_EMBEDDINGS
+    assert embed_span["attributes"]["mytracelight.op"] == OP.GEN_AI_EMBEDDINGS
     assert embed_span["name"] == "embeddings text-embedding-004"
     assert embed_span["attributes"][SPANDATA.GEN_AI_OPERATION_NAME] == "embeddings"
     assert embed_span["attributes"][SPANDATA.GEN_AI_PROVIDER_NAME] == "gcp.gemini"
@@ -1650,7 +1650,7 @@ async def test_async_embed_content_span_origin(
     mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     for span in spans:
-        assert span["attributes"]["sentry.origin"] == "auto.ai.google_genai"
+        assert span["attributes"]["mytracelight.origin"] == "auto.ai.google_genai"
 
 
 # Integration tests for generate_content with different input message formats
@@ -2609,7 +2609,9 @@ def test_generate_content_data_collection(
 
     mytracelight_sdk.flush()
     spans = [item.payload for item in captured if item.type == "span"]
-    (span,) = [s for s in spans if s["attributes"].get("sentry.op") == OP.GEN_AI_CHAT]
+    (span,) = [
+        s for s in spans if s["attributes"].get("mytracelight.op") == OP.GEN_AI_CHAT
+    ]
     span_data = span["attributes"]
 
     for key in expected_present:
@@ -2714,7 +2716,9 @@ def test_generate_content_data_collection_tools(
 
     mytracelight_sdk.flush()
     spans = [item.payload for item in captured if item.type == "span"]
-    (span,) = [s for s in spans if s["attributes"].get("sentry.op") == OP.GEN_AI_CHAT]
+    (span,) = [
+        s for s in spans if s["attributes"].get("mytracelight.op") == OP.GEN_AI_CHAT
+    ]
     span_data = span["attributes"]
 
     for key in expected_present:
@@ -2830,7 +2834,9 @@ def test_streaming_generate_content_data_collection(
 
     mytracelight_sdk.flush()
     spans = [item.payload for item in captured if item.type == "span"]
-    (span,) = [s for s in spans if s["attributes"].get("sentry.op") == OP.GEN_AI_CHAT]
+    (span,) = [
+        s for s in spans if s["attributes"].get("mytracelight.op") == OP.GEN_AI_CHAT
+    ]
     span_data = span["attributes"]
 
     for key in expected_present:
@@ -2938,7 +2944,9 @@ def test_streaming_generate_content_data_collection_tools(
 
     mytracelight_sdk.flush()
     spans = [item.payload for item in captured if item.type == "span"]
-    (span,) = [s for s in spans if s["attributes"].get("sentry.op") == OP.GEN_AI_CHAT]
+    (span,) = [
+        s for s in spans if s["attributes"].get("mytracelight.op") == OP.GEN_AI_CHAT
+    ]
     span_data = span["attributes"]
 
     for key in expected_present:
@@ -3008,7 +3016,9 @@ def test_embed_content_data_collection(
     mytracelight_sdk.flush()
     spans = [item.payload for item in captured if item.type == "span"]
     (span,) = [
-        s for s in spans if s["attributes"].get("sentry.op") == OP.GEN_AI_EMBEDDINGS
+        s
+        for s in spans
+        if s["attributes"].get("mytracelight.op") == OP.GEN_AI_EMBEDDINGS
     ]
     span_data = span["attributes"]
 
@@ -3084,7 +3094,9 @@ async def test_async_generate_content_data_collection(
 
     mytracelight_sdk.flush()
     spans = [item.payload for item in captured if item.type == "span"]
-    (span,) = [s for s in spans if s["attributes"].get("sentry.op") == OP.GEN_AI_CHAT]
+    (span,) = [
+        s for s in spans if s["attributes"].get("mytracelight.op") == OP.GEN_AI_CHAT
+    ]
     span_data = span["attributes"]
 
     for key in expected_present:
@@ -3151,7 +3163,9 @@ async def test_async_embed_content_data_collection(
     mytracelight_sdk.flush()
     spans = [item.payload for item in captured if item.type == "span"]
     (span,) = [
-        s for s in spans if s["attributes"].get("sentry.op") == OP.GEN_AI_EMBEDDINGS
+        s
+        for s in spans
+        if s["attributes"].get("mytracelight.op") == OP.GEN_AI_EMBEDDINGS
     ]
     span_data = span["attributes"]
 

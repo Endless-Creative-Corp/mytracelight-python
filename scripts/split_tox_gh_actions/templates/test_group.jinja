@@ -17,7 +17,7 @@
       {% endif %}
       {% if needs_postgres %}
       postgres:
-        image: ghcr.io/getsentry/image-mirror-library-postgres:18-alpine
+        image: postgres:18-alpine
         env:
           POSTGRES_PASSWORD: mytracelight
         # Set health checks to wait until postgres has started
@@ -32,7 +32,7 @@
       {% endif %}
       {% if needs_redis %}
       redis:
-        image: ghcr.io/getsentry/image-mirror-library-redis:7.0.8-bullseye
+        image: redis:7.0.8-bullseye
         options: >-
           --health-cmd "redis-cli ping"
           --health-interval 10s
@@ -80,7 +80,7 @@
 
       {% if needs_clickhouse %}
       - name: "Setup ClickHouse Server"
-        uses: getsentry/action-clickhouse-in-ci@5dc8a6a50d689bd6051db0241f34849e5a36490b # v1.7
+        run: docker run -d --name clickhouse -p 8123:8123 -p 9000:9000 -e CLICKHOUSE_SKIP_USER_SETUP=1 clickhouse/clickhouse-server
       {% endif %}
 
       {% if needs_java %}

@@ -82,7 +82,7 @@ def _find_mcp_span(items, method_name=None):
         if item.type != "span":
             continue
         attrs = item.payload.get("attributes", {})
-        if attrs.get("sentry.op") != OP.MCP_SERVER:
+        if attrs.get("mytracelight.op") != OP.MCP_SERVER:
             continue
         if (
             method_name is not None
@@ -203,7 +203,7 @@ async def test_mcpserver_high_level_tool_instrumented(
     mytracelight_sdk.flush()
     span = _find_mcp_span(items, method_name="tools/call")
     assert span is not None
-    assert span["attributes"]["sentry.op"] == OP.MCP_SERVER
+    assert span["attributes"]["mytracelight.op"] == OP.MCP_SERVER
     assert span["name"] == "tools/call add"
     assert span["attributes"][SPANDATA.MCP_METHOD_NAME] == "tools/call"
 
@@ -238,7 +238,7 @@ async def test_wrapping_handler_is_idempotent(mytracelight_init, capture_items, 
         item.payload
         for item in items
         if item.type == "span"
-        and item.payload.get("attributes", {}).get("sentry.op") == OP.MCP_SERVER
+        and item.payload.get("attributes", {}).get("mytracelight.op") == OP.MCP_SERVER
     ]
 
     assert len(mcp_spans) == 1
@@ -298,8 +298,8 @@ async def test_tool_handler_stdio(
     assert span is not None
     assert span["name"] == "tools/call calculate"
     data = span["attributes"]
-    assert data["sentry.op"] == OP.MCP_SERVER
-    assert data["sentry.origin"] == "auto.ai.mcp"
+    assert data["mytracelight.op"] == OP.MCP_SERVER
+    assert data["mytracelight.origin"] == "auto.ai.mcp"
 
     # Check span data
     assert data[SPANDATA.GEN_AI_TOOL_NAME] == "calculate"
@@ -373,8 +373,8 @@ async def test_tool_handler_stdio_no_sensitive_data(
     assert span is not None
     assert span["name"] == "tools/call calculate"
     data = span["attributes"]
-    assert data["sentry.op"] == OP.MCP_SERVER
-    assert data["sentry.origin"] == "auto.ai.mcp"
+    assert data["mytracelight.op"] == OP.MCP_SERVER
+    assert data["mytracelight.origin"] == "auto.ai.mcp"
 
     # Check span data
     assert data[SPANDATA.GEN_AI_TOOL_NAME] == "calculate"
@@ -447,8 +447,8 @@ async def test_tool_handler_streamable_http(mytracelight_init, capture_items, js
     assert span is not None
     assert span["name"] == "tools/call process"
     data = span["attributes"]
-    assert data["sentry.op"] == OP.MCP_SERVER
-    assert data["sentry.origin"] == "auto.ai.mcp"
+    assert data["mytracelight.op"] == OP.MCP_SERVER
+    assert data["mytracelight.origin"] == "auto.ai.mcp"
 
     # Check span data
     assert data[SPANDATA.GEN_AI_TOOL_NAME] == "process"
@@ -524,8 +524,8 @@ async def test_tool_handler_streamable_http_no_sensitive_data(
     assert span is not None
     assert span["name"] == "tools/call process"
     data = span["attributes"]
-    assert data["sentry.op"] == OP.MCP_SERVER
-    assert data["sentry.origin"] == "auto.ai.mcp"
+    assert data["mytracelight.op"] == OP.MCP_SERVER
+    assert data["mytracelight.origin"] == "auto.ai.mcp"
 
     # Check span data
     assert data[SPANDATA.GEN_AI_TOOL_NAME] == "process"
@@ -692,8 +692,8 @@ async def test_prompt_handler_stdio(
     assert span is not None
     assert span["name"] == "prompts/get code_help"
     data = span["attributes"]
-    assert data["sentry.op"] == OP.MCP_SERVER
-    assert data["sentry.origin"] == "auto.ai.mcp"
+    assert data["mytracelight.op"] == OP.MCP_SERVER
+    assert data["mytracelight.origin"] == "auto.ai.mcp"
 
     # Check span data
     assert data[SPANDATA.GEN_AI_PROMPT_NAME] == "code_help"
@@ -765,8 +765,8 @@ async def test_prompt_handler_stdio_no_sensitive_data(
     assert span is not None
     assert span["name"] == "prompts/get code_help"
     data = span["attributes"]
-    assert data["sentry.op"] == OP.MCP_SERVER
-    assert data["sentry.origin"] == "auto.ai.mcp"
+    assert data["mytracelight.op"] == OP.MCP_SERVER
+    assert data["mytracelight.origin"] == "auto.ai.mcp"
 
     # Check span data
     assert data[SPANDATA.GEN_AI_PROMPT_NAME] == "code_help"
@@ -843,8 +843,8 @@ async def test_prompt_handler_streamable_http(mytracelight_init, capture_items, 
     assert span is not None
     assert span["name"] == "prompts/get mcp_info"
     data = span["attributes"]
-    assert data["sentry.op"] == OP.MCP_SERVER
-    assert data["sentry.origin"] == "auto.ai.mcp"
+    assert data["mytracelight.op"] == OP.MCP_SERVER
+    assert data["mytracelight.origin"] == "auto.ai.mcp"
 
     # For multi-message prompts, count is always captured
     assert data[SPANDATA.MCP_PROMPT_RESULT_MESSAGE_COUNT] == 2
@@ -916,8 +916,8 @@ async def test_prompt_handler_streamable_http_no_sensitive_data(
     assert span is not None
     assert span["name"] == "prompts/get mcp_info"
     data = span["attributes"]
-    assert data["sentry.op"] == OP.MCP_SERVER
-    assert data["sentry.origin"] == "auto.ai.mcp"
+    assert data["mytracelight.op"] == OP.MCP_SERVER
+    assert data["mytracelight.origin"] == "auto.ai.mcp"
 
     # For multi-message prompts, count is always captured
     assert data[SPANDATA.MCP_PROMPT_RESULT_MESSAGE_COUNT] == 2
@@ -1008,8 +1008,8 @@ async def test_resource_handler_stdio(mytracelight_init, capture_items, stdio):
     assert span is not None
     assert span["name"] == "resources/read file:///path/to/file.txt"
     data = span["attributes"]
-    assert data["sentry.op"] == OP.MCP_SERVER
-    assert data["sentry.origin"] == "auto.ai.mcp"
+    assert data["mytracelight.op"] == OP.MCP_SERVER
+    assert data["mytracelight.origin"] == "auto.ai.mcp"
 
     # Check span data
     assert data[SPANDATA.MCP_RESOURCE_URI] == "file:///path/to/file.txt"
@@ -1075,8 +1075,8 @@ async def test_resource_handler_streamable_http(mytracelight_init, capture_items
     assert span is not None
     assert span["name"] == "resources/read https://example.com/resource"
     data = span["attributes"]
-    assert data["sentry.op"] == OP.MCP_SERVER
-    assert data["sentry.origin"] == "auto.ai.mcp"
+    assert data["mytracelight.op"] == OP.MCP_SERVER
+    assert data["mytracelight.origin"] == "auto.ai.mcp"
 
     assert data[SPANDATA.MCP_RESOURCE_URI] == "https://example.com/resource"
     assert data[SPANDATA.MCP_RESOURCE_PROTOCOL] == "https"
@@ -1395,10 +1395,10 @@ async def test_multiple_handlers(mytracelight_init, capture_items, stdio):
         item.payload
         for item in items
         if item.type == "span"
-        and item.payload.get("attributes", {}).get("sentry.op") == OP.MCP_SERVER
+        and item.payload.get("attributes", {}).get("mytracelight.op") == OP.MCP_SERVER
     ]
     assert len(mcp_spans) == 3
-    assert all(s["attributes"]["sentry.op"] == OP.MCP_SERVER for s in mcp_spans)
+    assert all(s["attributes"]["mytracelight.op"] == OP.MCP_SERVER for s in mcp_spans)
     span_names = [s["name"] for s in mcp_spans]
     assert "tools/call tool_a" in span_names
     assert "tools/call tool_b" in span_names

@@ -655,8 +655,7 @@ def test_dedupe_does_not_retain_builtin_exceptions(mytracelight_init):
     on an incoming exception with that weakref to determine if it was a duplicate.
 
     Built in exceptions such as ValueError couldn't be used with weakref, so we would instead
-    hold a strong reference to that exception. However, this led to memory leaks as described in
-    https://github.com/Endless-Creative-Corp/mytracelight-python/issues/6094
+    hold a strong reference to that exception. However, this led to memory leaks.
     """
     mytracelight_init(default_integrations=False, integrations=[DedupeIntegration()])
 

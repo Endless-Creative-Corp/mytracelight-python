@@ -156,7 +156,7 @@ async def test_request_info_json_body(mytracelight_init, capture_items):
     mytracelight_sdk.flush()
     spans = [item.payload for item in items if item.type == "span"]
     server_span = next(
-        span for span in spans if span["attributes"]["sentry.op"] == "http.server"
+        span for span in spans if span["attributes"]["mytracelight.op"] == "http.server"
     )
 
     assert json.loads(server_span["attributes"][SPANDATA.HTTP_REQUEST_BODY_DATA]) == {
@@ -197,7 +197,7 @@ async def test_formdata_request_body(mytracelight_init, capture_items):
     mytracelight_sdk.flush()
     spans = [item.payload for item in items if item.type == "span"]
     server_span = next(
-        span for span in spans if span["attributes"]["sentry.op"] == "http.server"
+        span for span in spans if span["attributes"]["mytracelight.op"] == "http.server"
     )
 
     # Going forward, the sanitization of data will need to happen within the `before_send_span` hooks
@@ -243,7 +243,7 @@ async def test_request_body_too_big(mytracelight_init, capture_items):
     mytracelight_sdk.flush()
     spans = [item.payload for item in items if item.type == "span"]
     server_span = next(
-        span for span in spans if span["attributes"]["sentry.op"] == "http.server"
+        span for span in spans if span["attributes"]["mytracelight.op"] == "http.server"
     )
 
     # Because request is too big only the AnnotatedValue is extracted.
@@ -279,7 +279,7 @@ async def test_formdata_request_body_data_collection_http_bodies_empty(
     mytracelight_sdk.flush()
     spans = [item.payload for item in items if item.type == "span"]
     server_span = next(
-        span for span in spans if span["attributes"]["sentry.op"] == "http.server"
+        span for span in spans if span["attributes"]["mytracelight.op"] == "http.server"
     )
     assert SPANDATA.HTTP_REQUEST_BODY_DATA not in server_span["attributes"]
 
@@ -323,7 +323,7 @@ async def test_request_body_data_collection(
     mytracelight_sdk.flush()
     spans = [item.payload for item in items if item.type == "span"]
     server_span = next(
-        span for span in spans if span["attributes"]["sentry.op"] == "http.server"
+        span for span in spans if span["attributes"]["mytracelight.op"] == "http.server"
     )
 
     if expect_body:
@@ -523,7 +523,7 @@ def test_transaction_name(
     assert len(segments) == 1
     segment = segments[0]
     assert segment["name"] == "/message/{message_id}"
-    assert segment["attributes"]["sentry.segment.name.source"] == "route"
+    assert segment["attributes"]["mytracelight.segment.name.source"] == "route"
 
 
 def test_http_route_with_prefix(
@@ -558,7 +558,7 @@ def test_http_route_with_prefix(
     assert len(segments) == 1
     segment = segments[0]
     assert segment["name"] == "/api/users/{user_id}"
-    assert segment["attributes"]["sentry.segment.name.source"] == "route"
+    assert segment["attributes"]["mytracelight.segment.name.source"] == "route"
     assert segment["attributes"]["http.route"] == "/api/users/{user_id}"
 
 
@@ -648,7 +648,7 @@ def test_transaction_name_in_middleware(
     assert len(segments) == 1
     segment = segments[0]
     assert segment["name"] == "http://testserver/message/123456"
-    assert segment["attributes"]["sentry.segment.name.source"] == "url"
+    assert segment["attributes"]["mytracelight.segment.name.source"] == "url"
 
 
 @pytest.mark.skipif(
@@ -743,7 +743,9 @@ def test_request_url(mytracelight_init, capture_items):
     spans = [item.payload for item in items]
 
     (server_span,) = (
-        span for span in spans if span["attributes"].get("sentry.op") == "http.server"
+        span
+        for span in spans
+        if span["attributes"].get("mytracelight.op") == "http.server"
     )
     assert server_span["attributes"][SPANDATA.URL_FULL] == (
         "http://testserver/root/nomessage"

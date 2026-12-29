@@ -57,8 +57,8 @@ if TYPE_CHECKING:
     from typing import Any, Dict, Optional, Set, Tuple
 
 
-MYTRACELIGHT_BAGGAGE_KEY = create_key("sentry-baggage")
-MYTRACELIGHT_TRACE_KEY = create_key("sentry-trace")
+MYTRACELIGHT_BAGGAGE_KEY = create_key("mytracelight-baggage")
+MYTRACELIGHT_TRACE_KEY = create_key("mytracelight-trace")
 
 
 def otel_propagation_context() -> "Optional[Tuple[str, str]]":
@@ -91,7 +91,7 @@ def setup_otlp_traces_exporter(
     elif dsn:
         auth = Dsn(dsn).to_auth(f"mytracelight.python/{VERSION}")
         endpoint = auth.get_api_url(EndpointType.OTLP_TRACES)
-        headers = {"X-Sentry-Auth": auth.to_header()}
+        headers = {"X-MyTraceLight-Auth": auth.to_header()}
         logger.debug(f"[OTLP] Sending traces to {endpoint}")
 
     otlp_exporter = OTLPSpanExporter(endpoint=endpoint, headers=headers)
@@ -174,8 +174,7 @@ class MyTraceLightOTLPPropagator(TextMapPropagator):
         if baggage_header:
             baggage = Baggage.from_incoming_header(baggage_header[0])
         else:
-            # If there's an incoming sentry-trace but no incoming baggage header,
-            # for instance in traces coming from older SDKs,
+            # If there's an incoming mytracelight-trace but no incoming baggage header,
             # baggage will be empty and frozen and won't be populated as head SDK.
             baggage = Baggage(mytracelight_items={})
 
@@ -221,7 +220,7 @@ class MyTraceLightOTLPPropagator(TextMapPropagator):
 
 def _to_traceparent(span_context: "SpanContext") -> str:
     """
-    Helper method to generate the sentry-trace header.
+    Helper method to generate the mytracelight-trace header.
     """
     span_id = format_span_id(span_context.span_id)
     trace_id = format_trace_id(span_context.trace_id)

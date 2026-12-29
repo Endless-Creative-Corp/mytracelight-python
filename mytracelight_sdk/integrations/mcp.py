@@ -213,8 +213,8 @@ async def _instrument_tool_call(
     with _active_http_scopes(ctx=ctx), mytracelight_sdk.start_span(
         name=f"tools/call {handler_name}",
         attributes={
-            "sentry.op": OP.MCP_SERVER,
-            "sentry.origin": MCPIntegration.origin,
+            "mytracelight.op": OP.MCP_SERVER,
+            "mytracelight.origin": MCPIntegration.origin,
         },
     ) as span:
         # Set input span data
@@ -289,8 +289,8 @@ async def _instrument_prompt_get(
     with _active_http_scopes(ctx=ctx), mytracelight_sdk.start_span(
         name=f"prompts/get {handler_name}",
         attributes={
-            "sentry.op": OP.MCP_SERVER,
-            "sentry.origin": MCPIntegration.origin,
+            "mytracelight.op": OP.MCP_SERVER,
+            "mytracelight.origin": MCPIntegration.origin,
         },
     ) as span:
         # Set input span data
@@ -388,8 +388,8 @@ async def _instrument_resource_read(
     with _active_http_scopes(ctx=ctx), mytracelight_sdk.start_span(
         name=f"resources/read {handler_name}",
         attributes={
-            "sentry.op": OP.MCP_SERVER,
-            "sentry.origin": MCPIntegration.origin,
+            "mytracelight.op": OP.MCP_SERVER,
+            "mytracelight.origin": MCPIntegration.origin,
         },
     ) as span:
         # Set input span data

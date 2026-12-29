@@ -73,13 +73,13 @@ def test_logging_defaults_enabled(mytracelight_init, capture_items):
     assert crumb2["data"] == {"bar": 69}
 
     assert log1["level"] == "info"
-    assert log1["attributes"]["sentry.severity_number"] == 9
-    assert log1["attributes"]["sentry.severity_text"] == "info"
+    assert log1["attributes"]["mytracelight.severity_number"] == 9
+    assert log1["attributes"]["mytracelight.severity_text"] == "info"
     assert log1["attributes"]["foo"] == 42
 
     assert log2["level"] == "fatal"
-    assert log2["attributes"]["sentry.severity_number"] == 21
-    assert log2["attributes"]["sentry.severity_text"] == "fatal"
+    assert log2["attributes"]["mytracelight.severity_number"] == 21
+    assert log2["attributes"]["mytracelight.severity_text"] == "fatal"
     assert log2["attributes"]["bar"] == 69
 
 
@@ -325,9 +325,9 @@ def test_mytracelight_logs_collection_opt_in(mytracelight_init, capture_items):
     assert len(items) == 1
 
     log = items[0].payload
-    assert log["attributes"]["sentry.message.template"] == "this is %s a template %s"
-    assert log["attributes"]["sentry.severity_number"] == 13
-    assert log["attributes"]["sentry.severity_text"] == "warn"
+    assert log["attributes"]["mytracelight.message.template"] == "this is %s a template %s"
+    assert log["attributes"]["mytracelight.severity_number"] == 13
+    assert log["attributes"]["mytracelight.severity_text"] == "warn"
 
 
 def test_ignore_logger_for_events(mytracelight_init, capture_events, request):
@@ -475,16 +475,16 @@ def test_mytracelight_logs_warning(mytracelight_init, capture_items):
     mytracelight_sdk.flush()
     logs = [item.payload for item in items]
     attrs = logs[0]["attributes"]
-    assert attrs["sentry.message.template"] == "this is %s a template %s"
+    assert attrs["mytracelight.message.template"] == "this is %s a template %s"
     assert "code.file.path" in attrs
     assert "code.line.number" in attrs
     assert attrs["logger.name"] == "test-logger"
-    assert attrs["sentry.environment"] == "production"
-    assert attrs["sentry.message.parameter.0"] == "1"
-    assert attrs["sentry.message.parameter.1"] == "2"
-    assert attrs["sentry.origin"] == "auto.log.stdlib"
-    assert logs[0]["attributes"]["sentry.severity_number"] == 13
-    assert logs[0]["attributes"]["sentry.severity_text"] == "warn"
+    assert attrs["mytracelight.environment"] == "production"
+    assert attrs["mytracelight.message.parameter.0"] == "1"
+    assert attrs["mytracelight.message.parameter.1"] == "2"
+    assert attrs["mytracelight.origin"] == "auto.log.stdlib"
+    assert logs[0]["attributes"]["mytracelight.severity_number"] == 13
+    assert logs[0]["attributes"]["mytracelight.severity_text"] == "warn"
 
 
 def test_mytracelight_logs_debug(mytracelight_init, capture_envelopes):
@@ -538,15 +538,15 @@ def test_logging_errors(mytracelight_init, capture_envelopes, capture_items):
     assert error_event_2["level"] == "error"
 
     logs = [item.payload for item in items]
-    assert logs[0]["attributes"]["sentry.severity_text"] == "error"
-    assert "sentry.message.template" not in logs[0]["attributes"]
-    assert "sentry.message.parameter.0" not in logs[0]["attributes"]
+    assert logs[0]["attributes"]["mytracelight.severity_text"] == "error"
+    assert "mytracelight.message.template" not in logs[0]["attributes"]
+    assert "mytracelight.message.parameter.0" not in logs[0]["attributes"]
     assert "code.line.number" in logs[0]["attributes"]
 
-    assert logs[1]["attributes"]["sentry.severity_text"] == "error"
-    assert logs[1]["attributes"]["sentry.message.template"] == "error is %s"
+    assert logs[1]["attributes"]["mytracelight.severity_text"] == "error"
+    assert logs[1]["attributes"]["mytracelight.message.template"] == "error is %s"
     assert (
-        logs[1]["attributes"]["sentry.message.parameter.0"] == "Exception('test exc 2')"
+        logs[1]["attributes"]["mytracelight.message.parameter.0"] == "Exception('test exc 2')"
     )
     assert "code.line.number" in logs[1]["attributes"]
 
@@ -608,9 +608,9 @@ def test_logger_with_all_attributes(mytracelight_init, capture_items):
     assert isinstance(attributes["process.pid"], int)
     del attributes["process.pid"]
 
-    assert "sentry.release" in attributes
-    assert isinstance(attributes["sentry.release"], str)
-    del attributes["sentry.release"]
+    assert "mytracelight.release" in attributes
+    assert isinstance(attributes["mytracelight.release"], str)
+    del attributes["mytracelight.release"]
 
     assert "server.address" in attributes
     assert isinstance(attributes["server.address"], str)
@@ -640,7 +640,7 @@ def test_logger_with_all_attributes(mytracelight_init, capture_items):
     assert isinstance(attributes["thread.name"], str)
     del attributes["thread.name"]
 
-    assert attributes.pop("sentry.sdk.name").startswith("mytracelight.python")
+    assert attributes.pop("mytracelight.sdk.name").startswith("mytracelight.python")
 
     # Assert on the remaining non-dynamic attributes.
     assert attributes == {
@@ -648,15 +648,15 @@ def test_logger_with_all_attributes(mytracelight_init, capture_items):
         "numeric": 42,
         "more_complex": "{'nested': 'data'}",
         "logger.name": "test-logger",
-        "sentry.origin": "auto.log.stdlib",
-        "sentry.message.template": "log #%d",
+        "mytracelight.origin": "auto.log.stdlib",
+        "mytracelight.message.template": "log #%d",
         "process.runtime.name": mock.ANY,
         "process.runtime.version": mock.ANY,
-        "sentry.message.parameter.0": 1,
-        "sentry.environment": "production",
-        "sentry.sdk.version": VERSION,
-        "sentry.severity_number": 13,
-        "sentry.severity_text": "warn",
+        "mytracelight.message.parameter.0": 1,
+        "mytracelight.environment": "production",
+        "mytracelight.sdk.version": VERSION,
+        "mytracelight.severity_number": 13,
+        "mytracelight.severity_text": "warn",
     }
 
 
@@ -687,22 +687,22 @@ def test_mytracelight_logs_named_parameters(mytracelight_init, capture_items):
 
     # Check that the template is captured
     assert (
-        attrs["sentry.message.template"]
+        attrs["mytracelight.message.template"]
         == "%(source)s call completed, %(input_tk)i input tk, %(output_tk)i output tk (model %(model)s, cost $%(cost).4f)"
     )
 
     # Check that dictionary arguments are captured as named parameters
-    assert attrs["sentry.message.parameter.source"] == "test_source"
-    assert attrs["sentry.message.parameter.input_tk"] == 100
-    assert attrs["sentry.message.parameter.output_tk"] == 50
-    assert attrs["sentry.message.parameter.model"] == "gpt-4"
-    assert attrs["sentry.message.parameter.cost"] == 0.0234
+    assert attrs["mytracelight.message.parameter.source"] == "test_source"
+    assert attrs["mytracelight.message.parameter.input_tk"] == 100
+    assert attrs["mytracelight.message.parameter.output_tk"] == 50
+    assert attrs["mytracelight.message.parameter.model"] == "gpt-4"
+    assert attrs["mytracelight.message.parameter.cost"] == 0.0234
 
     # Check other standard attributes
     assert attrs["logger.name"] == "test-logger"
-    assert attrs["sentry.origin"] == "auto.log.stdlib"
-    assert logs[0]["attributes"]["sentry.severity_number"] == 9  # info level
-    assert logs[0]["attributes"]["sentry.severity_text"] == "info"
+    assert attrs["mytracelight.origin"] == "auto.log.stdlib"
+    assert logs[0]["attributes"]["mytracelight.severity_number"] == 9  # info level
+    assert logs[0]["attributes"]["mytracelight.severity_text"] == "info"
 
 
 def test_mytracelight_logs_named_parameters_complex_values(mytracelight_init, capture_items):
@@ -729,11 +729,11 @@ def test_mytracelight_logs_named_parameters_complex_values(mytracelight_init, ca
     attrs = logs[0]["attributes"]
 
     # Check that simple values are kept as-is
-    assert attrs["sentry.message.parameter.simple"] == "simple_value"
+    assert attrs["mytracelight.message.parameter.simple"] == "simple_value"
 
     # Check that complex values are converted using safe_repr
-    assert "sentry.message.parameter.complex" in attrs
-    complex_param = attrs["sentry.message.parameter.complex"]
+    assert "mytracelight.message.parameter.complex" in attrs
+    complex_param = attrs["mytracelight.message.parameter.complex"]
     assert isinstance(complex_param, str)
     assert "nested" in complex_param
     assert "data" in complex_param
@@ -755,4 +755,4 @@ def test_mytracelight_logs_no_parameters_no_template(mytracelight_init, capture_
     assert len(logs) == 1
 
     attrs = logs[0]["attributes"]
-    assert "sentry.message.template" not in attrs
+    assert "mytracelight.message.template" not in attrs

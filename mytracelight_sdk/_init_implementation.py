@@ -24,8 +24,8 @@ def _check_version_deprecations() -> None:
         )
         if gevent_version < (20, 9):
             logger.warning(
-                "mytracelight-sdk 3.x supports gevent 20.9.0 or newer. "
-                "Please upgrade gevent or downgrade to mytracelight-sdk 2.x."
+                "mytracelight-sdk supports gevent 20.9.0 or newer. "
+                "Please upgrade gevent."
             )
     except Exception:
         pass
@@ -36,8 +36,8 @@ def _check_version_deprecations() -> None:
         greenlet_version = parse_version(greenlet.__version__)
         if greenlet_version is not None and greenlet_version < (0, 4, 17):
             logger.warning(
-                "mytracelight-sdk 3.x supports greenlet 0.4.17 or newer. "
-                "Please upgrade greenlet or downgrade to mytracelight-sdk 2.x."
+                "mytracelight-sdk supports greenlet 0.4.17 or newer. "
+                "Please upgrade greenlet."
             )
     except Exception:
         pass

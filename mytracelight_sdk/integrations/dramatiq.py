@@ -141,9 +141,9 @@ class MyTraceLightMiddleware(Middleware):  # type: ignore[misc]
         span = mytracelight_sdk.start_span(
             name=message.actor_name,
             attributes={
-                "sentry.op": OP.QUEUE_PROCESS,
-                "sentry.origin": DramatiqIntegration.origin,
-                "sentry.segment.name.source": SegmentNameSource.TASK.value,
+                "mytracelight.op": OP.QUEUE_PROCESS,
+                "mytracelight.origin": DramatiqIntegration.origin,
+                "mytracelight.segment.name.source": SegmentNameSource.TASK.value,
                 SPANDATA.MESSAGING_DESTINATION_NAME: message.queue_name,
             },
             parent_span=None,

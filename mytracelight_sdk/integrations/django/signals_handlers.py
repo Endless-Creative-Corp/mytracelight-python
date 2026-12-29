@@ -69,8 +69,8 @@ def patch_signals() -> None:
                 with mytracelight_sdk.start_span(
                     name=signal_name,
                     attributes={
-                        "sentry.op": OP.FUNCTION,
-                        "sentry.origin": DjangoIntegration.origin,
+                        "mytracelight.op": OP.FUNCTION,
+                        "mytracelight.origin": DjangoIntegration.origin,
                         SPANDATA.CODE_FUNCTION_NAME: signal_name,
                     },
                 ):

@@ -242,7 +242,7 @@ def test_trace_from_headers_if_performance_enabled(
 
     items = capture_items("event", "span")
     client.head(
-        reverse("view_exc_with_msg"), headers={"sentry-trace": mytracelight_trace_header}
+        reverse("view_exc_with_msg"), headers={"mytracelight-trace": mytracelight_trace_header}
     )
 
     (
@@ -284,7 +284,7 @@ def test_trace_from_headers_if_performance_disabled(
 
     items = capture_items("event")
     client.head(
-        reverse("view_exc_with_msg"), headers={"sentry-trace": mytracelight_trace_header}
+        reverse("view_exc_with_msg"), headers={"mytracelight-trace": mytracelight_trace_header}
     )
 
     (
@@ -557,7 +557,7 @@ def test_response_trace(
     mytracelight_sdk.flush()
     spans = [item.payload for item in items]
 
-    assert '- sentry.op="view.render": name="serialize response"' in render_span_tree(
+    assert '- mytracelight.op="view.render": name="serialize response"' in render_span_tree(
         spans
     )
 
@@ -705,11 +705,11 @@ def test_django_connect_trace(
     spans = [item.payload for item in items]
 
     for span in spans:
-        if span["attributes"].get("sentry.op") == "db":
+        if span["attributes"].get("mytracelight.op") == "db":
             attributes = span.get("attributes")
             assert attributes.get(SPANDATA.DB_SYSTEM_NAME) == "postgresql"
 
-    assert '- sentry.op="db": name="connect"' in render_span_tree(spans)
+    assert '- mytracelight.op="db": name="connect"' in render_span_tree(spans)
 
 
 @pytest.mark.forked
@@ -790,7 +790,7 @@ def test_db_connection_span_data(
     spans = [item.payload for item in items]
 
     for span in spans:
-        if span["attributes"].get("sentry.op") == "db":
+        if span["attributes"].get("mytracelight.op") == "db":
             attributes = span.get("attributes")
             assert attributes.get(SPANDATA.DB_SYSTEM_NAME) == "postgresql"
             conn_params = connections["postgres"].get_connection_params()
@@ -853,7 +853,7 @@ def test_segment_name(
     spans = [item.payload for item in items if item.type == "span"]
 
     assert spans[2]["is_segment"] is True
-    assert spans[2]["attributes"]["sentry.segment.name.source"] == expected_source
+    assert spans[2]["attributes"]["mytracelight.segment.name.source"] == expected_source
 
     (event,) = (item.payload for item in items if item.type == "event")
 
@@ -1158,7 +1158,7 @@ def test_template_tracing_meta(
     assert baggage != ""
 
     match = re.match(
-        r'^<meta name="sentry-trace" content="([^\"]*)"><meta name="baggage" content="([^\"]*)">\n',
+        r'^<meta name="mytracelight-trace" content="([^\"]*)"><meta name="baggage" content="([^\"]*)">\n',
         rendered_meta,
     )
     assert match is not None
@@ -1293,8 +1293,8 @@ def test_rest_framework_authentication_span(
     assert (
         render_span_tree(spans)
         == """\
-- sentry.op="http.server": name="/rest-authenticated-hello"
-  - sentry.op="view": name="authenticate"\
+- mytracelight.op="http.server": name="/rest-authenticated-hello"
+  - mytracelight.op="view": name="authenticate"\
 """
     )
 
@@ -1449,14 +1449,14 @@ def test_render_spans(
     views_tests = [
         (
             reverse("template_test2"),
-            '- sentry.op="template.render": name="[user_name.html, ...]"',
+            '- mytracelight.op="template.render": name="[user_name.html, ...]"',
         ),
     ]
     if DJANGO_VERSION >= (1, 7):
         views_tests.append(
             (
                 reverse("template_test"),
-                '- sentry.op="template.render": name="user_name.html"',
+                '- mytracelight.op="template.render": name="user_name.html"',
             ),
         )
 
@@ -1470,7 +1470,7 @@ def test_render_spans(
 
 @pytest.mark.forked
 @pytest.mark.xfail(
-    reason="This test needs to be adapted to span streaming once we re-add template context on spans: https://github.com/Endless-Creative-Corp/mytracelight-python/issues/7273"
+    reason="This test needs to be adapted to span streaming once we re-add template context on spans"
 )
 @pytest_mark_django_db_decorator()
 def test_render_spans_queryset_in_data(mytracelight_init, client, capture_events):
@@ -1532,26 +1532,26 @@ def test_middleware_spans(
 
     if DJANGO_VERSION >= (1, 10):
         EXPECTED_MIDDLEWARE_SPANS = """\
-- sentry.op="http.server": name="/message"
-  - sentry.op="middleware": name="django.contrib.sessions.middleware.SessionMiddleware.__call__"
-    - sentry.op="middleware": name="django.contrib.auth.middleware.AuthenticationMiddleware.__call__"
-      - sentry.op="middleware": name="django.middleware.csrf.CsrfViewMiddleware.__call__"
-        - sentry.op="middleware": name="tests.integrations.django.myapp.settings.TestMiddleware.__call__"
-          - sentry.op="middleware": name="tests.integrations.django.myapp.settings.TestFunctionMiddleware.__call__"
-            - sentry.op="middleware": name="django.middleware.csrf.CsrfViewMiddleware.process_view"
-            - sentry.op="view.render": name="message"\
+- mytracelight.op="http.server": name="/message"
+  - mytracelight.op="middleware": name="django.contrib.sessions.middleware.SessionMiddleware.__call__"
+    - mytracelight.op="middleware": name="django.contrib.auth.middleware.AuthenticationMiddleware.__call__"
+      - mytracelight.op="middleware": name="django.middleware.csrf.CsrfViewMiddleware.__call__"
+        - mytracelight.op="middleware": name="tests.integrations.django.myapp.settings.TestMiddleware.__call__"
+          - mytracelight.op="middleware": name="tests.integrations.django.myapp.settings.TestFunctionMiddleware.__call__"
+            - mytracelight.op="middleware": name="django.middleware.csrf.CsrfViewMiddleware.process_view"
+            - mytracelight.op="view.render": name="message"\
 """
     else:
         EXPECTED_MIDDLEWARE_SPANS = """\
-- sentry.op="http.server": name="/message"
-  - sentry.op="middleware": name="django.contrib.sessions.middleware.SessionMiddleware.process_request"
-  - sentry.op="middleware": name="django.contrib.auth.middleware.AuthenticationMiddleware.process_request"
-  - sentry.op="middleware": name="tests.integrations.django.myapp.settings.TestMiddleware.process_request"
-  - sentry.op="middleware": name="django.middleware.csrf.CsrfViewMiddleware.process_view"
-  - sentry.op="view.render": name="message"
-  - sentry.op="middleware": name="tests.integrations.django.myapp.settings.TestMiddleware.process_response"
-  - sentry.op="middleware": name="django.middleware.csrf.CsrfViewMiddleware.process_response"
-  - sentry.op="middleware": name="django.contrib.sessions.middleware.SessionMiddleware.process_response"\
+- mytracelight.op="http.server": name="/message"
+  - mytracelight.op="middleware": name="django.contrib.sessions.middleware.SessionMiddleware.process_request"
+  - mytracelight.op="middleware": name="django.contrib.auth.middleware.AuthenticationMiddleware.process_request"
+  - mytracelight.op="middleware": name="tests.integrations.django.myapp.settings.TestMiddleware.process_request"
+  - mytracelight.op="middleware": name="django.middleware.csrf.CsrfViewMiddleware.process_view"
+  - mytracelight.op="view.render": name="message"
+  - mytracelight.op="middleware": name="tests.integrations.django.myapp.settings.TestMiddleware.process_response"
+  - mytracelight.op="middleware": name="django.middleware.csrf.CsrfViewMiddleware.process_response"
+  - mytracelight.op="middleware": name="django.contrib.sessions.middleware.SessionMiddleware.process_response"\
 """
     assert render_span_tree(spans) == EXPECTED_MIDDLEWARE_SPANS
 
@@ -1605,16 +1605,16 @@ def test_signals_spans(
     assert (
         render_span_tree(spans)
         == """\
-- sentry.op="http.server": name="/message"
-  - sentry.op="function": name="django.db.reset_queries"
-  - sentry.op="function": name="django.db.close_old_connections"\
+- mytracelight.op="http.server": name="/message"
+  - mytracelight.op="function": name="django.db.reset_queries"
+  - mytracelight.op="function": name="django.db.close_old_connections"\
 """
     )
 
-    assert spans[0]["attributes"]["sentry.op"] == OP.FUNCTION
+    assert spans[0]["attributes"]["mytracelight.op"] == OP.FUNCTION
     assert spans[0]["name"] == "django.db.reset_queries"
 
-    assert spans[1]["attributes"]["sentry.op"] == OP.FUNCTION
+    assert spans[1]["attributes"]["mytracelight.op"] == OP.FUNCTION
     assert spans[1]["name"] == "django.db.close_old_connections"
 
 
@@ -1669,20 +1669,20 @@ def test_signals_spans_filtering(
     assert (
         render_span_tree(spans)
         == """\
-- sentry.op="http.server": name="/send-myapp-custom-signal"
-  - sentry.op="function": name="django.db.reset_queries"
-  - sentry.op="function": name="django.db.close_old_connections"
-  - sentry.op="function": name="tests.integrations.django.myapp.signals.signal_handler"\
+- mytracelight.op="http.server": name="/send-myapp-custom-signal"
+  - mytracelight.op="function": name="django.db.reset_queries"
+  - mytracelight.op="function": name="django.db.close_old_connections"
+  - mytracelight.op="function": name="tests.integrations.django.myapp.signals.signal_handler"\
 """
     )
 
-    assert spans[0]["attributes"]["sentry.op"] == OP.FUNCTION
+    assert spans[0]["attributes"]["mytracelight.op"] == OP.FUNCTION
     assert spans[0]["name"] == "django.db.reset_queries"
 
-    assert spans[1]["attributes"]["sentry.op"] == OP.FUNCTION
+    assert spans[1]["attributes"]["mytracelight.op"] == OP.FUNCTION
     assert spans[1]["name"] == "django.db.close_old_connections"
 
-    assert spans[2]["attributes"]["sentry.op"] == OP.FUNCTION
+    assert spans[2]["attributes"]["mytracelight.op"] == OP.FUNCTION
     assert spans[2]["name"] == "tests.integrations.django.myapp.signals.signal_handler"
 
 
@@ -1824,11 +1824,11 @@ def test_span_origin(
     mytracelight_sdk.flush()
     spans = [item.payload for item in items]
 
-    assert spans[-1]["attributes"]["sentry.origin"] == "auto.http.django"
+    assert spans[-1]["attributes"]["mytracelight.origin"] == "auto.http.django"
 
     for span in spans:
-        assert span["attributes"]["sentry.origin"] == "auto.http.django"
-        if span["attributes"]["sentry.op"] == OP.FUNCTION:
+        assert span["attributes"]["mytracelight.origin"] == "auto.http.django"
+        if span["attributes"]["mytracelight.op"] == OP.FUNCTION:
             signal_span_found = True
 
     assert signal_span_found

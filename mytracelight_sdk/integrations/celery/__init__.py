@@ -227,7 +227,7 @@ def _update_celery_task_headers(
             # `_apply_crons_data_to_schedule_entry` to the headers (done when
             # auto-instrumenting Celery Beat tasks)
             for key, value in updated_headers.items():
-                if key.startswith("sentry-"):
+                if key.startswith("mytracelight-"):
                     updated_headers["headers"][key] = value
 
             # Preserve user-provided custom headers in the inner "headers" dict
@@ -271,8 +271,8 @@ def _wrap_task_run(f: "F") -> "F":
             span = mytracelight_sdk.start_span(
                 name=task_name,
                 attributes={
-                    "sentry.op": OP.QUEUE_PUBLISH,
-                    "sentry.origin": CeleryIntegration.origin,
+                    "mytracelight.op": OP.QUEUE_PUBLISH,
+                    "mytracelight.origin": CeleryIntegration.origin,
                 },
             )
 
@@ -331,9 +331,9 @@ def _wrap_tracer(task: "Any", f: "F") -> "F":
                     name=task_name,
                     parent_span=None,  # make this a segment
                     attributes={
-                        "sentry.origin": CeleryIntegration.origin,
-                        "sentry.segment.name.source": SegmentNameSource.TASK.value,
-                        "sentry.op": OP.QUEUE_PROCESS,
+                        "mytracelight.origin": CeleryIntegration.origin,
+                        "mytracelight.segment.name.source": SegmentNameSource.TASK.value,
+                        "mytracelight.op": OP.QUEUE_PROCESS,
                     },
                 )
 
@@ -372,8 +372,8 @@ def _wrap_task_call(task: "Any", f: "F") -> "F":
             with mytracelight_sdk.start_span(
                 name=task.name,
                 attributes={
-                    "sentry.op": OP.QUEUE_PROCESS,
-                    "sentry.origin": CeleryIntegration.origin,
+                    "mytracelight.op": OP.QUEUE_PROCESS,
+                    "mytracelight.origin": CeleryIntegration.origin,
                 },
             ) as span:
                 _set_messaging_destination_name(task, span)
@@ -502,8 +502,8 @@ def _patch_producer_publish() -> None:
         with mytracelight_sdk.start_span(
             name=task_name,
             attributes={
-                "sentry.op": OP.QUEUE_PUBLISH,
-                "sentry.origin": CeleryIntegration.origin,
+                "mytracelight.op": OP.QUEUE_PUBLISH,
+                "mytracelight.origin": CeleryIntegration.origin,
             },
         ) as span:
             if task_id is not None:

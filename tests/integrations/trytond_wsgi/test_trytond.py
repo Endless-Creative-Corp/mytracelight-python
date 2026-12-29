@@ -141,4 +141,4 @@ def test_span_origin(mytracelight_init, app, capture_items, get_client):
     (item,) = items
     span = item.payload
 
-    assert span["attributes"]["sentry.origin"] == "auto.http.trytond_wsgi"
+    assert span["attributes"]["mytracelight.origin"] == "auto.http.trytond_wsgi"

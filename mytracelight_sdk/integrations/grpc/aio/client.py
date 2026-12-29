@@ -58,8 +58,8 @@ class MyTraceLightUnaryUnaryClientInterceptor(ClientInterceptor, UnaryUnaryClien
         with mytracelight_sdk.start_span(
             name="unary unary call to %s" % method.decode(),
             attributes={
-                "sentry.op": OP.GRPC_CLIENT,
-                "sentry.origin": SPAN_ORIGIN,
+                "mytracelight.op": OP.GRPC_CLIENT,
+                "mytracelight.origin": SPAN_ORIGIN,
                 SPANDATA.RPC_METHOD: method.decode(),
             },
         ) as span:
@@ -95,8 +95,8 @@ class MyTraceLightUnaryStreamClientInterceptor(
         with mytracelight_sdk.start_span(
             name="unary stream call to %s" % method.decode(),
             attributes={
-                "sentry.op": OP.GRPC_CLIENT,
-                "sentry.origin": SPAN_ORIGIN,
+                "mytracelight.op": OP.GRPC_CLIENT,
+                "mytracelight.origin": SPAN_ORIGIN,
                 SPANDATA.RPC_METHOD: method.decode(),
             },
         ):

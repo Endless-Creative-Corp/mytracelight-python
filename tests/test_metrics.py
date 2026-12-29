@@ -26,8 +26,8 @@ def test_metrics_basics(mytracelight_init, capture_items):
     assert metrics[0]["type"] == "counter"
     assert metrics[0]["value"] == 1.0
     assert "unit" not in metrics[0]
-    assert "sentry.sdk.name" in metrics[0]["attributes"]
-    assert "sentry.sdk.version" in metrics[0]["attributes"]
+    assert "mytracelight.sdk.name" in metrics[0]["attributes"]
+    assert "mytracelight.sdk.version" in metrics[0]["attributes"]
 
     assert metrics[1]["name"] == "test.gauge"
     assert metrics[1]["type"] == "gauge"
@@ -55,12 +55,12 @@ def test_metrics_with_attributes(mytracelight_init, capture_items):
 
     assert metrics[0]["attributes"]["endpoint"] == "/api/test"
     assert metrics[0]["attributes"]["status"] == "success"
-    assert metrics[0]["attributes"]["sentry.release"] == "1.0.0"
-    assert metrics[0]["attributes"]["sentry.environment"] == "test"
+    assert metrics[0]["attributes"]["mytracelight.release"] == "1.0.0"
+    assert metrics[0]["attributes"]["mytracelight.environment"] == "test"
 
     assert metrics[0]["attributes"][SPANDATA.SERVER_ADDRESS] == "test-server"
-    assert metrics[0]["attributes"]["sentry.sdk.name"].startswith("mytracelight.python")
-    assert metrics[0]["attributes"]["sentry.sdk.version"] == VERSION
+    assert metrics[0]["attributes"]["mytracelight.sdk.name"].startswith("mytracelight.python")
+    assert metrics[0]["attributes"]["mytracelight.sdk.version"] == VERSION
 
 
 def test_metrics_with_user(mytracelight_init, capture_items):
@@ -270,7 +270,7 @@ def test_transport_format(mytracelight_init, capture_envelopes):
     assert item.headers == {
         "type": "trace_metric",
         "item_count": 1,
-        "content_type": "application/vnd.sentry.items.trace-metric+json",
+        "content_type": "application/vnd.mytracelight.items.trace-metric+json",
     }
     assert item.payload.json == {
         "version": 2,
@@ -282,11 +282,11 @@ def test_transport_format(mytracelight_init, capture_envelopes):
                 "timestamp": mock.ANY,
                 "trace_id": mock.ANY,
                 "attributes": {
-                    "sentry.environment": {
+                    "mytracelight.environment": {
                         "type": "string",
                         "value": "production",
                     },
-                    "sentry.release": {
+                    "mytracelight.release": {
                         "type": "string",
                         "value": "1.0.0",
                     },
@@ -298,11 +298,11 @@ def test_transport_format(mytracelight_init, capture_envelopes):
                         "type": "string",
                         "value": mock.ANY,
                     },
-                    "sentry.sdk.name": {
+                    "mytracelight.sdk.name": {
                         "type": "string",
                         "value": mock.ANY,
                     },
-                    "sentry.sdk.version": {
+                    "mytracelight.sdk.version": {
                         "type": "string",
                         "value": VERSION,
                     },
@@ -347,7 +347,7 @@ def test_batcher_drops_metrics(mytracelight_init, monkeypatch):
         assert item.headers == {
             "type": "trace_metric",
             "item_count": 1,
-            "content_type": "application/vnd.sentry.items.trace-metric+json",
+            "content_type": "application/vnd.mytracelight.items.trace-metric+json",
         }
         assert item.payload.json["items"][0]["name"] == "test.counter"
 

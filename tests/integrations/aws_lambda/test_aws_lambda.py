@@ -999,7 +999,7 @@ def test_trace_continuation(lambda_client, test_environment):
 
     payload = {
         "headers": {
-            "sentry-trace": mytracelight_trace_header,
+            "mytracelight-trace": mytracelight_trace_header,
         }
     }
 
@@ -1047,7 +1047,7 @@ def _sqs_record(mytracelight_trace=None, body="{}"):
         "eventSourceARN": "arn:aws:sqs:us-east-1:012345678912:orders",
     }
     if mytracelight_trace is not None:
-        record["messageAttributes"]["sentry-trace"] = {
+        record["messageAttributes"]["mytracelight-trace"] = {
             "stringValue": mytracelight_trace,
             "stringListValues": [],
             "binaryListValues": [],
@@ -1063,7 +1063,7 @@ def _sns_notification(mytracelight_trace):
         "TopicArn": "arn:aws:sns:us-east-1:012345678912:alerts",
         "Message": "{}",
         "MessageAttributes": {
-            "sentry-trace": {"Type": "String", "Value": mytracelight_trace}
+            "mytracelight-trace": {"Type": "String", "Value": mytracelight_trace}
         },
     }
 
@@ -1084,7 +1084,7 @@ def _sns_notification(mytracelight_trace):
                     # no sampling decision: linked without `sampled`.
                     _sqs_record("5c6d7e8f9a0b4c1d8e2f3a4b5c6d7e8f-2b3c4d5e6f7a8b9c"),
                     # a body that isn't JSON: skipped, other links kept.
-                    _sqs_record(body='not json: "sentry-trace"'),
+                    _sqs_record(body='not json: "mytracelight-trace"'),
                 ]
             },
             [
@@ -1179,7 +1179,7 @@ def test_producer_links(lambda_client, test_environment, aws_event, links):
         pytest.param({}, id="client-context"),
         # `ClientContext` wins over event headers.
         pytest.param(
-            {"sentry-trace": "0f4c2a5b8d9e4f1a2b3c4d5e6f7a8b9c-1a2b3c4d5e6f7a8b-1"},
+            {"mytracelight-trace": "0f4c2a5b8d9e4f1a2b3c4d5e6f7a8b9c-1a2b3c4d5e6f7a8b-1"},
             id="client-context-and-event-headers",
         ),
     ],
@@ -1192,7 +1192,7 @@ def test_trace_continuation_from_client_context(
         # `ClientContextTrace` passes it to the runtime as the invocation's `ClientContext`.
         "client_context": {
             "custom": {
-                "sentry-trace": "471a43a4192642f0b136d5159a501701-6e8f22c393e68f19-1"
+                "mytracelight-trace": "471a43a4192642f0b136d5159a501701-6e8f22c393e68f19-1"
             }
         },
         "Records": [
@@ -1341,7 +1341,7 @@ def test_error_has_existing_trace_context(
     # as the `headers` dict in the event passed to the Lambda function.
     payload = {
         "headers": {
-            "sentry-trace": mytracelight_trace_header,
+            "mytracelight-trace": mytracelight_trace_header,
         }
     }
 

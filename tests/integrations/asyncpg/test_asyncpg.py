@@ -48,8 +48,8 @@ CRUMBS_CONNECT = {
     "category": "query",
     "data": ApproxDict(
         {
-            "sentry.op": "db",
-            "sentry.origin": "auto.db.asyncpg",
+            "mytracelight.op": "db",
+            "mytracelight.origin": "auto.db.asyncpg",
             "db.system.name": "postgresql",
             "db.namespace": PG_NAME,
             "db.user": PG_USER,
@@ -766,10 +766,10 @@ async def test_span_origin(mytracelight_init, capture_items):
     assert select1_span["name"] == "SELECT 1"
     assert select2_span["name"] == "SELECT 2"
 
-    assert segment["attributes"]["sentry.origin"] == "manual"
-    assert connect_span["attributes"]["sentry.origin"] == "auto.db.asyncpg"
-    assert select1_span["attributes"]["sentry.origin"] == "auto.db.asyncpg"
-    assert select2_span["attributes"]["sentry.origin"] == "auto.db.asyncpg"
+    assert segment["attributes"]["mytracelight.origin"] == "manual"
+    assert connect_span["attributes"]["mytracelight.origin"] == "auto.db.asyncpg"
+    assert select1_span["attributes"]["mytracelight.origin"] == "auto.db.asyncpg"
+    assert select2_span["attributes"]["mytracelight.origin"] == "auto.db.asyncpg"
 
 
 @pytest.mark.asyncio
@@ -949,15 +949,13 @@ async def test_cursor_iteration_creates_db_cursor_iter_spans(
     capture_items,
 ) -> None:
     """
-    Regression test for https://github.com/Endless-Creative-Corp/mytracelight-python/issues/6576
-
     When iterating a server-side cursor with a small prefetch, asyncpg fetches
     rows in batches. Each batch triggers BaseCursor._bind_exec (on first query) and
     BaseCursor._exec (second query onwards) through CursorIterator.__anext__, which creates a
     span with the same query description. The resulting burst of identical spans
     causes MyTraceLight's N+1 query detector to raise a false positive.
 
-    To mitigate, we set the "op"/"sentry.op" to `db.cursor.iter` instead of `db`
+    To mitigate, we set the "op"/"mytracelight.op" to `db.cursor.iter` instead of `db`
     so that the mytracelight backend can exclude these spans from n+1 detection.
     """
     mytracelight_init(
@@ -991,7 +989,7 @@ async def test_cursor_iteration_creates_db_cursor_iter_spans(
 
     assert len(cursor_iter_spans) == 5
     for span in cursor_iter_spans:
-        assert span["attributes"]["sentry.op"] == OP.DB_CURSOR_ITERATOR
+        assert span["attributes"]["mytracelight.op"] == OP.DB_CURSOR_ITERATOR
         assert span["attributes"][SPANDATA.DB_QUERY_TEXT] == "SELECT * FROM users"
 
 
@@ -1066,8 +1064,8 @@ async def test_cursor_fetch_methods_create_spans(
     for span in (fetchrow_span_1, fetchrow_span_2):
         assert span["attributes"][SPANDATA.DB_SYSTEM_NAME] == "postgresql"
         assert span["attributes"][SPANDATA.DB_DRIVER_NAME] == "asyncpg"
-        assert span["attributes"]["sentry.op"] == OP.DB_CURSOR_FETCH
-        assert span["attributes"]["sentry.origin"] == "auto.db.asyncpg"
+        assert span["attributes"]["mytracelight.op"] == OP.DB_CURSOR_FETCH
+        assert span["attributes"]["mytracelight.origin"] == "auto.db.asyncpg"
 
         _assert_query_source(
             span,

@@ -46,7 +46,7 @@ def test_get_span_from_scope_regardless_of_sampling_decision(
 
     mytracelight_sdk.continue_trace(
         {
-            "sentry-trace": f"0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-{int(sampling_decision)}"
+            "mytracelight-trace": f"0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-{int(sampling_decision)}"
         }
     )
 
@@ -77,8 +77,8 @@ def test_uses_traces_sample_rate_correctly(
 
     mytracelight_sdk.continue_trace(
         {
-            "sentry-trace": "0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331",
-            "baggage": "sentry-sample_rand=0.500000",
+            "mytracelight-trace": "0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331",
+            "baggage": "mytracelight-sample_rand=0.500000",
         }
     )
 
@@ -101,8 +101,8 @@ def test_uses_traces_sampler_return_value_correctly(
 
     mytracelight_sdk.continue_trace(
         {
-            "sentry-trace": "0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331",
-            "baggage": "sentry-sample_rand=0.500000",
+            "mytracelight-trace": "0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331",
+            "baggage": "mytracelight-sample_rand=0.500000",
         }
     )
 
@@ -175,7 +175,7 @@ def test_ignores_inherited_sample_decision_when_traces_sampler_defined(
 
     mytracelight_sdk.continue_trace(
         {
-            "sentry-trace": f"0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-{parent_sampling_decision}"
+            "mytracelight-trace": f"0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-{parent_sampling_decision}"
         }
     )
     span = mytracelight_sdk.start_span(name="dogpark")
@@ -192,7 +192,7 @@ def test_inherits_parent_sampling_decision_when_traces_sampler_undefined(
 
     mytracelight_sdk.continue_trace(
         {
-            "sentry-trace": f"0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-{parent_sampling_decision}"
+            "mytracelight-trace": f"0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-{parent_sampling_decision}"
         }
     )
 

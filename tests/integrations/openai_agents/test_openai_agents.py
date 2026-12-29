@@ -428,7 +428,7 @@ async def test_tool_definitions(
     mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     ai_client_span = next(
-        span for span in spans if span["attributes"]["sentry.op"] == OP.GEN_AI_CHAT
+        span for span in spans if span["attributes"]["mytracelight.op"] == OP.GEN_AI_CHAT
     )
 
     assert (
@@ -499,10 +499,10 @@ async def test_agent_invocation_span_no_sensitive_data(
     invoke_agent_span = next(
         span
         for span in spans
-        if span["attributes"]["sentry.op"] == OP.GEN_AI_INVOKE_AGENT
+        if span["attributes"]["mytracelight.op"] == OP.GEN_AI_INVOKE_AGENT
     )
     ai_client_span = next(
-        span for span in spans if span["attributes"]["sentry.op"] == OP.GEN_AI_CHAT
+        span for span in spans if span["attributes"]["mytracelight.op"] == OP.GEN_AI_CHAT
     )
 
     assert invoke_agent_span["name"] == "invoke_agent test_agent"
@@ -872,7 +872,7 @@ async def test_client_span_custom_model(
     mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     ai_client_span = next(
-        span for span in spans if span["attributes"]["sentry.op"] == OP.GEN_AI_CHAT
+        span for span in spans if span["attributes"]["mytracelight.op"] == OP.GEN_AI_CHAT
     )
 
     assert ai_client_span["name"] == "chat my-custom-model"
@@ -942,10 +942,10 @@ def test_agent_invocation_span_sync_no_sensitive_data(
     invoke_agent_span = next(
         span
         for span in spans
-        if span["attributes"]["sentry.op"] == OP.GEN_AI_INVOKE_AGENT
+        if span["attributes"]["mytracelight.op"] == OP.GEN_AI_INVOKE_AGENT
     )
     ai_client_span = next(
-        span for span in spans if span["attributes"]["sentry.op"] == OP.GEN_AI_CHAT
+        span for span in spans if span["attributes"]["mytracelight.op"] == OP.GEN_AI_CHAT
     )
 
     assert invoke_agent_span["name"] == "invoke_agent test_agent"
@@ -1344,15 +1344,15 @@ async def test_tool_execution_span(
     agent_span = next(
         span
         for span in spans
-        if span["attributes"]["sentry.op"] == OP.GEN_AI_INVOKE_AGENT
+        if span["attributes"]["mytracelight.op"] == OP.GEN_AI_INVOKE_AGENT
     )
     ai_client_span1, ai_client_span2 = (
-        span for span in spans if span["attributes"].get("sentry.op") == OP.GEN_AI_CHAT
+        span for span in spans if span["attributes"].get("mytracelight.op") == OP.GEN_AI_CHAT
     )
     tool_span = next(
         span
         for span in spans
-        if span["attributes"]["sentry.op"] == OP.GEN_AI_EXECUTE_TOOL
+        if span["attributes"]["mytracelight.op"] == OP.GEN_AI_EXECUTE_TOOL
     )
 
     available_tool = {
@@ -1368,7 +1368,7 @@ async def test_tool_execution_span(
     }
 
     assert agent_span["name"] == "invoke_agent test_agent"
-    assert agent_span["attributes"]["sentry.origin"] == "auto.ai.openai_agents"
+    assert agent_span["attributes"]["mytracelight.origin"] == "auto.ai.openai_agents"
     assert agent_span["attributes"]["gen_ai.agent.name"] == "test_agent"
     assert agent_span["attributes"]["gen_ai.operation.name"] == "invoke_agent"
 
@@ -1614,16 +1614,16 @@ async def test_run_streamed_tool_execution_span(
     agent_span = next(
         span
         for span in spans
-        if span["attributes"]["sentry.op"] == OP.GEN_AI_INVOKE_AGENT
+        if span["attributes"]["mytracelight.op"] == OP.GEN_AI_INVOKE_AGENT
     )
     tool_span = next(
         span
         for span in spans
-        if span["attributes"].get("sentry.op") == OP.GEN_AI_EXECUTE_TOOL
+        if span["attributes"].get("mytracelight.op") == OP.GEN_AI_EXECUTE_TOOL
     )
 
     assert agent_span["name"] == "invoke_agent test_agent"
-    assert agent_span["attributes"]["sentry.origin"] == "auto.ai.openai_agents"
+    assert agent_span["attributes"]["mytracelight.origin"] == "auto.ai.openai_agents"
     assert agent_span["attributes"]["gen_ai.agent.name"] == "test_agent"
     assert agent_span["attributes"]["gen_ai.operation.name"] == "invoke_agent"
 
@@ -1725,7 +1725,7 @@ def run_tool_agent(
         tool_span = next(
             item.payload
             for item in items
-            if item.payload["attributes"].get("sentry.op") == OP.GEN_AI_EXECUTE_TOOL
+            if item.payload["attributes"].get("mytracelight.op") == OP.GEN_AI_EXECUTE_TOOL
         )
         return tool_span, tool_span["attributes"]
 
@@ -1931,13 +1931,13 @@ async def test_hosted_mcp_tool_propagation_header_streamed(
         "mytracelight_sdk.tracing_utils.Random.randrange", return_value=500000
     ):
         mytracelight_sdk.continue_trace(
-            {"sentry-trace": "01234567890123456789012345678901-0000000000000000"}
+            {"mytracelight-trace": "01234567890123456789012345678901-0000000000000000"}
         )
 
         with mytracelight_sdk.start_span(
             name="/interactions/other-dogs/new-dog",
             attributes={
-                "sentry.op": "greeting.sniff",
+                "mytracelight.op": "greeting.sniff",
             },
         ) as span:
             result = agents.Runner.run_streamed(
@@ -1955,7 +1955,7 @@ async def test_hosted_mcp_tool_propagation_header_streamed(
         ai_client_span = next(
             span
             for span in spans
-            if span["attributes"].get("sentry.op") == OP.GEN_AI_CHAT
+            if span["attributes"].get("mytracelight.op") == OP.GEN_AI_CHAT
         )
 
         args, kwargs = create.call_args
@@ -1965,7 +1965,7 @@ async def test_hosted_mcp_tool_propagation_header_streamed(
         hosted_mcp_tool = body["tools"][0]
 
         assert hosted_mcp_tool["headers"][
-            "sentry-trace"
+            "mytracelight-trace"
         ] == "{trace_id}-{parent_span_id}-{sampled}".format(
             trace_id=span.trace_id,
             parent_span_id=ai_client_span["span_id"],
@@ -1974,13 +1974,13 @@ async def test_hosted_mcp_tool_propagation_header_streamed(
 
         expected_outgoing_baggage = (
             "custom=data,"
-            "sentry-trace_id=01234567890123456789012345678901,"
-            "sentry-sample_rand=0.500000,"
-            "sentry-environment=production,"
-            "sentry-release=d08ebdb9309e1b004c6f52202de58a09c2268e42,"
-            "sentry-transaction=/interactions/other-dogs/new-dog,"
-            "sentry-sample_rate=1.0,"
-            "sentry-sampled=true"
+            "mytracelight-trace_id=01234567890123456789012345678901,"
+            "mytracelight-sample_rand=0.500000,"
+            "mytracelight-environment=production,"
+            "mytracelight-release=d08ebdb9309e1b004c6f52202de58a09c2268e42,"
+            "mytracelight-transaction=/interactions/other-dogs/new-dog,"
+            "mytracelight-sample_rate=1.0,"
+            "mytracelight-sampled=true"
         )
 
         assert hosted_mcp_tool["headers"]["baggage"] == expected_outgoing_baggage
@@ -2033,13 +2033,13 @@ async def test_hosted_mcp_tool_propagation_headers(
         "mytracelight_sdk.tracing_utils.Random.randrange", return_value=500000
     ):
         mytracelight_sdk.continue_trace(
-            {"sentry-trace": "01234567890123456789012345678901-0000000000000000"}
+            {"mytracelight-trace": "01234567890123456789012345678901-0000000000000000"}
         )
 
         with mytracelight_sdk.start_span(
             name="/interactions/other-dogs/new-dog",
             attributes={
-                "sentry.op": "greeting.sniff",
+                "mytracelight.op": "greeting.sniff",
             },
         ) as span:
             await agents.Runner.run(
@@ -2054,7 +2054,7 @@ async def test_hosted_mcp_tool_propagation_headers(
         ai_client_span = next(
             span
             for span in spans
-            if span["attributes"].get("sentry.op") == OP.GEN_AI_CHAT
+            if span["attributes"].get("mytracelight.op") == OP.GEN_AI_CHAT
         )
 
         args, kwargs = send.call_args
@@ -2064,7 +2064,7 @@ async def test_hosted_mcp_tool_propagation_headers(
         hosted_mcp_tool = body["tools"][0]
 
         assert hosted_mcp_tool["headers"][
-            "sentry-trace"
+            "mytracelight-trace"
         ] == "{trace_id}-{parent_span_id}-{sampled}".format(
             trace_id=span.trace_id,
             parent_span_id=ai_client_span["span_id"],
@@ -2073,13 +2073,13 @@ async def test_hosted_mcp_tool_propagation_headers(
 
         expected_outgoing_baggage = (
             "custom=data,"
-            "sentry-trace_id=01234567890123456789012345678901,"
-            "sentry-sample_rand=0.500000,"
-            "sentry-environment=production,"
-            "sentry-release=d08ebdb9309e1b004c6f52202de58a09c2268e42,"
-            "sentry-transaction=/interactions/other-dogs/new-dog,"
-            "sentry-sample_rate=1.0,"
-            "sentry-sampled=true"
+            "mytracelight-trace_id=01234567890123456789012345678901,"
+            "mytracelight-sample_rand=0.500000,"
+            "mytracelight-environment=production,"
+            "mytracelight-release=d08ebdb9309e1b004c6f52202de58a09c2268e42,"
+            "mytracelight-transaction=/interactions/other-dogs/new-dog,"
+            "mytracelight-sample_rate=1.0,"
+            "mytracelight-sampled=true"
         )
 
         assert hosted_mcp_tool["headers"]["baggage"] == expected_outgoing_baggage
@@ -2149,7 +2149,7 @@ async def test_model_behavior_error(
     ) = spans
 
     assert agent_span["name"] == "invoke_agent test_agent"
-    assert agent_span["attributes"]["sentry.origin"] == "auto.ai.openai_agents"
+    assert agent_span["attributes"]["mytracelight.origin"] == "auto.ai.openai_agents"
 
     # Error due to unrecognized tool in model response.
     assert agent_span["status"] == "error"
@@ -2199,10 +2199,10 @@ async def test_run_error_handling(
     ) = spans
 
     assert invoke_agent_span["name"] == "invoke_agent test_agent"
-    assert invoke_agent_span["attributes"]["sentry.origin"] == "auto.ai.openai_agents"
+    assert invoke_agent_span["attributes"]["mytracelight.origin"] == "auto.ai.openai_agents"
 
     assert ai_client_span["name"] == "chat gpt-4"
-    assert ai_client_span["attributes"]["sentry.origin"] == "auto.ai.openai_agents"
+    assert ai_client_span["attributes"]["mytracelight.origin"] == "auto.ai.openai_agents"
     assert ai_client_span["status"] == "error"
 
 
@@ -2247,10 +2247,10 @@ async def test_run_streamed_error_handling(
     ) = spans
 
     assert invoke_agent_span["name"] == "invoke_agent test_agent"
-    assert invoke_agent_span["attributes"]["sentry.origin"] == "auto.ai.openai_agents"
+    assert invoke_agent_span["attributes"]["mytracelight.origin"] == "auto.ai.openai_agents"
 
     assert ai_client_span["name"] == "chat gpt-4"
-    assert ai_client_span["attributes"]["sentry.origin"] == "auto.ai.openai_agents"
+    assert ai_client_span["attributes"]["mytracelight.origin"] == "auto.ai.openai_agents"
     assert ai_client_span["status"] == "error"
 
 
@@ -2310,7 +2310,7 @@ async def test_error_captures_input_data(
     mytracelight_sdk.flush()
     spans = [item.payload for item in items if item.type == "span"]
     ai_client_span = [
-        s for s in spans if s["attributes"].get("sentry.op", "") == "gen_ai.chat"
+        s for s in spans if s["attributes"].get("mytracelight.op", "") == "gen_ai.chat"
     ][0]
 
     assert ai_client_span["name"] == "chat gpt-4"
@@ -2604,7 +2604,7 @@ async def test_ai_client_span_includes_response_model(
     mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     ai_client_span = next(
-        span for span in spans if span["attributes"]["sentry.op"] == OP.GEN_AI_CHAT
+        span for span in spans if span["attributes"]["mytracelight.op"] == OP.GEN_AI_CHAT
     )
 
     # Verify ai_client span has response model from API response
@@ -2694,7 +2694,7 @@ async def test_ai_client_span_response_model_with_chat_completions(
     mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     ai_client_span = next(
-        span for span in spans if span["attributes"]["sentry.op"] == OP.GEN_AI_CHAT
+        span for span in spans if span["attributes"]["mytracelight.op"] == OP.GEN_AI_CHAT
     )
 
     # Verify response model from API response is captured
@@ -2786,7 +2786,7 @@ async def test_invoke_agent_span_includes_response_model(
     mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     ai_client_span = next(
-        span for span in spans if span["attributes"]["sentry.op"] == OP.GEN_AI_CHAT
+        span for span in spans if span["attributes"]["mytracelight.op"] == OP.GEN_AI_CHAT
     )
 
     # Also verify ai_client span has it
@@ -2974,7 +2974,7 @@ async def test_streaming_span_update_captures_response_data(
 
     # Test the unified update function (works for both streaming and non-streaming)
     with mytracelight_sdk.start_span(
-        attributes={"sentry.op": "gen_ai.chat"}, name="test chat"
+        attributes={"mytracelight.op": "gen_ai.chat"}, name="test chat"
     ) as span:
         update_ai_client_span(span, mock_streaming_response)
 
@@ -3124,7 +3124,7 @@ async def test_streaming_ttft_on_chat_span(
     spans = [item.payload for item in items]
 
     # Verify TTFT is recorded on the chat span
-    chat_spans = [s for s in spans if s["attributes"].get("sentry.op") == "gen_ai.chat"]
+    chat_spans = [s for s in spans if s["attributes"].get("mytracelight.op") == "gen_ai.chat"]
     assert len(chat_spans) >= 1
     chat_span = chat_spans[0]
 
@@ -3193,10 +3193,10 @@ async def test_conversation_id_on_all_spans(
     invoke_agent_span = next(
         span
         for span in spans
-        if span["attributes"]["sentry.op"] == OP.GEN_AI_INVOKE_AGENT
+        if span["attributes"]["mytracelight.op"] == OP.GEN_AI_INVOKE_AGENT
     )
     ai_client_span = next(
-        span for span in spans if span["attributes"]["sentry.op"] == OP.GEN_AI_CHAT
+        span for span in spans if span["attributes"]["mytracelight.op"] == OP.GEN_AI_CHAT
     )
 
     # Verify invoke_agent span has conversation_id

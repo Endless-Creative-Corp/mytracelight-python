@@ -134,7 +134,7 @@ def test_transactions(
     sqlalchemy_spans = [
         span
         for span in spans
-        if span["attributes"]["sentry.origin"] == "auto.db.sqlalchemy"
+        if span["attributes"]["mytracelight.origin"] == "auto.db.sqlalchemy"
     ]
     for span in sqlalchemy_spans:
         assert span["attributes"][SPANDATA.DB_SYSTEM_NAME] == "sqlite"
@@ -145,19 +145,19 @@ def test_transactions(
     assert (
         render_span_tree(spans)
         == """\
-- sentry.op=null: name="custom parent"
-  - sentry.op="db": name="SAVEPOINT sa_savepoint_1"
-  - sentry.op="db": name="SELECT person.id AS person_id, person.name AS person_name \\nFROM person\\n LIMIT ? OFFSET ?"
-  - sentry.op="db": name="RELEASE SAVEPOINT sa_savepoint_1"
-  - sentry.op="db": name="SAVEPOINT sa_savepoint_2"
-  - sentry.op="db": name="INSERT INTO person (id, name) VALUES (?, ?)"
-  - sentry.op="db": name="ROLLBACK TO SAVEPOINT sa_savepoint_2"
-  - sentry.op="db": name="SAVEPOINT sa_savepoint_3"
-  - sentry.op="db": name="INSERT INTO person (id, name) VALUES (?, ?)"
-  - sentry.op="db": name="ROLLBACK TO SAVEPOINT sa_savepoint_3"
-  - sentry.op="db": name="SAVEPOINT sa_savepoint_4"
-  - sentry.op="db": name="SELECT person.id AS person_id, person.name AS person_name \\nFROM person\\n LIMIT ? OFFSET ?"
-  - sentry.op="db": name="RELEASE SAVEPOINT sa_savepoint_4"\
+- mytracelight.op=null: name="custom parent"
+  - mytracelight.op="db": name="SAVEPOINT sa_savepoint_1"
+  - mytracelight.op="db": name="SELECT person.id AS person_id, person.name AS person_name \\nFROM person\\n LIMIT ? OFFSET ?"
+  - mytracelight.op="db": name="RELEASE SAVEPOINT sa_savepoint_1"
+  - mytracelight.op="db": name="SAVEPOINT sa_savepoint_2"
+  - mytracelight.op="db": name="INSERT INTO person (id, name) VALUES (?, ?)"
+  - mytracelight.op="db": name="ROLLBACK TO SAVEPOINT sa_savepoint_2"
+  - mytracelight.op="db": name="SAVEPOINT sa_savepoint_3"
+  - mytracelight.op="db": name="INSERT INTO person (id, name) VALUES (?, ?)"
+  - mytracelight.op="db": name="ROLLBACK TO SAVEPOINT sa_savepoint_3"
+  - mytracelight.op="db": name="SAVEPOINT sa_savepoint_4"
+  - mytracelight.op="db": name="SELECT person.id AS person_id, person.name AS person_name \\nFROM person\\n LIMIT ? OFFSET ?"
+  - mytracelight.op="db": name="RELEASE SAVEPOINT sa_savepoint_4"\
 """
     )
 
@@ -216,7 +216,7 @@ def test_transactions_no_engine_url(
     sqlalchemy_spans = [
         span
         for span in spans
-        if span["attributes"]["sentry.origin"] == "auto.db.sqlalchemy"
+        if span["attributes"]["mytracelight.origin"] == "auto.db.sqlalchemy"
     ]
     for span in sqlalchemy_spans:
         assert span["attributes"][SPANDATA.DB_SYSTEM_NAME] == "sqlite"
@@ -304,9 +304,9 @@ def test_query_source_disabled(
     mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     for span in spans:
-        if span["attributes"].get("sentry.op") == "db" and span["name"].startswith(
-            "SELECT person"
-        ):
+        if span["attributes"].get("mytracelight.op") == "db" and span[
+            "name"
+        ].startswith("SELECT person"):
             attributes = span["attributes"]
 
             assert SPANDATA.CODE_LINE_NUMBER not in attributes
@@ -361,9 +361,9 @@ def test_query_source_enabled(
     mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     for span in spans:
-        if span["attributes"].get("sentry.op") == "db" and span["name"].startswith(
-            "SELECT person"
-        ):
+        if span["attributes"].get("mytracelight.op") == "db" and span[
+            "name"
+        ].startswith("SELECT person"):
             attributes = span["attributes"]
 
             assert SPANDATA.CODE_LINE_NUMBER in attributes
@@ -411,9 +411,9 @@ def test_query_source(
     mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     for span in spans:
-        if span["attributes"].get("sentry.op") == "db" and span["name"].startswith(
-            "SELECT person"
-        ):
+        if span["attributes"].get("mytracelight.op") == "db" and span[
+            "name"
+        ].startswith("SELECT person"):
             attributes = span["attributes"]
 
             assert SPANDATA.CODE_LINE_NUMBER in attributes
@@ -514,9 +514,9 @@ def test_query_source_with_module_in_search_path(
     mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     for span in spans:
-        if span["attributes"].get("sentry.op") == "db" and span["name"].startswith(
-            "SELECT person"
-        ):
+        if span["attributes"].get("mytracelight.op") == "db" and span[
+            "name"
+        ].startswith("SELECT person"):
             attributes = span["attributes"]
 
             assert SPANDATA.CODE_LINE_NUMBER in attributes
@@ -600,9 +600,9 @@ def test_no_query_source_if_duration_too_short(
     mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     for span in spans:
-        if span["attributes"].get("sentry.op") == "db" and span["name"].startswith(
-            "SELECT person"
-        ):
+        if span["attributes"].get("mytracelight.op") == "db" and span[
+            "name"
+        ].startswith("SELECT person"):
             attributes = span["attributes"]
 
             assert SPANDATA.CODE_LINE_NUMBER not in attributes
@@ -669,9 +669,9 @@ def test_query_source_if_duration_over_threshold(
     mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     for span in spans:
-        if span["attributes"].get("sentry.op") == "db" and span["name"].startswith(
-            "SELECT person"
-        ):
+        if span["attributes"].get("mytracelight.op") == "db" and span[
+            "name"
+        ].startswith("SELECT person"):
             attributes = span["attributes"]
 
             assert SPANDATA.CODE_LINE_NUMBER in attributes
@@ -721,5 +721,5 @@ def test_span_origin(
     mytracelight_sdk.flush()
     spans = [item.payload for item in items]
 
-    assert spans[0]["attributes"]["sentry.origin"] == "auto.db.sqlalchemy"
-    assert spans[1]["attributes"]["sentry.origin"] == "manual"
+    assert spans[0]["attributes"]["mytracelight.origin"] == "auto.db.sqlalchemy"
+    assert spans[1]["attributes"]["mytracelight.origin"] == "manual"

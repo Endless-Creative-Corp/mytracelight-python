@@ -39,9 +39,9 @@ def test_start_span(mytracelight_init, capture_items):
     child, segment = spans
 
     assert segment["name"] == "segment"
-    assert segment["attributes"]["sentry.segment.name"] == "segment"
+    assert segment["attributes"]["mytracelight.segment.name"] == "segment"
     assert child["name"] == "child"
-    assert child["attributes"]["sentry.segment.name"] == "segment"
+    assert child["attributes"]["mytracelight.segment.name"] == "segment"
 
     assert segment["is_segment"] is True
     assert "parent_span_id" not in segment
@@ -78,9 +78,9 @@ def test_start_span_no_context_manager(mytracelight_init, capture_items):
     child, segment = spans
 
     assert segment["name"] == "segment"
-    assert segment["attributes"]["sentry.segment.name"] == "segment"
+    assert segment["attributes"]["mytracelight.segment.name"] == "segment"
     assert child["name"] == "child"
-    assert child["attributes"]["sentry.segment.name"] == "segment"
+    assert child["attributes"]["mytracelight.segment.name"] == "segment"
 
     assert segment["is_segment"] is True
     assert child["is_segment"] is False
@@ -559,7 +559,7 @@ def test_span_links(mytracelight_init, capture_envelopes):
         "trace_id": "627a2885119dcc8184fae7eef09438cb",
         "span_id": "6c71fc6b09b8b716",
         "sampled": True,
-        "attributes": {"sentry.link.type": "previous_trace"},
+        "attributes": {"mytracelight.link.type": "previous_trace"},
     }
     with mytracelight_sdk.start_span(name="parent", links=[previous_trace]) as span:
         span.add_link({"trace_id": "a" * 32, "span_id": "b" * 16})
@@ -576,7 +576,7 @@ def test_span_links(mytracelight_init, capture_envelopes):
         with mytracelight_sdk.start_span(name="child"):
             ...
         # span keeps its own copy.
-        previous_trace["attributes"]["sentry.link.type"] = "changed"
+        previous_trace["attributes"]["mytracelight.link.type"] = "changed"
 
     mytracelight_sdk.flush()
     child, span = envelopes[0].items[0].payload.json["items"]
@@ -589,7 +589,7 @@ def test_span_links(mytracelight_init, capture_envelopes):
             "span_id": "6c71fc6b09b8b716",
             "sampled": True,
             "attributes": {
-                "sentry.link.type": {"type": "string", "value": "previous_trace"}
+                "mytracelight.link.type": {"type": "string", "value": "previous_trace"}
             },
         },
         {"trace_id": "a" * 32, "span_id": "b" * 16},
@@ -721,17 +721,17 @@ def test_start_inactive_span(mytracelight_init, capture_items):
 
     assert segment["is_segment"] is True
     assert segment["name"] == "segment"
-    assert segment["attributes"]["sentry.segment.name"] == "segment"
+    assert segment["attributes"]["mytracelight.segment.name"] == "segment"
 
     assert child1["is_segment"] is False
     assert child1["name"] == "child1"
-    assert child1["attributes"]["sentry.segment.name"] == "segment"
+    assert child1["attributes"]["mytracelight.segment.name"] == "segment"
     assert child1["parent_span_id"] == segment["span_id"]
     assert child1["trace_id"] == segment["trace_id"]
 
     assert child2["is_segment"] is False
     assert child2["name"] == "child2"
-    assert child2["attributes"]["sentry.segment.name"] == "segment"
+    assert child2["attributes"]["mytracelight.segment.name"] == "segment"
     assert child2["parent_span_id"] == segment["span_id"]
     assert child2["trace_id"] == segment["trace_id"]
 
@@ -755,13 +755,13 @@ def test_start_span_override_parent(mytracelight_init, capture_items):
     child2, child1, segment = spans
 
     assert segment["name"] == "segment"
-    assert segment["attributes"]["sentry.segment.name"] == "segment"
+    assert segment["attributes"]["mytracelight.segment.name"] == "segment"
 
     assert child1["name"] == "child1"
-    assert child1["attributes"]["sentry.segment.name"] == "segment"
+    assert child1["attributes"]["mytracelight.segment.name"] == "segment"
 
     assert child2["name"] == "child2"
-    assert child2["attributes"]["sentry.segment.name"] == "segment"
+    assert child2["attributes"]["mytracelight.segment.name"] == "segment"
 
     assert segment["is_segment"] is True
 
@@ -794,12 +794,12 @@ def test_sibling_segments(mytracelight_init, capture_items):
     segment1, segment2 = spans
 
     assert segment1["name"] == "segment1"
-    assert segment1["attributes"]["sentry.segment.name"] == "segment1"
+    assert segment1["attributes"]["mytracelight.segment.name"] == "segment1"
     assert segment1["is_segment"] is True
     assert "parent_span_id" not in segment1
 
     assert segment2["name"] == "segment2"
-    assert segment2["attributes"]["sentry.segment.name"] == "segment2"
+    assert segment2["attributes"]["mytracelight.segment.name"] == "segment2"
     assert segment2["is_segment"] is True
     assert "parent_span_id" not in segment2
 
@@ -827,12 +827,12 @@ def test_sibling_segments_new_trace(mytracelight_init, capture_items):
     assert len(spans) == 2
 
     (segment1,) = (span for span in spans if span["name"] == "segment1")
-    assert segment1["attributes"]["sentry.segment.name"] == "segment1"
+    assert segment1["attributes"]["mytracelight.segment.name"] == "segment1"
     assert segment1["is_segment"] is True
     assert "parent_span_id" not in segment1
 
     (segment2,) = (span for span in spans if span["name"] == "segment2")
-    assert segment2["attributes"]["sentry.segment.name"] == "segment2"
+    assert segment2["attributes"]["mytracelight.segment.name"] == "segment2"
     assert segment2["is_segment"] is True
     assert "parent_span_id" not in segment2
 
@@ -854,8 +854,8 @@ def test_continue_trace_sampled(mytracelight_init, capture_items):
 
     mytracelight_sdk.continue_trace(
         {
-            "sentry-trace": f"{trace_id}-{parent_span_id}-{sampled}",
-            "baggage": f"sentry-trace_id={trace_id},sentry-sample_rate=0.5,sentry-sample_rand={sample_rand}",
+            "mytracelight-trace": f"{trace_id}-{parent_span_id}-{sampled}",
+            "baggage": f"mytracelight-trace_id={trace_id},mytracelight-sample_rate=0.5,mytracelight-sample_rand={sample_rand}",
         }
     )
 
@@ -893,8 +893,8 @@ def test_continue_trace_unsampled(mytracelight_init, capture_items):
 
     mytracelight_sdk.continue_trace(
         {
-            "sentry-trace": f"{trace_id}-{parent_span_id}-{sampled}",
-            "baggage": f"sentry-trace_id={trace_id},sentry-sample_rate=0.5,sentry-sample_rand={sample_rand}",
+            "mytracelight-trace": f"{trace_id}-{parent_span_id}-{sampled}",
+            "baggage": f"mytracelight-trace_id={trace_id},mytracelight-sample_rate=0.5,mytracelight-sample_rand={sample_rand}",
         }
     )
 
@@ -946,8 +946,8 @@ def test_backpressure_outcome(
 
     mytracelight_sdk.continue_trace(
         {
-            "sentry-trace": f"{trace_id}-{parent_span_id}",
-            "baggage": f"sentry-trace_id={trace_id},sentry-sample_rand={sample_rand}",
+            "mytracelight-trace": f"{trace_id}-{parent_span_id}",
+            "baggage": f"mytracelight-trace_id={trace_id},mytracelight-sample_rand={sample_rand}",
         }
     )
 
@@ -988,8 +988,8 @@ def test_continue_trace_no_sample_rand(mytracelight_init, capture_items):
 
     mytracelight_sdk.continue_trace(
         {
-            "sentry-trace": f"{trace_id}-{parent_span_id}-{sampled}",
-            "baggage": f"sentry-trace_id={trace_id},sentry-sample_rate=0.5",
+            "mytracelight-trace": f"{trace_id}-{parent_span_id}-{sampled}",
+            "baggage": f"mytracelight-trace_id={trace_id},mytracelight-sample_rate=0.5",
         }
     )
 
@@ -1060,20 +1060,20 @@ def test_outgoing_traceparent_and_baggage_head_sdk(mytracelight_init, traces_sam
         baggage = mytracelight_sdk.get_baggage()
         baggage_items = dict(tuple(item.split("=")) for item in baggage.split(","))
 
-        assert "sentry-trace_id" in baggage_items
-        assert baggage_items["sentry-trace_id"] == trace_id
+        assert "mytracelight-trace_id" in baggage_items
+        assert baggage_items["mytracelight-trace_id"] == trace_id
 
         if expected_sampled is None:
-            assert "sentry-sampled" not in baggage_items
+            assert "mytracelight-sampled" not in baggage_items
         else:
-            assert baggage_items["sentry-sample_rate"] == str(traces_sample_rate)
-            assert "sentry-sample_rand" in baggage_items
+            assert baggage_items["mytracelight-sample_rate"] == str(traces_sample_rate)
+            assert "mytracelight-sample_rand" in baggage_items
 
-            assert "sentry-sampled" in baggage_items
+            assert "mytracelight-sampled" in baggage_items
             if expected_sampled is True:
-                assert baggage_items["sentry-sampled"] == "true"
+                assert baggage_items["mytracelight-sampled"] == "true"
             elif expected_sampled is False:
-                assert baggage_items["sentry-sampled"] == "false"
+                assert baggage_items["mytracelight-sampled"] == "false"
 
 
 @pytest.mark.parametrize(
@@ -1104,31 +1104,31 @@ def test_outgoing_traceparent_and_baggage_incoming_trace(
     parent_span_id = "b7ad6b7169203331"
 
     incoming_baggage = {
-        "sentry-trace_id": trace_id,
+        "mytracelight-trace_id": trace_id,
     }
 
     if parent_sampled is True:
         incoming_mytracelight_trace = f"{trace_id}-{parent_span_id}-1"
         incoming_baggage.update(
             {
-                "sentry-sample_rate": "0.75",
-                "sentry-sample_rand": "0.500000",
-                "sentry-sampled": "true",
+                "mytracelight-sample_rate": "0.75",
+                "mytracelight-sample_rand": "0.500000",
+                "mytracelight-sampled": "true",
             }
         )
     elif parent_sampled is False:
         incoming_mytracelight_trace = f"{trace_id}-{parent_span_id}-0"
         incoming_baggage.update(
             {
-                "sentry-sample_rate": "0.75",
-                "sentry-sample_rand": "0.800000",
-                "sentry-sampled": "false",
+                "mytracelight-sample_rate": "0.75",
+                "mytracelight-sample_rand": "0.800000",
+                "mytracelight-sampled": "false",
             }
         )
 
     mytracelight_sdk.continue_trace(
         {
-            "sentry-trace": incoming_mytracelight_trace,
+            "mytracelight-trace": incoming_mytracelight_trace,
             "baggage": ",".join(
                 sorted([f"{k}={v}" for k, v in incoming_baggage.items()])
             ),
@@ -1177,19 +1177,19 @@ def test_outgoing_traceparent_and_baggage_inconsistent_incoming_trace(
     trace_id = "0af7651916cd43dd8448eb211c80319c"
     parent_span_id = "b7ad6b7169203331"
 
-    # Baggage says sampled, sentry-trace says unsampled. sentry-trace takes
+    # Baggage says sampled, mytracelight-trace says unsampled. mytracelight-trace takes
     # precedence
     incoming_mytracelight_trace = f"{trace_id}-{parent_span_id}-0"
     incoming_baggage = {
-        "sentry-trace_id": trace_id,
-        "sentry-sample_rate": "0.75",
-        "sentry-sample_rand": "0.500000",
-        "sentry-sampled": "true",
+        "mytracelight-trace_id": trace_id,
+        "mytracelight-sample_rate": "0.75",
+        "mytracelight-sample_rand": "0.500000",
+        "mytracelight-sampled": "true",
     }
 
     mytracelight_sdk.continue_trace(
         {
-            "sentry-trace": incoming_mytracelight_trace,
+            "mytracelight-trace": incoming_mytracelight_trace,
             "baggage": ",".join(
                 sorted([f"{k}={v}" for k, v in incoming_baggage.items()])
             ),
@@ -1238,11 +1238,11 @@ def test_outgoing_traceparent_and_baggage_incoming_trace_deferred(
     trace_id = "0af7651916cd43dd8448eb211c80319c"
     parent_span_id = "b7ad6b7169203331"
 
-    incoming_baggage = {"sentry-trace_id": trace_id, "sentry-sample_rand": "0.500000"}
+    incoming_baggage = {"mytracelight-trace_id": trace_id, "mytracelight-sample_rand": "0.500000"}
 
     mytracelight_sdk.continue_trace(
         {
-            "sentry-trace": f"{trace_id}-{parent_span_id}-",
+            "mytracelight-trace": f"{trace_id}-{parent_span_id}-",
             "baggage": ",".join(
                 sorted([f"{k}={v}" for k, v in incoming_baggage.items()])
             ),
@@ -1290,15 +1290,15 @@ def test_outgoing_traceparent_and_baggage_ignored_segment(mytracelight_init):
     parent_span_id = "b7ad6b7169203331"
 
     incoming_baggage = {
-        "sentry-trace_id": trace_id,
-        "sentry-sample_rand": "0.500000",
-        "sentry-sampled": "true",
-        "sentry-sample_rate": "1.0",
+        "mytracelight-trace_id": trace_id,
+        "mytracelight-sample_rand": "0.500000",
+        "mytracelight-sampled": "true",
+        "mytracelight-sample_rate": "1.0",
     }
 
     mytracelight_sdk.continue_trace(
         {
-            "sentry-trace": f"{trace_id}-{parent_span_id}-1",
+            "mytracelight-trace": f"{trace_id}-{parent_span_id}-1",
             "baggage": ",".join(
                 sorted([f"{k}={v}" for k, v in incoming_baggage.items()])
             ),
@@ -1328,14 +1328,14 @@ def test_outgoing_traceparent_and_baggage_ignored_child_span(mytracelight_init):
     parent_span_id = "b7ad6b7169203331"
 
     incoming_baggage = {
-        "sentry-trace_id": trace_id,
-        "sentry-sample_rand": "0.500000",
-        "sentry-sample_rate": "1.0",
+        "mytracelight-trace_id": trace_id,
+        "mytracelight-sample_rand": "0.500000",
+        "mytracelight-sample_rate": "1.0",
     }
 
     mytracelight_sdk.continue_trace(
         {
-            "sentry-trace": f"{trace_id}-{parent_span_id}-1",
+            "mytracelight-trace": f"{trace_id}-{parent_span_id}-1",
             "baggage": ",".join(
                 sorted([f"{k}={v}" for k, v in incoming_baggage.items()])
             ),
@@ -1781,7 +1781,7 @@ def test_segment_span_has_profiler_id(
 
     spans = [item.payload for item in items]
     assert len(spans) == 1
-    assert "sentry.profiler_id" in spans[0]["attributes"]
+    assert "mytracelight.profiler_id" in spans[0]["attributes"]
 
     profile_chunks = [
         item
@@ -1815,7 +1815,7 @@ def test_segment_span_no_profiler_id_when_unsampled(
 
     spans = [item.payload for item in items]
     assert len(spans) == 1
-    assert "sentry.profiler_id" not in spans[0]["attributes"]
+    assert "mytracelight.profiler_id" not in spans[0]["attributes"]
 
     profile_chunks = [
         item
@@ -1875,25 +1875,25 @@ def test_default_attributes(mytracelight_init, capture_envelopes):
     assert item.headers == {
         "type": "span",
         "item_count": 1,
-        "content_type": "application/vnd.sentry.items.span.v2+json",
+        "content_type": "application/vnd.mytracelight.items.span.v2+json",
     }
     assert item.payload.json["items"][0]["attributes"] == {
         "thread.id": {"value": mock.ANY, "type": "string"},
         "thread.name": {"value": "MainThread", "type": "string"},
         "process.command_args": {"value": mock.ANY, "type": "array"},
-        "sentry.segment.id": {"value": mock.ANY, "type": "string"},
-        "sentry.segment.name": {"value": "test", "type": "string"},
-        "sentry.sdk.name": {"value": "mytracelight.python", "type": "string"},
-        "sentry.sdk.version": {"value": mock.ANY, "type": "string"},
+        "mytracelight.segment.id": {"value": mock.ANY, "type": "string"},
+        "mytracelight.segment.name": {"value": "test", "type": "string"},
+        "mytracelight.sdk.name": {"value": "mytracelight.python", "type": "string"},
+        "mytracelight.sdk.version": {"value": mock.ANY, "type": "string"},
         "server.address": {"value": "test-server", "type": "string"},
-        "sentry.environment": {"value": "production", "type": "string"},
-        "sentry.platform": {"value": "python", "type": "string"},
-        "sentry.release": {"value": "1.0.0", "type": "string"},
-        "sentry.dist": {"value": "1.0", "type": "string"},
-        "sentry.origin": {"value": "manual", "type": "string"},
-        "sentry.sdk.integrations": {"value": mock.ANY, "type": "array"},
-        "sentry.trace_lifecycle": {"value": "stream", "type": "string"},
-        "sentry.segment.name.source": {"value": "custom", "type": "string"},
+        "mytracelight.environment": {"value": "production", "type": "string"},
+        "mytracelight.platform": {"value": "python", "type": "string"},
+        "mytracelight.release": {"value": "1.0.0", "type": "string"},
+        "mytracelight.dist": {"value": "1.0", "type": "string"},
+        "mytracelight.origin": {"value": "manual", "type": "string"},
+        "mytracelight.sdk.integrations": {"value": mock.ANY, "type": "array"},
+        "mytracelight.trace_lifecycle": {"value": "stream", "type": "string"},
+        "mytracelight.segment.name.source": {"value": "custom", "type": "string"},
         "process.runtime.name": {
             "type": "string",
             "value": mock.ANY,

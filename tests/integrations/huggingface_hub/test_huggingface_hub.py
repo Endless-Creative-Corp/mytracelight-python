@@ -438,21 +438,21 @@ def test_text_generation(
     spans = [item.payload for item in items]
     span = None
     for sp in spans:
-        if "sentry.op" in sp["attributes"] and sp["attributes"]["sentry.op"].startswith(
-            "gen_ai"
-        ):
+        if "mytracelight.op" in sp["attributes"] and sp["attributes"][
+            "mytracelight.op"
+        ].startswith("gen_ai"):
             assert span is None, "there is exactly one gen_ai span"
             span = sp
-        elif "sentry.op" in sp["attributes"]:
+        elif "mytracelight.op" in sp["attributes"]:
             # there should be no other spans, just the gen_ai span
             # and optionally some http.client spans from talking to the hf api
-            assert sp["attributes"]["sentry.op"] == "http.client"
+            assert sp["attributes"]["mytracelight.op"] == "http.client"
 
     assert span is not None
 
-    assert span["attributes"]["sentry.op"] == "gen_ai.text_completion"
+    assert span["attributes"]["mytracelight.op"] == "gen_ai.text_completion"
     assert span["name"] == "text_completion test-model"
-    assert span["attributes"]["sentry.origin"] == "auto.ai.huggingface_hub"
+    assert span["attributes"]["mytracelight.origin"] == "auto.ai.huggingface_hub"
 
     expected_data = {
         "gen_ai.operation.name": "text_completion",
@@ -460,8 +460,8 @@ def test_text_generation(
         "gen_ai.response.finish_reasons": "length",
         "gen_ai.response.streaming": False,
         "gen_ai.usage.total_tokens": 10,
-        "sentry.op": "gen_ai.text_completion",
-        "sentry.origin": "auto.ai.huggingface_hub",
+        "mytracelight.op": "gen_ai.text_completion",
+        "mytracelight.origin": "auto.ai.huggingface_hub",
     }
 
     expected_data["gen_ai.request.messages"] = "Hello"
@@ -503,21 +503,21 @@ def test_text_generation_no_sensitive_data(
     spans = [item.payload for item in items]
     span = None
     for sp in spans:
-        if "sentry.op" in sp["attributes"] and sp["attributes"]["sentry.op"].startswith(
-            "gen_ai"
-        ):
+        if "mytracelight.op" in sp["attributes"] and sp["attributes"][
+            "mytracelight.op"
+        ].startswith("gen_ai"):
             assert span is None, "there is exactly one gen_ai span"
             span = sp
-        elif "sentry.op" in sp["attributes"]:
+        elif "mytracelight.op" in sp["attributes"]:
             # there should be no other spans, just the gen_ai span
             # and optionally some http.client spans from talking to the hf api
-            assert sp["attributes"]["sentry.op"] == "http.client"
+            assert sp["attributes"]["mytracelight.op"] == "http.client"
 
     assert span is not None
 
-    assert span["attributes"]["sentry.op"] == "gen_ai.text_completion"
+    assert span["attributes"]["mytracelight.op"] == "gen_ai.text_completion"
     assert span["name"] == "text_completion test-model"
-    assert span["attributes"]["sentry.origin"] == "auto.ai.huggingface_hub"
+    assert span["attributes"]["mytracelight.origin"] == "auto.ai.huggingface_hub"
 
     expected_data = {
         "gen_ai.operation.name": "text_completion",
@@ -525,8 +525,8 @@ def test_text_generation_no_sensitive_data(
         "gen_ai.response.finish_reasons": "length",
         "gen_ai.response.streaming": False,
         "gen_ai.usage.total_tokens": 10,
-        "sentry.op": "gen_ai.text_completion",
-        "sentry.origin": "auto.ai.huggingface_hub",
+        "mytracelight.op": "gen_ai.text_completion",
+        "mytracelight.origin": "auto.ai.huggingface_hub",
     }
 
     assert "gen_ai.request.messages" not in expected_data
@@ -570,21 +570,21 @@ def test_text_generation_streaming(
     spans = [item.payload for item in items]
     span = None
     for sp in spans:
-        if "sentry.op" in sp["attributes"] and sp["attributes"]["sentry.op"].startswith(
-            "gen_ai"
-        ):
+        if "mytracelight.op" in sp["attributes"] and sp["attributes"][
+            "mytracelight.op"
+        ].startswith("gen_ai"):
             assert span is None, "there is exactly one gen_ai span"
             span = sp
-        elif "sentry.op" in sp["attributes"]:
+        elif "mytracelight.op" in sp["attributes"]:
             # there should be no other spans, just the gen_ai span
             # and optionally some http.client spans from talking to the hf api
-            assert sp["attributes"]["sentry.op"] == "http.client"
+            assert sp["attributes"]["mytracelight.op"] == "http.client"
 
     assert span is not None
 
-    assert span["attributes"]["sentry.op"] == "gen_ai.text_completion"
+    assert span["attributes"]["mytracelight.op"] == "gen_ai.text_completion"
     assert span["name"] == "text_completion test-model"
-    assert span["attributes"]["sentry.origin"] == "auto.ai.huggingface_hub"
+    assert span["attributes"]["mytracelight.origin"] == "auto.ai.huggingface_hub"
 
     expected_data = {
         "gen_ai.operation.name": "text_completion",
@@ -592,9 +592,9 @@ def test_text_generation_streaming(
         "gen_ai.response.finish_reasons": "length",
         "gen_ai.response.streaming": True,
         "gen_ai.usage.total_tokens": 10,
-        "sentry.environment": "production",
-        "sentry.op": "gen_ai.text_completion",
-        "sentry.origin": "auto.ai.huggingface_hub",
+        "mytracelight.environment": "production",
+        "mytracelight.op": "gen_ai.text_completion",
+        "mytracelight.origin": "auto.ai.huggingface_hub",
     }
 
     expected_data["gen_ai.request.messages"] = "Hello"
@@ -637,21 +637,21 @@ def test_text_generation_streaming_no_sensitive_data(
     spans = [item.payload for item in items]
     span = None
     for sp in spans:
-        if "sentry.op" in sp["attributes"] and sp["attributes"]["sentry.op"].startswith(
-            "gen_ai"
-        ):
+        if "mytracelight.op" in sp["attributes"] and sp["attributes"][
+            "mytracelight.op"
+        ].startswith("gen_ai"):
             assert span is None, "there is exactly one gen_ai span"
             span = sp
-        elif "sentry.op" in sp["attributes"]:
+        elif "mytracelight.op" in sp["attributes"]:
             # there should be no other spans, just the gen_ai span
             # and optionally some http.client spans from talking to the hf api
-            assert sp["attributes"]["sentry.op"] == "http.client"
+            assert sp["attributes"]["mytracelight.op"] == "http.client"
 
     assert span is not None
 
-    assert span["attributes"]["sentry.op"] == "gen_ai.text_completion"
+    assert span["attributes"]["mytracelight.op"] == "gen_ai.text_completion"
     assert span["name"] == "text_completion test-model"
-    assert span["attributes"]["sentry.origin"] == "auto.ai.huggingface_hub"
+    assert span["attributes"]["mytracelight.origin"] == "auto.ai.huggingface_hub"
 
     expected_data = {
         "gen_ai.operation.name": "text_completion",
@@ -659,9 +659,9 @@ def test_text_generation_streaming_no_sensitive_data(
         "gen_ai.response.finish_reasons": "length",
         "gen_ai.response.streaming": True,
         "gen_ai.usage.total_tokens": 10,
-        "sentry.environment": "production",
-        "sentry.op": "gen_ai.text_completion",
-        "sentry.origin": "auto.ai.huggingface_hub",
+        "mytracelight.environment": "production",
+        "mytracelight.op": "gen_ai.text_completion",
+        "mytracelight.origin": "auto.ai.huggingface_hub",
     }
 
     assert "gen_ai.request.messages" not in expected_data
@@ -709,21 +709,21 @@ def test_chat_completion(
     spans = [item.payload for item in items]
     span = None
     for sp in spans:
-        if "sentry.op" in sp["attributes"] and sp["attributes"]["sentry.op"].startswith(
-            "gen_ai"
-        ):
+        if "mytracelight.op" in sp["attributes"] and sp["attributes"][
+            "mytracelight.op"
+        ].startswith("gen_ai"):
             assert span is None, "there is exactly one gen_ai span"
             span = sp
-        elif "sentry.op" in sp["attributes"]:
+        elif "mytracelight.op" in sp["attributes"]:
             # there should be no other spans, just the gen_ai span
             # and optionally some http.client spans from talking to the hf api
-            assert sp["attributes"]["sentry.op"] == "http.client"
+            assert sp["attributes"]["mytracelight.op"] == "http.client"
 
     assert span is not None
 
-    assert span["attributes"]["sentry.op"] == "gen_ai.chat"
+    assert span["attributes"]["mytracelight.op"] == "gen_ai.chat"
     assert span["name"] == "chat test-model"
-    assert span["attributes"]["sentry.origin"] == "auto.ai.huggingface_hub"
+    assert span["attributes"]["mytracelight.origin"] == "auto.ai.huggingface_hub"
 
     expected_data = {
         "gen_ai.operation.name": "chat",
@@ -734,9 +734,9 @@ def test_chat_completion(
         "gen_ai.usage.input_tokens": 10,
         "gen_ai.usage.output_tokens": 8,
         "gen_ai.usage.total_tokens": 18,
-        "sentry.environment": "production",
-        "sentry.op": "gen_ai.chat",
-        "sentry.origin": "auto.ai.huggingface_hub",
+        "mytracelight.environment": "production",
+        "mytracelight.op": "gen_ai.chat",
+        "mytracelight.origin": "auto.ai.huggingface_hub",
     }
 
     expected_data["gen_ai.request.messages"] = safe_serialize(
@@ -788,21 +788,21 @@ def test_chat_completion_no_sensitive_data(
     spans = [item.payload for item in items]
     span = None
     for sp in spans:
-        if "sentry.op" in sp["attributes"] and sp["attributes"]["sentry.op"].startswith(
-            "gen_ai"
-        ):
+        if "mytracelight.op" in sp["attributes"] and sp["attributes"][
+            "mytracelight.op"
+        ].startswith("gen_ai"):
             assert span is None, "there is exactly one gen_ai span"
             span = sp
-        elif "sentry.op" in sp["attributes"]:
+        elif "mytracelight.op" in sp["attributes"]:
             # there should be no other spans, just the gen_ai span
             # and optionally some http.client spans from talking to the hf api
-            assert sp["attributes"]["sentry.op"] == "http.client"
+            assert sp["attributes"]["mytracelight.op"] == "http.client"
 
     assert span is not None
 
-    assert span["attributes"]["sentry.op"] == "gen_ai.chat"
+    assert span["attributes"]["mytracelight.op"] == "gen_ai.chat"
     assert span["name"] == "chat test-model"
-    assert span["attributes"]["sentry.origin"] == "auto.ai.huggingface_hub"
+    assert span["attributes"]["mytracelight.origin"] == "auto.ai.huggingface_hub"
 
     expected_data = {
         "gen_ai.operation.name": "chat",
@@ -813,9 +813,9 @@ def test_chat_completion_no_sensitive_data(
         "gen_ai.usage.input_tokens": 10,
         "gen_ai.usage.output_tokens": 8,
         "gen_ai.usage.total_tokens": 18,
-        "sentry.environment": "production",
-        "sentry.op": "gen_ai.chat",
-        "sentry.origin": "auto.ai.huggingface_hub",
+        "mytracelight.environment": "production",
+        "mytracelight.op": "gen_ai.chat",
+        "mytracelight.origin": "auto.ai.huggingface_hub",
     }
 
     assert "gen_ai.request.messages" not in expected_data
@@ -862,21 +862,21 @@ def test_chat_completion_streaming(
     spans = [item.payload for item in items]
     span = None
     for sp in spans:
-        if "sentry.op" in sp["attributes"] and sp["attributes"]["sentry.op"].startswith(
-            "gen_ai"
-        ):
+        if "mytracelight.op" in sp["attributes"] and sp["attributes"][
+            "mytracelight.op"
+        ].startswith("gen_ai"):
             assert span is None, "there is exactly one gen_ai span"
             span = sp
-        elif "sentry.op" in sp["attributes"]:
+        elif "mytracelight.op" in sp["attributes"]:
             # there should be no other spans, just the gen_ai span
             # and optionally some http.client spans from talking to the hf api
-            assert sp["attributes"]["sentry.op"] == "http.client"
+            assert sp["attributes"]["mytracelight.op"] == "http.client"
 
     assert span is not None
 
-    assert span["attributes"]["sentry.op"] == "gen_ai.chat"
+    assert span["attributes"]["mytracelight.op"] == "gen_ai.chat"
     assert span["name"] == "chat test-model"
-    assert span["attributes"]["sentry.origin"] == "auto.ai.huggingface_hub"
+    assert span["attributes"]["mytracelight.origin"] == "auto.ai.huggingface_hub"
 
     expected_data = {
         "gen_ai.operation.name": "chat",
@@ -884,9 +884,9 @@ def test_chat_completion_streaming(
         "gen_ai.response.finish_reasons": "stop",
         "gen_ai.response.model": "test-model-123",
         "gen_ai.response.streaming": True,
-        "sentry.environment": "production",
-        "sentry.op": "gen_ai.chat",
-        "sentry.origin": "auto.ai.huggingface_hub",
+        "mytracelight.environment": "production",
+        "mytracelight.op": "gen_ai.chat",
+        "mytracelight.origin": "auto.ai.huggingface_hub",
     }
     # usage is not available in older versions of the library
     if HF_VERSION and HF_VERSION >= (0, 26, 0):
@@ -945,21 +945,21 @@ def test_chat_completion_streaming_no_sensitive_data(
     spans = [item.payload for item in items]
     span = None
     for sp in spans:
-        if "sentry.op" in sp["attributes"] and sp["attributes"]["sentry.op"].startswith(
-            "gen_ai"
-        ):
+        if "mytracelight.op" in sp["attributes"] and sp["attributes"][
+            "mytracelight.op"
+        ].startswith("gen_ai"):
             assert span is None, "there is exactly one gen_ai span"
             span = sp
-        elif "sentry.op" in sp["attributes"]:
+        elif "mytracelight.op" in sp["attributes"]:
             # there should be no other spans, just the gen_ai span
             # and optionally some http.client spans from talking to the hf api
-            assert sp["attributes"]["sentry.op"] == "http.client"
+            assert sp["attributes"]["mytracelight.op"] == "http.client"
 
     assert span is not None
 
-    assert span["attributes"]["sentry.op"] == "gen_ai.chat"
+    assert span["attributes"]["mytracelight.op"] == "gen_ai.chat"
     assert span["name"] == "chat test-model"
-    assert span["attributes"]["sentry.origin"] == "auto.ai.huggingface_hub"
+    assert span["attributes"]["mytracelight.origin"] == "auto.ai.huggingface_hub"
 
     expected_data = {
         "gen_ai.operation.name": "chat",
@@ -967,9 +967,9 @@ def test_chat_completion_streaming_no_sensitive_data(
         "gen_ai.response.finish_reasons": "stop",
         "gen_ai.response.model": "test-model-123",
         "gen_ai.response.streaming": True,
-        "sentry.environment": "production",
-        "sentry.op": "gen_ai.chat",
-        "sentry.origin": "auto.ai.huggingface_hub",
+        "mytracelight.environment": "production",
+        "mytracelight.op": "gen_ai.chat",
+        "mytracelight.origin": "auto.ai.huggingface_hub",
     }
     # usage is not available in older versions of the library
     if HF_VERSION and HF_VERSION >= (0, 26, 0):
@@ -1013,30 +1013,30 @@ def test_chat_completion_api_error(
     spans = [item.payload for item in items if item.type == "span"]
     span = None
     for sp in spans:
-        if "sentry.op" in sp["attributes"] and sp["attributes"]["sentry.op"].startswith(
-            "gen_ai"
-        ):
+        if "mytracelight.op" in sp["attributes"] and sp["attributes"][
+            "mytracelight.op"
+        ].startswith("gen_ai"):
             assert span is None, "there is exactly one gen_ai span"
             span = sp
-        elif "sentry.op" in sp["attributes"]:
+        elif "mytracelight.op" in sp["attributes"]:
             # there should be no other spans, just the gen_ai span
             # and optionally some http.client spans from talking to the hf api
-            assert sp["attributes"]["sentry.op"] == "http.client"
+            assert sp["attributes"]["mytracelight.op"] == "http.client"
 
     assert span is not None
 
-    assert span["attributes"]["sentry.op"] == "gen_ai.chat"
+    assert span["attributes"]["mytracelight.op"] == "gen_ai.chat"
     assert span["name"] == "chat test-model"
-    assert span["attributes"]["sentry.origin"] == "auto.ai.huggingface_hub"
+    assert span["attributes"]["mytracelight.origin"] == "auto.ai.huggingface_hub"
     assert span["status"] == "error"
 
     assert error["contexts"]["trace"]["trace_id"] == span["trace_id"]
     expected_data = {
         "gen_ai.operation.name": "chat",
         "gen_ai.request.model": "test-model",
-        "sentry.environment": "production",
-        "sentry.op": "gen_ai.chat",
-        "sentry.origin": "auto.ai.huggingface_hub",
+        "mytracelight.environment": "production",
+        "mytracelight.op": "gen_ai.chat",
+        "mytracelight.origin": "auto.ai.huggingface_hub",
     }
     assert span["attributes"] == ApproxDict(expected_data)
 
@@ -1067,15 +1067,15 @@ def test_span_status_error(
     spans = [item.payload for item in items if item.type == "span"]
     span = None
     for sp in spans:
-        if "sentry.op" in sp["attributes"] and sp["attributes"]["sentry.op"].startswith(
-            "gen_ai"
-        ):
+        if "mytracelight.op" in sp["attributes"] and sp["attributes"][
+            "mytracelight.op"
+        ].startswith("gen_ai"):
             assert span is None, "there is exactly one gen_ai span"
             span = sp
-        elif "sentry.op" in sp["attributes"]:
+        elif "mytracelight.op" in sp["attributes"]:
             # there should be no other spans, just the gen_ai span
             # and optionally some http.client spans from talking to the hf api
-            assert sp["attributes"]["sentry.op"] == "http.client"
+            assert sp["attributes"]["mytracelight.op"] == "http.client"
 
     assert span is not None
     assert span["status"] == "error"
@@ -1127,21 +1127,21 @@ def test_chat_completion_with_tools(
     spans = [item.payload for item in items]
     span = None
     for sp in spans:
-        if "sentry.op" in sp["attributes"] and sp["attributes"]["sentry.op"].startswith(
-            "gen_ai"
-        ):
+        if "mytracelight.op" in sp["attributes"] and sp["attributes"][
+            "mytracelight.op"
+        ].startswith("gen_ai"):
             assert span is None, "there is exactly one gen_ai span"
             span = sp
-        elif "sentry.op" in sp["attributes"]:
+        elif "mytracelight.op" in sp["attributes"]:
             # there should be no other spans, just the gen_ai span
             # and optionally some http.client spans from talking to the hf api
-            assert sp["attributes"]["sentry.op"] == "http.client"
+            assert sp["attributes"]["mytracelight.op"] == "http.client"
 
     assert span is not None
 
-    assert span["attributes"]["sentry.op"] == "gen_ai.chat"
+    assert span["attributes"]["mytracelight.op"] == "gen_ai.chat"
     assert span["name"] == "chat test-model"
-    assert span["attributes"]["sentry.origin"] == "auto.ai.huggingface_hub"
+    assert span["attributes"]["mytracelight.origin"] == "auto.ai.huggingface_hub"
 
     expected_data = {
         "gen_ai.operation.name": "chat",
@@ -1152,9 +1152,9 @@ def test_chat_completion_with_tools(
         "gen_ai.usage.input_tokens": 10,
         "gen_ai.usage.output_tokens": 8,
         "gen_ai.usage.total_tokens": 18,
-        "sentry.environment": "production",
-        "sentry.op": "gen_ai.chat",
-        "sentry.origin": "auto.ai.huggingface_hub",
+        "mytracelight.environment": "production",
+        "mytracelight.op": "gen_ai.chat",
+        "mytracelight.origin": "auto.ai.huggingface_hub",
     }
 
     expected_data["gen_ai.request.messages"] = (
@@ -1212,21 +1212,21 @@ def test_chat_completion_with_tools_no_sensitive_data(
     spans = [item.payload for item in items]
     span = None
     for sp in spans:
-        if "sentry.op" in sp["attributes"] and sp["attributes"]["sentry.op"].startswith(
-            "gen_ai"
-        ):
+        if "mytracelight.op" in sp["attributes"] and sp["attributes"][
+            "mytracelight.op"
+        ].startswith("gen_ai"):
             assert span is None, "there is exactly one gen_ai span"
             span = sp
-        elif "sentry.op" in sp["attributes"]:
+        elif "mytracelight.op" in sp["attributes"]:
             # there should be no other spans, just the gen_ai span
             # and optionally some http.client spans from talking to the hf api
-            assert sp["attributes"]["sentry.op"] == "http.client"
+            assert sp["attributes"]["mytracelight.op"] == "http.client"
 
     assert span is not None
 
-    assert span["attributes"]["sentry.op"] == "gen_ai.chat"
+    assert span["attributes"]["mytracelight.op"] == "gen_ai.chat"
     assert span["name"] == "chat test-model"
-    assert span["attributes"]["sentry.origin"] == "auto.ai.huggingface_hub"
+    assert span["attributes"]["mytracelight.origin"] == "auto.ai.huggingface_hub"
 
     expected_data = {
         "gen_ai.operation.name": "chat",
@@ -1236,9 +1236,9 @@ def test_chat_completion_with_tools_no_sensitive_data(
         "gen_ai.usage.input_tokens": 10,
         "gen_ai.usage.output_tokens": 8,
         "gen_ai.usage.total_tokens": 18,
-        "sentry.environment": "production",
-        "sentry.op": "gen_ai.chat",
-        "sentry.origin": "auto.ai.huggingface_hub",
+        "mytracelight.environment": "production",
+        "mytracelight.op": "gen_ai.chat",
+        "mytracelight.origin": "auto.ai.huggingface_hub",
     }
 
     assert "gen_ai.request.messages" not in expected_data
@@ -1298,21 +1298,21 @@ def test_chat_completion_streaming_with_tools(
     spans = [item.payload for item in items]
     span = None
     for sp in spans:
-        if "sentry.op" in sp["attributes"] and sp["attributes"]["sentry.op"].startswith(
-            "gen_ai"
-        ):
+        if "mytracelight.op" in sp["attributes"] and sp["attributes"][
+            "mytracelight.op"
+        ].startswith("gen_ai"):
             assert span is None, "there is exactly one gen_ai span"
             span = sp
-        elif "sentry.op" in sp["attributes"]:
+        elif "mytracelight.op" in sp["attributes"]:
             # there should be no other spans, just the gen_ai span
             # and optionally some http.client spans from talking to the hf api
-            assert sp["attributes"]["sentry.op"] == "http.client"
+            assert sp["attributes"]["mytracelight.op"] == "http.client"
 
     assert span is not None
 
-    assert span["attributes"]["sentry.op"] == "gen_ai.chat"
+    assert span["attributes"]["mytracelight.op"] == "gen_ai.chat"
     assert span["name"] == "chat test-model"
-    assert span["attributes"]["sentry.origin"] == "auto.ai.huggingface_hub"
+    assert span["attributes"]["mytracelight.origin"] == "auto.ai.huggingface_hub"
 
     expected_data = {
         "gen_ai.operation.name": "chat",
@@ -1321,9 +1321,9 @@ def test_chat_completion_streaming_with_tools(
         "gen_ai.response.finish_reasons": "tool_calls",
         "gen_ai.response.model": "test-model-123",
         "gen_ai.response.streaming": True,
-        "sentry.environment": "production",
-        "sentry.op": "gen_ai.chat",
-        "sentry.origin": "auto.ai.huggingface_hub",
+        "mytracelight.environment": "production",
+        "mytracelight.op": "gen_ai.chat",
+        "mytracelight.origin": "auto.ai.huggingface_hub",
     }
 
     if HF_VERSION and HF_VERSION >= (0, 26, 0):
@@ -1390,21 +1390,21 @@ def test_chat_completion_streaming_with_tools_no_sensitive_data(
     spans = [item.payload for item in items]
     span = None
     for sp in spans:
-        if "sentry.op" in sp["attributes"] and sp["attributes"]["sentry.op"].startswith(
-            "gen_ai"
-        ):
+        if "mytracelight.op" in sp["attributes"] and sp["attributes"][
+            "mytracelight.op"
+        ].startswith("gen_ai"):
             assert span is None, "there is exactly one gen_ai span"
             span = sp
-        elif "sentry.op" in sp["attributes"]:
+        elif "mytracelight.op" in sp["attributes"]:
             # there should be no other spans, just the gen_ai span
             # and optionally some http.client spans from talking to the hf api
-            assert sp["attributes"]["sentry.op"] == "http.client"
+            assert sp["attributes"]["mytracelight.op"] == "http.client"
 
     assert span is not None
 
-    assert span["attributes"]["sentry.op"] == "gen_ai.chat"
+    assert span["attributes"]["mytracelight.op"] == "gen_ai.chat"
     assert span["name"] == "chat test-model"
-    assert span["attributes"]["sentry.origin"] == "auto.ai.huggingface_hub"
+    assert span["attributes"]["mytracelight.origin"] == "auto.ai.huggingface_hub"
 
     expected_data = {
         "gen_ai.operation.name": "chat",
@@ -1412,9 +1412,9 @@ def test_chat_completion_streaming_with_tools_no_sensitive_data(
         "gen_ai.response.finish_reasons": "tool_calls",
         "gen_ai.response.model": "test-model-123",
         "gen_ai.response.streaming": True,
-        "sentry.environment": "production",
-        "sentry.op": "gen_ai.chat",
-        "sentry.origin": "auto.ai.huggingface_hub",
+        "mytracelight.environment": "production",
+        "mytracelight.op": "gen_ai.chat",
+        "mytracelight.origin": "auto.ai.huggingface_hub",
     }
 
     if HF_VERSION and HF_VERSION >= (0, 26, 0):
@@ -1497,7 +1497,9 @@ def test_text_generation_data_collection(
     client.text_generation("Hello", stream=False, details=True)
     mytracelight_sdk.flush()
     spans = [item.payload for item in captured]
-    (span,) = [sp for sp in spans if sp["attributes"]["sentry.op"].startswith("gen_ai")]
+    (span,) = [
+        sp for sp in spans if sp["attributes"]["mytracelight.op"].startswith("gen_ai")
+    ]
     span_data = span["attributes"]
 
     expected_values = {
@@ -1570,7 +1572,9 @@ def test_text_generation_streaming_data_collection(
         pass
     mytracelight_sdk.flush()
     spans = [item.payload for item in captured]
-    (span,) = [sp for sp in spans if sp["attributes"]["sentry.op"].startswith("gen_ai")]
+    (span,) = [
+        sp for sp in spans if sp["attributes"]["mytracelight.op"].startswith("gen_ai")
+    ]
     span_data = span["attributes"]
 
     expected_values = {
@@ -1649,7 +1653,9 @@ def test_chat_completion_data_collection_tools(
     )
     mytracelight_sdk.flush()
     spans = [item.payload for item in captured]
-    (span,) = [sp for sp in spans if sp["attributes"]["sentry.op"].startswith("gen_ai")]
+    (span,) = [
+        sp for sp in spans if sp["attributes"]["mytracelight.op"].startswith("gen_ai")
+    ]
     span_data = span["attributes"]
 
     expected_values = {
@@ -1738,7 +1744,9 @@ def test_chat_completion_streaming_data_collection_tools(
         pass
     mytracelight_sdk.flush()
     spans = [item.payload for item in captured]
-    (span,) = [sp for sp in spans if sp["attributes"]["sentry.op"].startswith("gen_ai")]
+    (span,) = [
+        sp for sp in spans if sp["attributes"]["mytracelight.op"].startswith("gen_ai")
+    ]
     span_data = span["attributes"]
 
     expected_values = {

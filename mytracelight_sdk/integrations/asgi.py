@@ -1,7 +1,7 @@
 """
 An ASGI middleware.
 
-Based on Tom Christie's `mytracelight-asgi <https://github.com/encode/mytracelight-asgi>`.
+Based on an ASGI middleware by Tom Christie.
 """
 
 import inspect
@@ -116,7 +116,7 @@ class MyTraceLightAsgiMiddleware:
             logger.warning(
                 "The MyTraceLight Python SDK can now automatically support ASGI frameworks like Starlette and FastAPI. "
                 "Please remove 'MyTraceLightAsgiMiddleware' from your project. "
-                "See https://docs.mytracelight.my.id/platforms/python/guides/asgi/ for more information."
+                "See https://app.mytracelight.my.id/docs for more information."
             )
 
         self.mechanism_type = mechanism_type
@@ -222,10 +222,10 @@ class MyTraceLightAsgiMiddleware:
                     span: "Optional[ContextManager[Optional[Span]]]" = None
                     attributes: "Attributes" = {
                         **request_attributes,
-                        "sentry.segment.name.source": getattr(
+                        "mytracelight.segment.name.source": getattr(
                             transaction_source, "value", transaction_source
                         ),
-                        "sentry.origin": self.span_origin,
+                        "mytracelight.origin": self.span_origin,
                         "network.protocol.name": ty,
                     }
 
@@ -241,7 +241,7 @@ class MyTraceLightAsgiMiddleware:
 
                             Scope.set_custom_sampling_context({"asgi_scope": scope})
 
-                            attributes["sentry.op"] = f"{ty}.server"
+                            attributes["mytracelight.op"] = f"{ty}.server"
                             span = mytracelight_sdk.start_span(
                                 name=transaction_name,
                                 attributes=attributes,
@@ -253,7 +253,7 @@ class MyTraceLightAsgiMiddleware:
 
                         Scope.set_custom_sampling_context({"asgi_scope": scope})
 
-                        attributes["sentry.op"] = OP.HTTP_SERVER
+                        attributes["mytracelight.op"] = OP.HTTP_SERVER
                         span = mytracelight_sdk.start_span(
                             name=transaction_name,
                             attributes=attributes,
@@ -304,7 +304,7 @@ class MyTraceLightAsgiMiddleware:
                                     span is not None
                                     and span.name != _DEFAULT_TRANSACTION_NAME
                                     and span.get_attributes().get(
-                                        "sentry.segment.name.source"
+                                        "mytracelight.segment.name.source"
                                     )
                                     in [
                                         SegmentNameSource.COMPONENT.value,
@@ -319,7 +319,7 @@ class MyTraceLightAsgiMiddleware:
                                         )
                                         span.name = name
                                         span.set_attribute(
-                                            "sentry.segment.name.source", source
+                                            "mytracelight.segment.name.source", source
                                         )
         finally:
             _asgi_middleware_applied.set(False)

@@ -158,7 +158,7 @@ def loguru_handler(message: "Message") -> None:
         record["level"].no, SEVERITY_TO_OTEL_SEVERITY
     )
 
-    attrs: "dict[str, Any]" = {"sentry.origin": "auto.log.loguru"}
+    attrs: "dict[str, Any]" = {"mytracelight.origin": "auto.log.loguru"}
 
     project_root = client.options["project_root"]
     if record.get("file"):
@@ -188,9 +188,9 @@ def loguru_handler(message: "Message") -> None:
     if isinstance(extra, dict):
         for key, value in extra.items():
             if isinstance(value, (str, int, float, bool)):
-                attrs[f"sentry.message.parameter.{key}"] = value
+                attrs[f"mytracelight.message.parameter.{key}"] = value
             else:
-                attrs[f"sentry.message.parameter.{key}"] = safe_repr(value)
+                attrs[f"mytracelight.message.parameter.{key}"] = safe_repr(value)
 
     mytracelight_sdk.get_current_scope()._capture_log(
         {

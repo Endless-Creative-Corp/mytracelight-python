@@ -85,8 +85,8 @@ def test_segment(
         assert attrs["db.namespace"] == "test_db"
         assert attrs[SPANDATA.SERVER_ADDRESS] == "localhost"
         assert attrs[SPANDATA.SERVER_PORT] == mongo_server.port
-        assert attrs["sentry.op"] == "db"
-        assert attrs["sentry.origin"] == "auto.db.pymongo"
+        assert attrs["mytracelight.op"] == "db"
+        assert attrs["mytracelight.origin"] == "auto.db.pymongo"
 
     assert find["attributes"]["db.operation.name"] == "find"
     assert insert_success["attributes"]["db.operation.name"] == "insert"
@@ -155,8 +155,8 @@ def test_breadcrumbs(
     assert data["db.operation.name"] == "find"
     assert data["db.collection.name"] == "test_collection"
     assert data["db.query.text"] == crumb["message"]
-    assert data["sentry.op"] == "db"
-    assert data["sentry.origin"] == "auto.db.pymongo"
+    assert data["mytracelight.op"] == "db"
+    assert data["mytracelight.origin"] == "auto.db.pymongo"
     assert data[SPANDATA.SERVER_ADDRESS] == "localhost"
     assert data[SPANDATA.SERVER_PORT] == mongo_server.port
 
@@ -476,7 +476,7 @@ def test_span_origin(mytracelight_init, capture_items, mongo_server):
     assert len(spans) == 2
     (db_span, segment) = spans
     assert segment["name"] == "test_segment"
-    assert db_span["attributes"]["sentry.origin"] == "auto.db.pymongo"
+    assert db_span["attributes"]["mytracelight.origin"] == "auto.db.pymongo"
 
 
 def test_status_on_success(mytracelight_init, capture_items, mongo_server):

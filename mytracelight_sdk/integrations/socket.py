@@ -61,8 +61,8 @@ def _patch_create_connection() -> None:
         with mytracelight_sdk.start_span(
             name=_get_span_description(address[0], address[1]),
             attributes={
-                "sentry.op": OP.SOCKET_CONNECTION,
-                "sentry.origin": SocketIntegration.origin,
+                "mytracelight.op": OP.SOCKET_CONNECTION,
+                "mytracelight.origin": SocketIntegration.origin,
             },
         ) as span:
             if address[0] is not None:
@@ -98,8 +98,8 @@ def _patch_getaddrinfo() -> None:
         with mytracelight_sdk.start_span(
             name=_get_span_description(host, port),
             attributes={
-                "sentry.op": OP.SOCKET_DNS,
-                "sentry.origin": SocketIntegration.origin,
+                "mytracelight.op": OP.SOCKET_DNS,
+                "mytracelight.origin": SocketIntegration.origin,
             },
         ) as span:
             if isinstance(host, str):

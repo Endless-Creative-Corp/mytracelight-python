@@ -78,11 +78,11 @@ def test_sync_client_spans(mytracelight_init, capture_items, server_port):
     spans = [item.payload for item in items]
     assert len(spans) == 2
     span = spans[0]
-    assert span["attributes"]["sentry.op"] == "http.client"
+    assert span["attributes"]["mytracelight.op"] == "http.client"
     assert span["name"] == f"GET http://localhost:{server_port}/hello"
     assert span["attributes"][SPANDATA.HTTP_REQUEST_METHOD] == "GET"
     assert span["attributes"][SPANDATA.HTTP_STATUS_CODE] == 200
-    assert span["attributes"]["sentry.origin"] == "auto.http.pyreqwest"
+    assert span["attributes"]["mytracelight.origin"] == "auto.http.pyreqwest"
 
     assert (
         span["attributes"]["url.full"]
@@ -111,11 +111,11 @@ async def test_async_client_spans(mytracelight_init, capture_items, server_port)
     spans = [item.payload for item in items]
     assert len(spans) == 2
     span = spans[0]
-    assert span["attributes"]["sentry.op"] == "http.client"
+    assert span["attributes"]["mytracelight.op"] == "http.client"
     assert span["name"] == f"GET {url}"
     assert span["attributes"][SPANDATA.HTTP_REQUEST_METHOD] == "GET"
     assert span["attributes"][SPANDATA.HTTP_STATUS_CODE] == 200
-    assert span["attributes"]["sentry.origin"] == "auto.http.pyreqwest"
+    assert span["attributes"]["mytracelight.origin"] == "auto.http.pyreqwest"
 
     assert span["attributes"]["url.full"] == url
 
@@ -137,11 +137,11 @@ def test_sync_simple_request_spans(mytracelight_init, capture_items, server_port
     spans = [item.payload for item in items]
     assert len(spans) == 2
     span = spans[0]
-    assert span["attributes"]["sentry.op"] == "http.client"
+    assert span["attributes"]["mytracelight.op"] == "http.client"
     assert span["name"] == f"GET {url}"
     assert span["attributes"][SPANDATA.HTTP_REQUEST_METHOD] == "GET"
     assert span["attributes"][SPANDATA.HTTP_STATUS_CODE] == 200
-    assert span["attributes"]["sentry.origin"] == "auto.http.pyreqwest"
+    assert span["attributes"]["mytracelight.origin"] == "auto.http.pyreqwest"
     assert span["attributes"]["url.full"] == url
 
 
@@ -163,11 +163,11 @@ async def test_async_simple_request_spans(mytracelight_init, capture_items, serv
     spans = [item.payload for item in items]
     assert len(spans) == 2
     span = spans[0]
-    assert span["attributes"]["sentry.op"] == "http.client"
+    assert span["attributes"]["mytracelight.op"] == "http.client"
     assert span["name"] == f"GET {url}"
     assert span["attributes"][SPANDATA.HTTP_REQUEST_METHOD] == "GET"
     assert span["attributes"][SPANDATA.HTTP_STATUS_CODE] == 200
-    assert span["attributes"]["sentry.origin"] == "auto.http.pyreqwest"
+    assert span["attributes"]["mytracelight.origin"] == "auto.http.pyreqwest"
 
     assert span["attributes"]["url.full"] == url
 
@@ -191,7 +191,7 @@ def test_span_origin(
 
     mytracelight_sdk.flush()
     spans = [item.payload for item in items]
-    assert spans[0]["attributes"]["sentry.origin"] == "auto.http.pyreqwest"
+    assert spans[0]["attributes"]["mytracelight.origin"] == "auto.http.pyreqwest"
 
 
 def test_outgoing_trace_headers(
@@ -221,13 +221,13 @@ def test_outgoing_trace_headers(
     mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     http_span = next(
-        span for span in spans if span["attributes"].get("sentry.op") == "http.client"
+        span for span in spans if span["attributes"].get("mytracelight.op") == "http.client"
     )
 
-    assert "sentry-trace" in headers
-    assert headers["sentry-trace"].startswith(http_span["trace_id"])
+    assert "mytracelight-trace" in headers
+    assert headers["mytracelight-trace"].startswith(http_span["trace_id"])
     assert "baggage" in headers
-    assert f"sentry-trace_id={http_span['trace_id']}" in headers["baggage"]
+    assert f"mytracelight-trace_id={http_span['trace_id']}" in headers["baggage"]
 
 
 def test_outgoing_trace_headers_append_to_baggage(
@@ -249,7 +249,7 @@ def test_outgoing_trace_headers_append_to_baggage(
         with mytracelight_sdk.start_span(
             name="/interactions/other-dogs/new-dog",
             attributes={
-                "sentry.op": "greeting.sniff",
+                "mytracelight.op": "greeting.sniff",
             },
         ):
             client = SyncClientBuilder().build()
@@ -261,19 +261,19 @@ def test_outgoing_trace_headers_append_to_baggage(
     mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     http_span = next(
-        span for span in spans if span["attributes"].get("sentry.op") == "http.client"
+        span for span in spans if span["attributes"].get("mytracelight.op") == "http.client"
     )
 
     assert "baggage" in headers
     baggage = headers["baggage"]
     assert "custom=data" in baggage
-    assert f"sentry-trace_id={http_span['trace_id']}" in baggage
-    assert "sentry-sample_rand=0.500000" in baggage
-    assert "sentry-environment=production" in baggage
-    assert "sentry-release=d08ebdb9309e1b004c6f52202de58a09c2268e42" in baggage
-    assert "sentry-transaction=/interactions/other-dogs/new-dog" in baggage
-    assert "sentry-sample_rate=1.0" in baggage
-    assert "sentry-sampled=true" in baggage
+    assert f"mytracelight-trace_id={http_span['trace_id']}" in baggage
+    assert "mytracelight-sample_rand=0.500000" in baggage
+    assert "mytracelight-environment=production" in baggage
+    assert "mytracelight-release=d08ebdb9309e1b004c6f52202de58a09c2268e42" in baggage
+    assert "mytracelight-transaction=/interactions/other-dogs/new-dog" in baggage
+    assert "mytracelight-sample_rate=1.0" in baggage
+    assert "mytracelight-sampled=true" in baggage
 
 
 @pytest.mark.parametrize(
@@ -307,9 +307,9 @@ def test_trace_propagation_targets(
     headers = PyreqwestMockHandler.captured_requests[0]["headers"]
 
     if trace_propagated:
-        assert "sentry-trace" in headers
+        assert "mytracelight-trace" in headers
     else:
-        assert "sentry-trace" not in headers
+        assert "mytracelight-trace" not in headers
 
 
 @pytest.mark.tests_internal_exceptions

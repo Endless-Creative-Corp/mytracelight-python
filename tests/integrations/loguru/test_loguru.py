@@ -48,7 +48,7 @@ def test_defaults_enabled(mytracelight_init, capture_items):
     assert len(logs) == 1
     assert logs[0].payload["body"] == "test"
     assert logs[0].payload["level"] == "error"
-    assert logs[0].payload["attributes"]["sentry.origin"] == "auto.log.loguru"
+    assert logs[0].payload["attributes"]["mytracelight.origin"] == "auto.log.loguru"
 
 
 @pytest.mark.parametrize(
@@ -132,7 +132,7 @@ def test_levels(
     for log in logs:
         assert log.payload["level"] == expected_log_level
         assert log.payload["body"] == "test"
-        assert log.payload["attributes"]["sentry.origin"] == "auto.log.loguru"
+        assert log.payload["attributes"]["mytracelight.origin"] == "auto.log.loguru"
 
 
 def test_breadcrumb_format(mytracelight_init, uninstall_integration, request):
@@ -199,10 +199,10 @@ def test_mytracelight_logs_warning(
     assert "code.file.path" in attrs
     assert "code.line.number" in attrs
     assert attrs["logger.name"] == "tests.integrations.loguru.test_loguru"
-    assert attrs["sentry.environment"] == "production"
-    assert attrs["sentry.origin"] == "auto.log.loguru"
-    assert logs[0]["attributes"]["sentry.severity_number"] == 13
-    assert logs[0]["attributes"]["sentry.severity_text"] == "warn"
+    assert attrs["mytracelight.environment"] == "production"
+    assert attrs["mytracelight.origin"] == "auto.log.loguru"
+    assert logs[0]["attributes"]["mytracelight.severity_number"] == 13
+    assert logs[0]["attributes"]["mytracelight.severity_text"] == "warn"
 
 
 def test_mytracelight_logs_debug(
@@ -241,14 +241,14 @@ def test_mytracelight_log_levels(mytracelight_init, capture_items, uninstall_int
     logs = [item.payload for item in items]
     assert len(logs) == 4
 
-    assert logs[0]["attributes"]["sentry.severity_number"] == 11
-    assert logs[0]["attributes"]["sentry.severity_text"] == "info"
-    assert logs[1]["attributes"]["sentry.severity_number"] == 13
-    assert logs[1]["attributes"]["sentry.severity_text"] == "warn"
-    assert logs[2]["attributes"]["sentry.severity_number"] == 17
-    assert logs[2]["attributes"]["sentry.severity_text"] == "error"
-    assert logs[3]["attributes"]["sentry.severity_number"] == 21
-    assert logs[3]["attributes"]["sentry.severity_text"] == "fatal"
+    assert logs[0]["attributes"]["mytracelight.severity_number"] == 11
+    assert logs[0]["attributes"]["mytracelight.severity_text"] == "info"
+    assert logs[1]["attributes"]["mytracelight.severity_number"] == 13
+    assert logs[1]["attributes"]["mytracelight.severity_text"] == "warn"
+    assert logs[2]["attributes"]["mytracelight.severity_number"] == 17
+    assert logs[2]["attributes"]["mytracelight.severity_text"] == "error"
+    assert logs[3]["attributes"]["mytracelight.severity_number"] == 21
+    assert logs[3]["attributes"]["mytracelight.severity_text"] == "fatal"
 
 
 def test_disable_loguru_logs(
@@ -345,10 +345,10 @@ def test_logging_errors(
     assert error_event_2["level"] == "error"
 
     logs = [item.payload for item in items]
-    assert logs[0]["attributes"]["sentry.severity_text"] == "error"
+    assert logs[0]["attributes"]["mytracelight.severity_text"] == "error"
     assert "code.line.number" in logs[0]["attributes"]
 
-    assert logs[1]["attributes"]["sentry.severity_text"] == "error"
+    assert logs[1]["attributes"]["mytracelight.severity_text"] == "error"
     assert "code.line.number" in logs[1]["attributes"]
 
     assert len(logs) == 2
@@ -474,9 +474,9 @@ def test_logger_with_all_attributes(
     assert isinstance(attributes["process.pid"], int)
     del attributes["process.pid"]
 
-    assert "sentry.release" in attributes
-    assert isinstance(attributes["sentry.release"], str)
-    del attributes["sentry.release"]
+    assert "mytracelight.release" in attributes
+    assert isinstance(attributes["mytracelight.release"], str)
+    del attributes["mytracelight.release"]
 
     assert "server.address" in attributes
     assert isinstance(attributes["server.address"], str)
@@ -506,18 +506,18 @@ def test_logger_with_all_attributes(
     assert isinstance(attributes["thread.name"], str)
     del attributes["thread.name"]
 
-    assert attributes.pop("sentry.sdk.name").startswith("mytracelight.python")
+    assert attributes.pop("mytracelight.sdk.name").startswith("mytracelight.python")
 
     # Assert on the remaining non-dynamic attributes.
     assert attributes == {
         "logger.name": "tests.integrations.loguru.test_loguru",
-        "sentry.origin": "auto.log.loguru",
-        "sentry.environment": "production",
+        "mytracelight.origin": "auto.log.loguru",
+        "mytracelight.environment": "production",
         "process.runtime.name": ANY,
         "process.runtime.version": ANY,
-        "sentry.sdk.version": VERSION,
-        "sentry.severity_number": 13,
-        "sentry.severity_text": "warn",
+        "mytracelight.sdk.version": VERSION,
+        "mytracelight.severity_number": 13,
+        "mytracelight.severity_text": "warn",
     }
 
 
@@ -540,7 +540,7 @@ def test_logger_capture_parameters_from_args(
     logs = [item.payload for item in items]
 
     attributes = logs[0]["attributes"]
-    assert "sentry.message.parameter.0" not in attributes
+    assert "mytracelight.message.parameter.0" not in attributes
 
 
 def test_logger_capture_parameters_from_kwargs(
@@ -559,7 +559,7 @@ def test_logger_capture_parameters_from_kwargs(
     logs = [item.payload for item in items]
 
     attributes = logs[0]["attributes"]
-    assert attributes["sentry.message.parameter.task_id"] == 123
+    assert attributes["mytracelight.message.parameter.task_id"] == 123
 
 
 def test_logger_capture_parameters_from_contextualize(
@@ -579,7 +579,7 @@ def test_logger_capture_parameters_from_contextualize(
     logs = [item.payload for item in items]
 
     attributes = logs[0]["attributes"]
-    assert attributes["sentry.message.parameter.task_id"] == 123
+    assert attributes["mytracelight.message.parameter.task_id"] == 123
 
 
 def test_logger_capture_parameters_from_bind(
@@ -597,7 +597,7 @@ def test_logger_capture_parameters_from_bind(
     logs = [item.payload for item in items]
 
     attributes = logs[0]["attributes"]
-    assert attributes["sentry.message.parameter.task_id"] == 123
+    assert attributes["mytracelight.message.parameter.task_id"] == 123
 
 
 def test_logger_capture_parameters_from_patch(
@@ -615,7 +615,7 @@ def test_logger_capture_parameters_from_patch(
     logs = [item.payload for item in items]
 
     attributes = logs[0]["attributes"]
-    assert attributes["sentry.message.parameter.task_id"] == 123
+    assert attributes["mytracelight.message.parameter.task_id"] == 123
 
 
 def test_no_parameters_no_template(
@@ -633,4 +633,4 @@ def test_no_parameters_no_template(
     logs = [item.payload for item in items]
 
     attributes = logs[0]["attributes"]
-    assert "sentry.message.template" not in attributes
+    assert "mytracelight.message.template" not in attributes

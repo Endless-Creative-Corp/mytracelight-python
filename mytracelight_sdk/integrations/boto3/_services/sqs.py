@@ -26,7 +26,7 @@ if TYPE_CHECKING:
     from mytracelight_sdk.integrations.boto3._context import AwsCallContext
     from mytracelight_sdk.traces import Span
 
-# operation -> (`sentry.op`, `messaging.operation.type`)
+# operation -> (`mytracelight.op`, `messaging.operation.type`)
 _MESSAGING_OPERATIONS = {
     "SendMessage": (OP.QUEUE_PUBLISH, "send"),
     "SendMessageBatch": (OP.QUEUE_PUBLISH, "send"),

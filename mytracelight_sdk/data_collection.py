@@ -2,8 +2,7 @@
 Data Collection configuration.
 
 Implements the ``data_collection`` client option described in the MyTraceLight SDK
-"Data Collection" spec
-(https://docs.mytracelight.my.id/develop/sdk/foundations/client/data-collection/).
+"Data Collection" spec.
 
 ``data_collection`` lets users enable or restrict automatically
 collected data by category (user identity, cookies, HTTP headers, URL query params,

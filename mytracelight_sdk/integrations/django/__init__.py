@@ -341,8 +341,8 @@ def _patch_drf() -> None:
                     with mytracelight_sdk.start_span(
                         name="authenticate",
                         attributes={
-                            "sentry.op": OP.VIEW,
-                            "sentry.origin": DjangoIntegration.origin,
+                            "mytracelight.op": OP.VIEW,
+                            "mytracelight.origin": DjangoIntegration.origin,
                         },
                     ):
                         return old_drf_authenticate(self)
@@ -808,8 +808,8 @@ def install_sql_hook() -> None:
         with mytracelight_sdk.start_span(
             name="connect",
             attributes={
-                "sentry.op": OP.DB,
-                "sentry.origin": DjangoIntegration.origin_db,
+                "mytracelight.op": OP.DB,
+                "mytracelight.origin": DjangoIntegration.origin_db,
             },
         ) as span:
             _set_db_data(span, self)
@@ -827,8 +827,8 @@ def install_sql_hook() -> None:
         with mytracelight_sdk.start_span(
             name=SPANNAME.DB_COMMIT,
             attributes={
-                "sentry.op": OP.DB,
-                "sentry.origin": DjangoIntegration.origin_db,
+                "mytracelight.op": OP.DB,
+                "mytracelight.origin": DjangoIntegration.origin_db,
             },
         ) as span:
             _set_db_data(span, self, SPANNAME.DB_COMMIT)
@@ -846,8 +846,8 @@ def install_sql_hook() -> None:
         with mytracelight_sdk.start_span(
             name=SPANNAME.DB_ROLLBACK,
             attributes={
-                "sentry.op": OP.DB,
-                "sentry.origin": DjangoIntegration.origin_db,
+                "mytracelight.op": OP.DB,
+                "mytracelight.origin": DjangoIntegration.origin_db,
             },
         ) as span:
             _set_db_data(span, self, SPANNAME.DB_ROLLBACK)

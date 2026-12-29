@@ -135,9 +135,9 @@ def _wrap_func(func: "F") -> "F":
                 name=function_name,
                 parent_span=None,
                 attributes={
-                    "sentry.op": OP.FUNCTION_GCP,
-                    "sentry.origin": GcpIntegration.origin,
-                    "sentry.segment.name.source": SegmentNameSource.COMPONENT,
+                    "mytracelight.op": OP.FUNCTION_GCP,
+                    "mytracelight.origin": GcpIntegration.origin,
+                    "mytracelight.segment.name.source": SegmentNameSource.COMPONENT,
                     "cloud.provider": CLOUD_PROVIDER.GCP,
                     "faas.name": function_name,
                     **header_attributes,

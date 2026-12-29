@@ -202,8 +202,8 @@ def _wrap_connect_addr(
         addr = kwargs.get("addr")
 
         span_attributes = {
-            "sentry.op": OP.DB,
-            "sentry.origin": AsyncPGIntegration.origin,
+            "mytracelight.op": OP.DB,
+            "mytracelight.origin": AsyncPGIntegration.origin,
             SPANDATA.DB_SYSTEM_NAME: "postgresql",
             SPANDATA.DB_USER: user,
             SPANDATA.DB_NAMESPACE: database,

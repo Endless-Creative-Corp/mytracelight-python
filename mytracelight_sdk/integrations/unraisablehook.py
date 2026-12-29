@@ -27,8 +27,7 @@ def _make_unraisable(
         integration = mytracelight_sdk.get_client().get_integration(UnraisablehookIntegration)
 
         # Note: If  we replace this with ensure_integration_enabled then
-        # we break the exceptiongroup backport;
-        # See: https://github.com/Endless-Creative-Corp/mytracelight-python/issues/3097
+        # we break the exceptiongroup backport.
         if integration is None:
             return old_unraisablehook(unraisable)
 

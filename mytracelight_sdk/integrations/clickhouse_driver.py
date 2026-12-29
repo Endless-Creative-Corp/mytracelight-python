@@ -82,8 +82,8 @@ def _wrap_start(f: "Callable[P, T]") -> "Callable[P, T]":
             span = mytracelight_sdk.start_span(
                 name=query,
                 attributes={
-                    "sentry.op": OP.DB,
-                    "sentry.origin": ClickhouseDriverIntegration.origin,
+                    "mytracelight.op": OP.DB,
+                    "mytracelight.origin": ClickhouseDriverIntegration.origin,
                     SPANDATA.DB_QUERY_TEXT: str(query),
                 },
             )

@@ -14,9 +14,7 @@ UNPARSABLE_RAW_DATA_SUBSTITUTE = "[Unparsable]"
 class AnnotatedValue:
     """
     Meta information for a data field in the event payload.
-    This is to tell Relay that we have tampered with the fields value.
-    See:
-    https://github.com/getsentry/relay/blob/be12cd49a0f06ea932ed9b9f93a655de5d6ad6d1/relay-general/src/types/meta.rs#L407-L423
+    This is to tell the server that we have tampered with the fields value.
     """
 
     __slots__ = ("value", "metadata")
@@ -194,7 +192,7 @@ if TYPE_CHECKING:
         stack_frame_variables: "Union[bool, KeyValueCollectionBehaviour]"
         frame_context_lines: int
 
-    # "critical" is an alias of "fatal" recognized by Relay
+    # "critical" is an alias of "fatal" recognized by the server
     LogLevelStr = Literal["fatal", "critical", "error", "warning", "info", "debug"]
 
     DurationUnit = Literal[
@@ -303,7 +301,6 @@ if TYPE_CHECKING:
     Attributes = dict[str, AttributeValue]
 
     SerializedAttributeValue = TypedDict(
-        # https://docs.mytracelight.my.id/develop/sdk/telemetry/attributes/#supported-types
         "SerializedAttributeValue",
         {
             "type": Literal[

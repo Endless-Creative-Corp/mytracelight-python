@@ -77,9 +77,9 @@ def test_grpc_server_starts_transaction(
     spans = [item["payload"] for item in items if item["type"] == "span"]
     span = spans[0]
 
-    assert spans[1]["attributes"]["sentry.segment.name.source"] == "custom"
-    assert spans[1]["attributes"]["sentry.op"] == OP.GRPC_SERVER
-    assert span["attributes"]["sentry.op"] == "test"
+    assert spans[1]["attributes"]["mytracelight.segment.name.source"] == "custom"
+    assert spans[1]["attributes"]["mytracelight.op"] == OP.GRPC_SERVER
+    assert span["attributes"]["mytracelight.op"] == "test"
 
 
 @pytest.mark.forked
@@ -117,9 +117,9 @@ def test_grpc_server_other_interceptors(
     spans = [item["payload"] for item in items if item["type"] == "span"]
     span = spans[0]
 
-    assert spans[1]["attributes"]["sentry.segment.name.source"] == "custom"
-    assert spans[1]["attributes"]["sentry.op"] == OP.GRPC_SERVER
-    assert span["attributes"]["sentry.op"] == "test"
+    assert spans[1]["attributes"]["mytracelight.segment.name.source"] == "custom"
+    assert spans[1]["attributes"]["mytracelight.op"] == OP.GRPC_SERVER
+    assert span["attributes"]["mytracelight.op"] == "test"
 
 
 @pytest.mark.forked
@@ -142,13 +142,13 @@ def test_grpc_server_continues_transaction(
         metadata = (
             (
                 "baggage",
-                "sentry-trace_id={trace_id},sentry-environment=test,"
-                "sentry-transaction=test-transaction,sentry-sample_rate=1.0".format(
+                "mytracelight-trace_id={trace_id},mytracelight-environment=test,"
+                "mytracelight-transaction=test-transaction,mytracelight-sample_rate=1.0".format(
                     trace_id=segment_span.trace_id
                 ),
             ),
             (
-                "sentry-trace",
+                "mytracelight-trace",
                 "{trace_id}-{parent_span_id}-{sampled}".format(
                     trace_id=segment_span.trace_id,
                     parent_span_id=segment_span.span_id,
@@ -167,10 +167,10 @@ def test_grpc_server_continues_transaction(
     spans = [item["payload"] for item in items if item["type"] == "span"]
     span = spans[0]
 
-    assert spans[1]["attributes"]["sentry.segment.name.source"] == "custom"
-    assert spans[1]["attributes"]["sentry.op"] == OP.GRPC_SERVER
+    assert spans[1]["attributes"]["mytracelight.segment.name.source"] == "custom"
+    assert spans[1]["attributes"]["mytracelight.op"] == OP.GRPC_SERVER
     assert spans[1]["trace_id"] == segment_span.trace_id
-    assert span["attributes"]["sentry.op"] == "test"
+    assert span["attributes"]["mytracelight.op"] == "test"
 
 
 @pytest.mark.forked
@@ -201,7 +201,7 @@ def test_grpc_client_starts_span(
     span = spans[2]
 
     assert len(spans) == 4
-    assert span["attributes"]["sentry.op"] == OP.GRPC_CLIENT
+    assert span["attributes"]["mytracelight.op"] == OP.GRPC_CLIENT
     assert (
         span["name"]
         == "unary unary call to /grpc_test_server.gRPCTestService/TestServe"
@@ -209,14 +209,14 @@ def test_grpc_client_starts_span(
     assert span["attributes"] == ApproxDict(
         {
             "rpc.method": "/grpc_test_server.gRPCTestService/TestServe",
-            "sentry.environment": mock.ANY,
-            "sentry.op": "grpc.client",
-            "sentry.origin": "auto.grpc.grpc",
-            "sentry.release": mock.ANY,
-            "sentry.sdk.name": "mytracelight.python",
-            "sentry.sdk.version": mock.ANY,
-            "sentry.segment.id": mock.ANY,
-            "sentry.segment.name": "custom parent",
+            "mytracelight.environment": mock.ANY,
+            "mytracelight.op": "grpc.client",
+            "mytracelight.origin": "auto.grpc.grpc",
+            "mytracelight.release": mock.ANY,
+            "mytracelight.sdk.name": "mytracelight.python",
+            "mytracelight.sdk.version": mock.ANY,
+            "mytracelight.segment.id": mock.ANY,
+            "mytracelight.segment.name": "custom parent",
             "server.address": mock.ANY,
             "thread.id": mock.ANY,
             "thread.name": mock.ANY,
@@ -253,7 +253,7 @@ def test_grpc_client_unary_stream_starts_span(
     span = spans[0]
 
     assert len(spans) == 2
-    assert span["attributes"]["sentry.op"] == OP.GRPC_CLIENT
+    assert span["attributes"]["mytracelight.op"] == OP.GRPC_CLIENT
     assert (
         span["name"]
         == "unary stream call to /grpc_test_server.gRPCTestService/TestUnaryStream"
@@ -261,14 +261,14 @@ def test_grpc_client_unary_stream_starts_span(
     assert span["attributes"] == ApproxDict(
         {
             "rpc.method": "/grpc_test_server.gRPCTestService/TestUnaryStream",
-            "sentry.environment": mock.ANY,
-            "sentry.op": "grpc.client",
-            "sentry.origin": "auto.grpc.grpc",
-            "sentry.release": mock.ANY,
-            "sentry.sdk.name": "mytracelight.python",
-            "sentry.sdk.version": mock.ANY,
-            "sentry.segment.id": mock.ANY,
-            "sentry.segment.name": "custom parent",
+            "mytracelight.environment": mock.ANY,
+            "mytracelight.op": "grpc.client",
+            "mytracelight.origin": "auto.grpc.grpc",
+            "mytracelight.release": mock.ANY,
+            "mytracelight.sdk.name": "mytracelight.python",
+            "mytracelight.sdk.version": mock.ANY,
+            "mytracelight.segment.id": mock.ANY,
+            "mytracelight.segment.name": "custom parent",
             "server.address": mock.ANY,
             "thread.id": mock.ANY,
             "thread.name": mock.ANY,
@@ -318,7 +318,7 @@ def test_grpc_client_other_interceptor(
     span = spans[2]
 
     assert len(spans) == 4
-    assert span["attributes"]["sentry.op"] == OP.GRPC_CLIENT
+    assert span["attributes"]["mytracelight.op"] == OP.GRPC_CLIENT
     assert (
         span["name"]
         == "unary unary call to /grpc_test_server.gRPCTestService/TestServe"
@@ -326,14 +326,14 @@ def test_grpc_client_other_interceptor(
     assert span["attributes"] == ApproxDict(
         {
             "rpc.method": "/grpc_test_server.gRPCTestService/TestServe",
-            "sentry.environment": mock.ANY,
-            "sentry.op": "grpc.client",
-            "sentry.origin": "auto.grpc.grpc",
-            "sentry.release": mock.ANY,
-            "sentry.sdk.name": "mytracelight.python",
-            "sentry.sdk.version": mock.ANY,
-            "sentry.segment.id": mock.ANY,
-            "sentry.segment.name": "custom parent",
+            "mytracelight.environment": mock.ANY,
+            "mytracelight.op": "grpc.client",
+            "mytracelight.origin": "auto.grpc.grpc",
+            "mytracelight.release": mock.ANY,
+            "mytracelight.sdk.name": "mytracelight.python",
+            "mytracelight.sdk.version": mock.ANY,
+            "mytracelight.segment.id": mock.ANY,
+            "mytracelight.segment.name": "custom parent",
             "server.address": mock.ANY,
             "thread.id": mock.ANY,
             "thread.name": mock.ANY,
@@ -371,7 +371,7 @@ def test_prevent_dual_client_interceptor(
     span = spans[2]
 
     assert len(spans) == 4
-    assert span["attributes"]["sentry.op"] == OP.GRPC_CLIENT
+    assert span["attributes"]["mytracelight.op"] == OP.GRPC_CLIENT
     assert (
         span["name"]
         == "unary unary call to /grpc_test_server.gRPCTestService/TestServe"
@@ -479,13 +479,13 @@ def test_span_origin(
 
     spans = [item["payload"] for item in items if item["type"] == "span"]
 
-    assert spans[1]["attributes"]["sentry.origin"] == "auto.grpc.grpc"
+    assert spans[1]["attributes"]["mytracelight.origin"] == "auto.grpc.grpc"
     assert (
-        spans[0]["attributes"]["sentry.origin"] == "auto.grpc.grpc.TestService"
+        spans[0]["attributes"]["mytracelight.origin"] == "auto.grpc.grpc.TestService"
     )  # manually created in TestService, not the instrumentation
 
-    assert spans[3]["attributes"]["sentry.origin"] == "manual"
-    assert spans[2]["attributes"]["sentry.origin"] == "auto.grpc.grpc"
+    assert spans[3]["attributes"]["mytracelight.origin"] == "manual"
+    assert spans[2]["attributes"]["mytracelight.origin"] == "auto.grpc.grpc"
 
 
 class TestService(gRPCTestServiceServicer):
@@ -496,8 +496,8 @@ class TestService(gRPCTestServiceServicer):
         with mytracelight_sdk.start_span(
             name="test",
             attributes={
-                "sentry.op": "test",
-                "sentry.origin": "auto.grpc.grpc.TestService",
+                "mytracelight.op": "test",
+                "mytracelight.origin": "auto.grpc.grpc.TestService",
             },
         ):
             pass

@@ -55,8 +55,8 @@ def patch_redis_pipeline(
         span = mytracelight_sdk.start_span(
             name="redis.pipeline.execute",
             attributes={
-                "sentry.origin": SPAN_ORIGIN,
-                "sentry.op": OP.DB_QUERY,
+                "mytracelight.origin": SPAN_ORIGIN,
+                "mytracelight.op": OP.DB_QUERY,
             },
         )
 
@@ -129,8 +129,8 @@ def patch_redis_client(
             cache_span = mytracelight_sdk.start_span(
                 name=cache_properties["description"],
                 attributes={
-                    "sentry.op": cache_properties["op"],
-                    "sentry.origin": SPAN_ORIGIN,
+                    "mytracelight.op": cache_properties["op"],
+                    "mytracelight.origin": SPAN_ORIGIN,
                     **additional_cache_span_attributes,
                 },
             )
@@ -144,8 +144,8 @@ def patch_redis_client(
         db_span = mytracelight_sdk.start_span(
             name=db_properties["description"],
             attributes={
-                "sentry.op": db_properties["op"],
-                "sentry.origin": SPAN_ORIGIN,
+                "mytracelight.op": db_properties["op"],
+                "mytracelight.origin": SPAN_ORIGIN,
                 **additional_db_span_attributes,
             },
         )

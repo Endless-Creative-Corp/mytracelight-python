@@ -799,8 +799,8 @@ def _mytracelight_patched_create_sync(f: "Any", *args: "Any", **kwargs: "Any") -
     span = mytracelight_sdk.start_span(
         name=f"chat {model}".strip(),
         attributes={
-            "sentry.op": OP.GEN_AI_CHAT,
-            "sentry.origin": AnthropicIntegration.origin,
+            "mytracelight.op": OP.GEN_AI_CHAT,
+            "mytracelight.origin": AnthropicIntegration.origin,
         },
     )
 
@@ -900,8 +900,8 @@ async def _mytracelight_patched_create_async(
     span = mytracelight_sdk.start_span(
         name=f"chat {model}".strip(),
         attributes={
-            "sentry.op": OP.GEN_AI_CHAT,
-            "sentry.origin": AnthropicIntegration.origin,
+            "mytracelight.op": OP.GEN_AI_CHAT,
+            "mytracelight.origin": AnthropicIntegration.origin,
         },
     )
 
@@ -1155,8 +1155,8 @@ def _wrap_message_stream_manager_enter(f: "Any") -> "Any":
             if patched_self._model is None
             else f"chat {patched_self._model}".strip(),
             attributes={
-                "sentry.op": OP.GEN_AI_CHAT,
-                "sentry.origin": AnthropicIntegration.origin,
+                "mytracelight.op": OP.GEN_AI_CHAT,
+                "mytracelight.origin": AnthropicIntegration.origin,
                 SPANDATA.GEN_AI_RESPONSE_STREAMING: True,
             },
         )
@@ -1259,8 +1259,8 @@ def _wrap_async_message_stream_manager_aenter(f: "Any") -> "Any":
             if patched_self._model is None
             else f"chat {patched_self._model}".strip(),
             attributes={
-                "sentry.op": OP.GEN_AI_CHAT,
-                "sentry.origin": AnthropicIntegration.origin,
+                "mytracelight.op": OP.GEN_AI_CHAT,
+                "mytracelight.origin": AnthropicIntegration.origin,
                 SPANDATA.GEN_AI_RESPONSE_STREAMING: True,
             },
         )

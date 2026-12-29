@@ -189,8 +189,8 @@ def test_existing_span(mytracelight_init, capture_items, app):
         name="lambda_segment",
         parent_span=None,
         attributes={
-            "sentry.origin": "auto.function.aws_lambda",
-            "sentry.op": "function.aws",
+            "mytracelight.origin": "auto.function.aws_lambda",
+            "mytracelight.op": "function.aws",
             "faas.name": "api_handler",
         },
     ):
@@ -204,8 +204,8 @@ def test_existing_span(mytracelight_init, capture_items, app):
     span = segment_spans[0]
 
     attrs = span["attributes"]
-    assert attrs["sentry.origin"] == "auto.function.chalice"
-    assert attrs["sentry.op"] == "function.aws"
+    assert attrs["mytracelight.origin"] == "auto.function.chalice"
+    assert attrs["mytracelight.op"] == "function.aws"
     assert attrs["faas.name"] == "api_handler"
     assert span["status"] == "ok"
 
@@ -221,7 +221,7 @@ def test_existing_span_error(
     with mytracelight_sdk.start_span(
         name="lambda_segment",
         parent_span=None,
-        attributes={"sentry.origin": "auto.function.aws_lambda"},
+        attributes={"mytracelight.origin": "auto.function.aws_lambda"},
     ):
         response = client.get("/boom")
         assert response.status_code == 500
@@ -235,5 +235,7 @@ def test_existing_span_error(
         s.payload for s in items if s.type == "span" and s.payload.get("is_segment")
     ]
     assert len(segment_spans) == 1
-    assert segment_spans[0]["attributes"]["sentry.origin"] == "auto.function.chalice"
+    assert (
+        segment_spans[0]["attributes"]["mytracelight.origin"] == "auto.function.chalice"
+    )
     assert segment_spans[0]["status"] == "error"

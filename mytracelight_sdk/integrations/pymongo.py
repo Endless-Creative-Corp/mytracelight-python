@@ -148,8 +148,8 @@ class CommandTracer(monitoring.CommandListener):
                 "db.operation.name": operation_name,
                 "db.collection.name": collection_name,
                 SPANDATA.DB_QUERY_TEXT: query,
-                "sentry.op": OP.DB,
-                "sentry.origin": PyMongoIntegration.origin,
+                "mytracelight.op": OP.DB,
+                "mytracelight.origin": PyMongoIntegration.origin,
                 **db_data,
             }
 

@@ -168,7 +168,7 @@ def _start_client_span(
     }
     attributes.update(_get_client_attributes(ctx))
 
-    # `sentry.op` is set to a generic default, which a service extension can override
+    # `mytracelight.op` is set to a generic default, which a service extension can override
     # with `get_span_op()`.
     span_op = OP.RPC
 
@@ -403,7 +403,7 @@ def _mytracelight_before_sign(
         )
         for header_name, header_value in headers:
             if header_name != BAGGAGE_HEADER_NAME:
-                # normal headers (e.g. `sentry-trace`) are non-shared, so replace stale values
+                # normal headers (e.g. `mytracelight-trace`) are non-shared, so replace stale values
                 _replace_header(request, header_name, header_value)
                 continue
 

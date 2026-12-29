@@ -78,7 +78,7 @@ def _complete_span(span: "Span") -> None:
 def _get_wrapped_putheader(
     original_putheader: "Callable[..., Any]",
 ) -> "Callable[..., Any]":
-    """Record existing `sentry-trace` and SigV4-signed propagation headers to skip."""
+    """Record existing `mytracelight-trace` and SigV4-signed propagation headers to skip."""
 
     def putheader(self: "HTTPConnection", header: "Any", *values: "Any") -> "Any":
         rv = original_putheader(self, header, *values)
@@ -96,7 +96,7 @@ def _get_wrapped_putheader(
         else:
             return rv
 
-        # existing `sentry-trace`: skip so it is not duplicated.
+        # existing `mytracelight-trace`: skip so it is not duplicated.
         if normalized_header == MYTRACELIGHT_TRACE_HEADER_NAME:
             headers_to_skip.add(normalized_header)
 
@@ -124,7 +124,7 @@ def _get_wrapped_putheader(
                         authorization
                     )
                 )
-                # skip signed `sentry-trace` and `baggage`.
+                # skip signed `mytracelight-trace` and `baggage`.
                 headers_to_skip.update(
                     _MYTRACELIGHT_HEADER_NAMES.intersection(signed_headers)
                 )
@@ -140,7 +140,7 @@ def _get_wrapped_endheaders(
     """
     Add unsigned propagation headers immediately before sending.
 
-    `sentry-trace`: add if missing; leave an existing or signed value as-is.
+    `mytracelight-trace`: add if missing; leave an existing or signed value as-is.
     `baggage`: add if missing; append if unsigned since multiple fields are
     allowed and combined (https://www.w3.org/TR/baggage/#baggage-http-header-format);
     leave a signed value as-is since it is part of the SigV4 signature.
@@ -172,7 +172,7 @@ def _get_wrapped_endheaders(
                         ) in mytracelight_sdk.get_current_scope().iter_trace_propagation_headers(
                             span=span
                         ):
-                            # skip signed headers and an existing `sentry-trace`.
+                            # skip signed headers and an existing `mytracelight-trace`.
                             if header_name.lower() in headers_to_skip:
                                 continue
 
@@ -199,7 +199,7 @@ def _get_wrapped_putrequest(
     def putrequest(
         self: "HTTPConnection", method: str, url: str, *args: "Any", **kwargs: "Any"
     ) -> "Any":
-        # existing `sentry-trace` and SigV4-signed propagation headers are skipped.
+        # existing `mytracelight-trace` and SigV4-signed propagation headers are skipped.
         self._mytracelightsdk_headers_to_skip = set()  # type: ignore[attr-defined]
 
         try:
@@ -221,7 +221,7 @@ def _patch_aws_connection() -> None:
 
     Botocore signs the request before headers reach HTTPConnection. Wait until
     `endheaders()` to add unsigned propagation headers, after `putheader()` has
-    recorded existing `sentry-trace` and signed field names.
+    recorded existing `mytracelight-trace` and signed field names.
     """
     if AWSHTTPConnection is not None:
         AWSHTTPConnection.putheader = _get_wrapped_putheader(  # type: ignore[method-assign]
@@ -309,8 +309,8 @@ def _install_httplib() -> None:
                     parsed_url.url if parsed_url else SENSITIVE_DATA_SUBSTITUTE,
                 ),
                 attributes={
-                    "sentry.origin": "auto.http.stdlib.httplib",
-                    "sentry.op": OP.HTTP_CLIENT,
+                    "mytracelight.origin": "auto.http.stdlib.httplib",
+                    "mytracelight.op": OP.HTTP_CLIENT,
                     SPANDATA.HTTP_REQUEST_METHOD: method,
                 },
                 # boto3 integration owns span's lifecycle; keep child inactive so it
@@ -520,8 +520,8 @@ def _install_subprocess() -> None:
         with mytracelight_sdk.start_span(
             name=description,
             attributes={
-                "sentry.op": OP.SUBPROCESS,
-                "sentry.origin": "auto.subprocess.stdlib.subprocess",
+                "mytracelight.op": OP.SUBPROCESS,
+                "mytracelight.origin": "auto.subprocess.stdlib.subprocess",
             },
         ) as span:
             for k, v in mytracelight_sdk.get_current_scope().iter_trace_propagation_headers(
@@ -556,8 +556,8 @@ def _install_subprocess() -> None:
         with mytracelight_sdk.start_span(
             name=OP.SUBPROCESS_WAIT,
             attributes={
-                "sentry.op": OP.SUBPROCESS_WAIT,
-                "sentry.origin": "auto.subprocess.stdlib.subprocess",
+                "mytracelight.op": OP.SUBPROCESS_WAIT,
+                "mytracelight.origin": "auto.subprocess.stdlib.subprocess",
             },
         ) as span:
             span.set_attribute(SPANDATA.PROCESS_PID, self.pid)
@@ -576,8 +576,8 @@ def _install_subprocess() -> None:
         with mytracelight_sdk.start_span(
             name=OP.SUBPROCESS_COMMUNICATE,
             attributes={
-                "sentry.op": OP.SUBPROCESS_COMMUNICATE,
-                "sentry.origin": "auto.subprocess.stdlib.subprocess",
+                "mytracelight.op": OP.SUBPROCESS_COMMUNICATE,
+                "mytracelight.origin": "auto.subprocess.stdlib.subprocess",
             },
         ) as span:
             span.set_attribute(SPANDATA.PROCESS_PID, self.pid)

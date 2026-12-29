@@ -43,7 +43,7 @@ if TYPE_CHECKING:
 
 
 BAGGAGE_HEADER_NAME = "baggage"
-MYTRACELIGHT_TRACE_HEADER_NAME = "sentry-trace"
+MYTRACELIGHT_TRACE_HEADER_NAME = "mytracelight-trace"
 
 
 class SpanStatus(str, Enum):
@@ -57,8 +57,7 @@ class SpanStatus(str, Enum):
 _VALID_SPAN_STATUSES = frozenset(e.value for e in SpanStatus)
 
 
-# The source of a segment name, see
-# https://conventions.sentry.dev/attributes/sentry/#sentry-segment-name-source
+# The source of a segment name
 class SegmentNameSource(str, Enum):
     COMPONENT = "component"
     CUSTOM = "custom"
@@ -215,8 +214,8 @@ class Span:
         self._name: str = name
         self._active: bool = active
         self._attributes: "Attributes" = {
-            "sentry.origin": "manual",
-            "sentry.trace_lifecycle": "stream",
+            "mytracelight.origin": "manual",
+            "mytracelight.trace_lifecycle": "stream",
         }
 
         if attributes:
@@ -338,14 +337,14 @@ class Span:
         # Set attributes from the segment. These are set on span end on purpose
         # so that we have the best chance to capture the segment's final name
         # (since it might change during its lifetime)
-        self.set_attribute("sentry.segment.id", self._segment.span_id)
-        self.set_attribute("sentry.segment.name", self._segment.name)
+        self.set_attribute("mytracelight.segment.id", self._segment.span_id)
+        self.set_attribute("mytracelight.segment.name", self._segment.name)
 
         # Set conversation ID if one is set and this is a correct kind of span
         conversation_id = self._scope.get_conversation_id()
         if conversation_id:
             has_ai_operation_name = SPANDATA.GEN_AI_OPERATION_NAME in self._attributes
-            op = self._attributes.get("sentry.op")
+            op = self._attributes.get("mytracelight.op")
             has_gen_ai_op = isinstance(op, str) and (
                 op.startswith("ai.") or op.startswith("gen_ai.")
             )
@@ -531,16 +530,16 @@ class Span:
             "dynamic_sampling_context": self._dynamic_sampling_context(),
         }
 
-        if "sentry.op" in self._attributes:
-            context["op"] = self._attributes["sentry.op"]
-        if "sentry.origin" in self._attributes:
-            context["origin"] = self._attributes["sentry.origin"]
+        if "mytracelight.op" in self._attributes:
+            context["op"] = self._attributes["mytracelight.op"]
+        if "mytracelight.origin" in self._attributes:
+            context["origin"] = self._attributes["mytracelight.origin"]
 
         return context
 
     def _set_profile_id(self, profiler_id: "Optional[str]") -> None:
         if profiler_id is not None:
-            self.set_attribute("sentry.profiler_id", profiler_id)
+            self.set_attribute("mytracelight.profiler_id", profiler_id)
 
     def _start_profile(self) -> None:
         if not self._is_segment():
@@ -561,9 +560,9 @@ class Span:
         self.set_attribute(
             SPANDATA.MYTRACELIGHT_SDK_INTEGRATIONS, sorted(client.integrations.keys())
         )
-        if not self.get_attributes().get("sentry.segment.name.source"):
+        if not self.get_attributes().get("mytracelight.segment.name.source"):
             self.set_attribute(
-                "sentry.segment.name.source", SegmentNameSource.CUSTOM.value
+                "mytracelight.segment.name.source", SegmentNameSource.CUSTOM.value
             )
 
         if client.options.get("dist") and SPANDATA.MYTRACELIGHT_DIST not in self._attributes:
@@ -619,9 +618,9 @@ class NoOpSpan(Span):
     ) -> None:
         self._name = name  # type: ignore[assignment]
         self._attributes = {}
-        if attributes is not None and "sentry.segment.name.source" in attributes:
+        if attributes is not None and "mytracelight.segment.name.source" in attributes:
             self.set_attribute(
-                "sentry.segment.name.source", attributes["sentry.segment.name.source"]
+                "mytracelight.segment.name.source", attributes["mytracelight.segment.name.source"]
             )
 
         self._span_id: "Optional[str]" = None
@@ -700,17 +699,17 @@ class NoOpSpan(Span):
         return {}
 
     def set_attribute(self, key: str, value: "AttributeValue") -> None:
-        if key != "sentry.segment.name.source":
+        if key != "mytracelight.segment.name.source":
             return
 
-        super().set_attribute("sentry.segment.name.source", value)
+        super().set_attribute("mytracelight.segment.name.source", value)
 
     def set_attributes(self, attributes: "Attributes") -> None:
         for key, value in attributes.items():
-            if key != "sentry.segment.name.source":
+            if key != "mytracelight.segment.name.source":
                 continue
 
-            self.set_attribute("sentry.segment.name.source", value)
+            self.set_attribute("mytracelight.segment.name.source", value)
 
     def remove_attribute(self, key: str) -> None:
         pass

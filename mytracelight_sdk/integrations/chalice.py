@@ -101,7 +101,7 @@ def _get_view_function_response(
                     additional_attrs["http.request.method"] = request_dict["method"]
 
                 attributes = {
-                    "sentry.origin": ChaliceIntegration.origin,
+                    "mytracelight.origin": ChaliceIntegration.origin,
                     **header_attrs,
                     **additional_attrs,
                 }

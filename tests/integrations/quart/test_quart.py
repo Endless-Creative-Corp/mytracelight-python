@@ -626,7 +626,7 @@ async def test_span_origin(mytracelight_init, capture_items):
 
     (span,) = [item.payload for item in items]
 
-    assert span["attributes"]["sentry.origin"] == "auto.http.quart"
+    assert span["attributes"]["mytracelight.origin"] == "auto.http.quart"
 
 
 @pytest.mark.asyncio
@@ -651,8 +651,8 @@ async def test_basic(mytracelight_init, capture_items):
     assert segment["is_segment"] is True
     assert "parent_span_id" not in segment
     assert segment["status"] == "ok"
-    assert segment["attributes"]["sentry.op"] == "http.server"
-    assert segment["attributes"]["sentry.origin"] == "auto.http.quart"
+    assert segment["attributes"]["mytracelight.op"] == "http.server"
+    assert segment["attributes"]["mytracelight.origin"] == "auto.http.quart"
     assert segment["attributes"]["http.request.method"] == "GET"
     assert segment["name"] == "/message"
 
@@ -691,7 +691,7 @@ async def test_segment_name_and_source(
     segment = spans[0]
     assert segment["is_segment"] is True
     assert segment["name"] == expected_name
-    assert segment["attributes"]["sentry.segment.name.source"] == expected_source
+    assert segment["attributes"]["mytracelight.segment.name.source"] == expected_source
 
 
 @pytest.mark.asyncio

@@ -681,8 +681,8 @@ def _create_tool_span(tool_name: str, tool_doc: "Optional[str]") -> "Span":
     span = mytracelight_sdk.start_span(
         name=f"execute_tool {tool_name}",
         attributes={
-            "sentry.op": OP.GEN_AI_EXECUTE_TOOL,
-            "sentry.origin": ORIGIN,
+            "mytracelight.op": OP.GEN_AI_EXECUTE_TOOL,
+            "mytracelight.origin": ORIGIN,
             SPANDATA.GEN_AI_TOOL_NAME: tool_name,
         },
     )

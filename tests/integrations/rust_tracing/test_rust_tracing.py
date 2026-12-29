@@ -95,9 +95,9 @@ def test_on_new_span_on_close(
 
     # Ensure the span metadata is wired up
     span = spans[0]
-    assert span["attributes"]["sentry.op"] == "function"
+    assert span["attributes"]["mytracelight.op"] == "function"
     assert (
-        span["attributes"]["sentry.origin"]
+        span["attributes"]["mytracelight.origin"]
         == "auto.function.rust_tracing.test_on_new_span_on_close"
     )
     assert span["name"] == "_bindings::fibonacci"
@@ -160,15 +160,15 @@ def test_nested_on_new_span_on_close(
 
     # Ensure the span metadata is wired up for all spans
     first_span, second_span, _ = spans
-    assert first_span["attributes"]["sentry.op"] == "function"
+    assert first_span["attributes"]["mytracelight.op"] == "function"
     assert (
-        first_span["attributes"]["sentry.origin"]
+        first_span["attributes"]["mytracelight.origin"]
         == "auto.function.rust_tracing.test_nested_on_new_span_on_close"
     )
     assert first_span["name"] == "_bindings::fibonacci"
-    assert second_span["attributes"]["sentry.op"] == "function"
+    assert second_span["attributes"]["mytracelight.op"] == "function"
     assert (
-        second_span["attributes"]["sentry.origin"]
+        second_span["attributes"]["mytracelight.origin"]
         == "auto.function.rust_tracing.test_nested_on_new_span_on_close"
     )
     assert second_span["name"] == "_bindings::fibonacci"
@@ -498,9 +498,9 @@ def test_include_tracing_fields(
         span_after_record = mytracelight_sdk.get_current_span()._to_json()
 
         if tracing_fields_expected:
-            assert span_after_record["attributes"]["sentry.op"] == "function"
+            assert span_after_record["attributes"]["mytracelight.op"] == "function"
             assert (
-                span_after_record["attributes"]["sentry.origin"]
+                span_after_record["attributes"]["mytracelight.origin"]
                 == "auto.function.rust_tracing.test_record"
             )
             assert span_after_record["attributes"]["use_memoized"] is True
@@ -508,9 +508,9 @@ def test_include_tracing_fields(
             assert span_after_record["attributes"]["index"] == 10
 
         else:
-            assert span_after_record["attributes"]["sentry.op"] == "function"
+            assert span_after_record["attributes"]["mytracelight.op"] == "function"
             assert (
-                span_after_record["attributes"]["sentry.origin"]
+                span_after_record["attributes"]["mytracelight.origin"]
                 == "auto.function.rust_tracing.test_record"
             )
             assert span_after_record["attributes"]["use_memoized"] == "[Filtered]"

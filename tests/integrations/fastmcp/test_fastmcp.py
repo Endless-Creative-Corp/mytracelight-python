@@ -161,8 +161,8 @@ async def test_fastmcp_tool_sync(
 
     # Verify span structure
     span = spans[0]
-    assert span["attributes"]["sentry.op"] == OP.MCP_SERVER
-    assert span["attributes"]["sentry.origin"] == "auto.ai.mcp"
+    assert span["attributes"]["mytracelight.op"] == OP.MCP_SERVER
+    assert span["attributes"]["mytracelight.origin"] == "auto.ai.mcp"
     assert span["name"] == "tools/call add_numbers"
     assert span["attributes"][SPANDATA.GEN_AI_TOOL_NAME] == "add_numbers"
     assert span["attributes"][SPANDATA.MCP_METHOD_NAME] == "tools/call"
@@ -218,8 +218,8 @@ async def test_fastmcp_tool_sync_no_sensitive_data(
 
     # Verify span structure
     span = spans[0]
-    assert span["attributes"]["sentry.op"] == OP.MCP_SERVER
-    assert span["attributes"]["sentry.origin"] == "auto.ai.mcp"
+    assert span["attributes"]["mytracelight.op"] == OP.MCP_SERVER
+    assert span["attributes"]["mytracelight.origin"] == "auto.ai.mcp"
     assert span["name"] == "tools/call add_numbers"
     assert span["attributes"][SPANDATA.GEN_AI_TOOL_NAME] == "add_numbers"
     assert span["attributes"][SPANDATA.MCP_METHOD_NAME] == "tools/call"
@@ -290,8 +290,8 @@ async def test_fastmcp_tool_async(mytracelight_init, capture_items, FastMCP, jso
     assert len(spans) == 1
     span = spans[0]
 
-    assert span["attributes"]["sentry.op"] == OP.MCP_SERVER
-    assert span["attributes"]["sentry.origin"] == "auto.ai.mcp"
+    assert span["attributes"]["mytracelight.op"] == OP.MCP_SERVER
+    assert span["attributes"]["mytracelight.origin"] == "auto.ai.mcp"
     assert span["name"] == "tools/call multiply_numbers"
     assert span["attributes"][SPANDATA.GEN_AI_TOOL_NAME] == "multiply_numbers"
     assert span["attributes"][SPANDATA.MCP_METHOD_NAME] == "tools/call"
@@ -365,8 +365,8 @@ async def test_fastmcp_tool_async_no_sensitive_data(
     assert len(spans) == 1
     span = spans[0]
 
-    assert span["attributes"]["sentry.op"] == OP.MCP_SERVER
-    assert span["attributes"]["sentry.origin"] == "auto.ai.mcp"
+    assert span["attributes"]["mytracelight.op"] == OP.MCP_SERVER
+    assert span["attributes"]["mytracelight.origin"] == "auto.ai.mcp"
     assert span["name"] == "tools/call multiply_numbers"
     assert span["attributes"][SPANDATA.GEN_AI_TOOL_NAME] == "multiply_numbers"
     assert span["attributes"][SPANDATA.MCP_METHOD_NAME] == "tools/call"
@@ -414,7 +414,7 @@ async def test_fastmcp_tool_with_error(
     mytracelight_sdk.flush()
     # Check span was created
     spans = [item.payload for item in items if item.type == "span"]
-    tool_spans = [s for s in spans if s["attributes"].get("sentry.op") == OP.MCP_SERVER]
+    tool_spans = [s for s in spans if s["attributes"].get("mytracelight.op") == OP.MCP_SERVER]
 
     assert len(tool_spans) == 1
 
@@ -473,9 +473,9 @@ async def test_fastmcp_tool_with_complex_return(
     mytracelight_sdk.flush()
     # Verify span was created with complex data
     spans = [item.payload for item in items]
-    tool_spans = [s for s in spans if s["attributes"].get("sentry.op") == OP.MCP_SERVER]
+    tool_spans = [s for s in spans if s["attributes"].get("mytracelight.op") == OP.MCP_SERVER]
     assert len(tool_spans) == 1
-    assert tool_spans[0]["attributes"]["sentry.op"] == OP.MCP_SERVER
+    assert tool_spans[0]["attributes"]["mytracelight.op"] == OP.MCP_SERVER
     assert tool_spans[0]["attributes"][SPANDATA.GEN_AI_TOOL_NAME] == "get_user_data"
     assert SPANDATA.GEN_AI_TOOL_CALL_RESULT in tool_spans[0]["attributes"]
 
@@ -541,11 +541,11 @@ async def test_fastmcp_prompt_sync(
         # Verify prompt span was created
         spans = [item.payload for item in items]
         prompt_spans = [
-            s for s in spans if s["attributes"].get("sentry.op") == OP.MCP_SERVER
+            s for s in spans if s["attributes"].get("mytracelight.op") == OP.MCP_SERVER
         ]
         assert len(prompt_spans) == 1
         span = prompt_spans[0]
-        assert span["attributes"]["sentry.origin"] == "auto.ai.mcp"
+        assert span["attributes"]["mytracelight.origin"] == "auto.ai.mcp"
         assert span["name"] == "prompts/get code_help_prompt"
         assert span["attributes"][SPANDATA.GEN_AI_PROMPT_NAME] == "code_help_prompt"
 
@@ -608,11 +608,11 @@ async def test_fastmcp_prompt_sync_no_sensitive_data(
         # Verify prompt span was created
         spans = [item.payload for item in items]
         prompt_spans = [
-            s for s in spans if s["attributes"].get("sentry.op") == OP.MCP_SERVER
+            s for s in spans if s["attributes"].get("mytracelight.op") == OP.MCP_SERVER
         ]
         assert len(prompt_spans) == 1
         span = prompt_spans[0]
-        assert span["attributes"]["sentry.origin"] == "auto.ai.mcp"
+        assert span["attributes"]["mytracelight.origin"] == "auto.ai.mcp"
         assert span["name"] == "prompts/get code_help_prompt"
         assert span["attributes"][SPANDATA.GEN_AI_PROMPT_NAME] == "code_help_prompt"
 
@@ -668,11 +668,11 @@ async def test_fastmcp_resource_sync(
         # Verify resource span was created
         spans = [item.payload for item in items]
         resource_spans = [
-            s for s in spans if s["attributes"].get("sentry.op") == OP.MCP_SERVER
+            s for s in spans if s["attributes"].get("mytracelight.op") == OP.MCP_SERVER
         ]
         assert len(resource_spans) == 1
         span = resource_spans[0]
-        assert span["attributes"]["sentry.origin"] == "auto.ai.mcp"
+        assert span["attributes"]["mytracelight.origin"] == "auto.ai.mcp"
         assert span["name"] == "resources/read file:///test.txt"
         assert span["attributes"][SPANDATA.MCP_RESOURCE_PROTOCOL] == "file"
 
@@ -782,9 +782,9 @@ async def test_fastmcp_span_origin(
     spans = [item.payload for item in items]
 
     # Verify MCP span has correct origin
-    mcp_spans = [s for s in spans if s["attributes"].get("sentry.op") == OP.MCP_SERVER]
+    mcp_spans = [s for s in spans if s["attributes"].get("mytracelight.op") == OP.MCP_SERVER]
     assert len(mcp_spans) == 1
-    assert mcp_spans[0]["attributes"]["sentry.origin"] == "auto.ai.mcp"
+    assert mcp_spans[0]["attributes"]["mytracelight.origin"] == "auto.ai.mcp"
 
 
 # =============================================================================
@@ -884,7 +884,7 @@ async def test_fastmcp_stdio_transport(
     mytracelight_sdk.flush()
     # Find MCP spans
     spans = [item.payload for item in items]
-    mcp_spans = [s for s in spans if s["attributes"].get("sentry.op") == OP.MCP_SERVER]
+    mcp_spans = [s for s in spans if s["attributes"].get("mytracelight.op") == OP.MCP_SERVER]
 
     assert len(mcp_spans) >= 1
     span = mcp_spans[0]

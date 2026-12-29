@@ -89,8 +89,8 @@ def _wrap_huggingface_task(f: "Callable[..., Any]", op: str) -> "Callable[..., A
         span = mytracelight_sdk.start_span(
             name=f"{operation_name} {model}",
             attributes={
-                "sentry.op": op,
-                "sentry.origin": HuggingfaceHubIntegration.origin,
+                "mytracelight.op": op,
+                "mytracelight.origin": HuggingfaceHubIntegration.origin,
             },
         )
 

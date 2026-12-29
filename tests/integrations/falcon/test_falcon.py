@@ -122,7 +122,7 @@ def test_segment_name_and_source(
     spans = [item.payload for item in items if item.type == "span"]
     spans = [span for span in spans if span["name"] == expected_transaction]
     assert len(spans) == 1
-    assert spans[0]["attributes"]["sentry.segment.name.source"] == expected_source
+    assert spans[0]["attributes"]["mytracelight.segment.name.source"] == expected_source
 
     assert event["transaction"] == expected_transaction
     assert event["transaction_info"] == {"source": expected_source}
@@ -709,7 +709,7 @@ def test_span_origin(
     mytracelight_sdk.flush()
     spans = [item.payload for item in items]
 
-    assert spans[0]["attributes"]["sentry.origin"] == "auto.http.falcon"
+    assert spans[0]["attributes"]["mytracelight.origin"] == "auto.http.falcon"
 
 
 def test_falcon_request_media(mytracelight_init):

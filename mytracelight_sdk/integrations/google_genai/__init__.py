@@ -80,8 +80,8 @@ def _wrap_generate_content_stream(f: "Callable[..., Any]") -> "Callable[..., Any
         chat_span = mytracelight_sdk.start_span(
             name=f"chat {model_name}",
             attributes={
-                "sentry.op": OP.GEN_AI_CHAT,
-                "sentry.origin": ORIGIN,
+                "mytracelight.op": OP.GEN_AI_CHAT,
+                "mytracelight.origin": ORIGIN,
                 SPANDATA.GEN_AI_OPERATION_NAME: "chat",
                 SPANDATA.GEN_AI_PROVIDER_NAME: GEN_AI_SYSTEM,
                 SPANDATA.GEN_AI_REQUEST_MODEL: model_name,
@@ -144,8 +144,8 @@ def _wrap_async_generate_content_stream(
         chat_span = mytracelight_sdk.start_span(
             name=f"chat {model_name}",
             attributes={
-                "sentry.op": OP.GEN_AI_CHAT,
-                "sentry.origin": ORIGIN,
+                "mytracelight.op": OP.GEN_AI_CHAT,
+                "mytracelight.origin": ORIGIN,
                 SPANDATA.GEN_AI_OPERATION_NAME: "chat",
                 SPANDATA.GEN_AI_PROVIDER_NAME: GEN_AI_SYSTEM,
                 SPANDATA.GEN_AI_REQUEST_MODEL: model_name,
@@ -204,8 +204,8 @@ def _wrap_generate_content(f: "Callable[..., Any]") -> "Callable[..., Any]":
         with mytracelight_sdk.start_span(
             name=f"chat {model_name}",
             attributes={
-                "sentry.op": OP.GEN_AI_CHAT,
-                "sentry.origin": ORIGIN,
+                "mytracelight.op": OP.GEN_AI_CHAT,
+                "mytracelight.origin": ORIGIN,
                 SPANDATA.GEN_AI_OPERATION_NAME: "chat",
                 SPANDATA.GEN_AI_PROVIDER_NAME: GEN_AI_SYSTEM,
                 SPANDATA.GEN_AI_REQUEST_MODEL: model_name,
@@ -247,8 +247,8 @@ def _wrap_async_generate_content(f: "Callable[..., Any]") -> "Callable[..., Any]
         with mytracelight_sdk.start_span(
             name=f"chat {model_name}",
             attributes={
-                "sentry.op": OP.GEN_AI_CHAT,
-                "sentry.origin": ORIGIN,
+                "mytracelight.op": OP.GEN_AI_CHAT,
+                "mytracelight.origin": ORIGIN,
                 SPANDATA.GEN_AI_OPERATION_NAME: "chat",
                 SPANDATA.GEN_AI_PROVIDER_NAME: GEN_AI_SYSTEM,
                 SPANDATA.GEN_AI_REQUEST_MODEL: model_name,
@@ -284,8 +284,8 @@ def _wrap_embed_content(f: "Callable[..., Any]") -> "Callable[..., Any]":
         with mytracelight_sdk.start_span(
             name=f"embeddings {model_name}",
             attributes={
-                "sentry.op": OP.GEN_AI_EMBEDDINGS,
-                "sentry.origin": ORIGIN,
+                "mytracelight.op": OP.GEN_AI_EMBEDDINGS,
+                "mytracelight.origin": ORIGIN,
                 SPANDATA.GEN_AI_OPERATION_NAME: "embeddings",
                 SPANDATA.GEN_AI_PROVIDER_NAME: GEN_AI_SYSTEM,
                 SPANDATA.GEN_AI_REQUEST_MODEL: model_name,
@@ -322,8 +322,8 @@ def _wrap_async_embed_content(f: "Callable[..., Any]") -> "Callable[..., Any]":
         with mytracelight_sdk.start_span(
             name=f"embeddings {model_name}",
             attributes={
-                "sentry.op": OP.GEN_AI_EMBEDDINGS,
-                "sentry.origin": ORIGIN,
+                "mytracelight.op": OP.GEN_AI_EMBEDDINGS,
+                "mytracelight.origin": ORIGIN,
                 SPANDATA.GEN_AI_OPERATION_NAME: "embeddings",
                 SPANDATA.GEN_AI_PROVIDER_NAME: GEN_AI_SYSTEM,
                 SPANDATA.GEN_AI_REQUEST_MODEL: model_name,

@@ -87,17 +87,17 @@ def test_sets_new_tracer_provider_with_otlp_exporter(mytracelight_init):
     )
 
     if OTLP_EXPORTER_VERSION is not None and OTLP_EXPORTER_VERSION >= (1, 45):
-        assert "x-sentry-auth" in exporter._client._headers
+        assert "x-mytracelight-auth" in exporter._client._headers
         assert (
-            "Sentry sentry_key=mysecret, sentry_version=7, sentry_client=mytracelight.python/"
-            in exporter._client._headers["x-sentry-auth"]
+            "MyTraceLight mytracelight_key=mysecret, mytracelight_version=7, mytracelight_client=mytracelight.python/"
+            in exporter._client._headers["x-mytracelight-auth"]
         )
         return
 
-    assert "X-Sentry-Auth" in exporter._headers
+    assert "X-MyTraceLight-Auth" in exporter._headers
     assert (
-        "Sentry sentry_key=mysecret, sentry_version=7, sentry_client=mytracelight.python/"
-        in exporter._headers["X-Sentry-Auth"]
+        "MyTraceLight mytracelight_key=mysecret, mytracelight_version=7, mytracelight_client=mytracelight.python/"
+        in exporter._headers["X-MyTraceLight-Auth"]
     )
 
 
@@ -124,17 +124,17 @@ def test_uses_existing_tracer_provider_with_otlp_exporter(mytracelight_init):
         == "https://bla.ingest.mytracelight.my.id/api/12312012/integration/otlp/v1/traces/"
     )
     if OTLP_EXPORTER_VERSION is not None and OTLP_EXPORTER_VERSION >= (1, 45):
-        assert "x-sentry-auth" in exporter._client._headers
+        assert "x-mytracelight-auth" in exporter._client._headers
         assert (
-            "Sentry sentry_key=mysecret, sentry_version=7, sentry_client=mytracelight.python/"
-            in exporter._client._headers["x-sentry-auth"]
+            "MyTraceLight mytracelight_key=mysecret, mytracelight_version=7, mytracelight_client=mytracelight.python/"
+            in exporter._client._headers["x-mytracelight-auth"]
         )
         return
 
-    assert "X-Sentry-Auth" in exporter._headers
+    assert "X-MyTraceLight-Auth" in exporter._headers
     assert (
-        "Sentry sentry_key=mysecret, sentry_version=7, sentry_client=mytracelight.python/"
-        in exporter._headers["X-Sentry-Auth"]
+        "MyTraceLight mytracelight_key=mysecret, mytracelight_version=7, mytracelight_client=mytracelight.python/"
+        in exporter._headers["X-MyTraceLight-Auth"]
     )
 
 
@@ -204,8 +204,8 @@ def test_propagator_inject_head_of_trace(mytracelight_init):
         trace_id = format_trace_id(span_context.trace_id)
         span_id = format_span_id(span_context.span_id)
 
-        assert "sentry-trace" in carrier
-        assert carrier["sentry-trace"] == f"{trace_id}-{span_id}-1"
+        assert "mytracelight-trace" in carrier
+        assert carrier["mytracelight-trace"] == f"{trace_id}-{span_id}-1"
 
         #! we cannot populate baggage in otlp as head SDK yet
         assert "baggage" not in carrier
@@ -222,9 +222,9 @@ def test_propagator_inject_continue_trace(mytracelight_init):
     carrier = {}
 
     incoming_headers = {
-        "sentry-trace": "771a43a4192642f0b136d5159a501700-1234567890abcdef-1",
+        "mytracelight-trace": "771a43a4192642f0b136d5159a501700-1234567890abcdef-1",
         "baggage": (
-            "sentry-trace_id=771a43a4192642f0b136d5159a501700,sentry-sampled=true"
+            "mytracelight-trace_id=771a43a4192642f0b136d5159a501700,mytracelight-sampled=true"
         ),
     }
 
@@ -247,8 +247,8 @@ def test_propagator_inject_continue_trace(mytracelight_init):
 
         assert trace_id == "771a43a4192642f0b136d5159a501700"
 
-        assert "sentry-trace" in carrier
-        assert carrier["sentry-trace"] == f"{trace_id}-{span_id}-1"
+        assert "mytracelight-trace" in carrier
+        assert carrier["mytracelight-trace"] == f"{trace_id}-{span_id}-1"
 
         assert "baggage" in carrier
         assert carrier["baggage"] == incoming_headers["baggage"]
@@ -277,11 +277,11 @@ def test_collector_url_sets_endpoint(mytracelight_init):
     if OTLP_EXPORTER_VERSION is not None and OTLP_EXPORTER_VERSION >= (1, 45):
         assert (
             exporter._client._headers is None
-            or "x-sentry-auth" not in exporter._client._headers
+            or "x-mytracelight-auth" not in exporter._client._headers
         )
         return
 
-    assert exporter._headers is None or "X-Sentry-Auth" not in exporter._headers
+    assert exporter._headers is None or "X-MyTraceLight-Auth" not in exporter._headers
 
 
 def test_collector_url_takes_precedence_over_dsn(mytracelight_init):
@@ -324,10 +324,10 @@ def test_collector_url_none_falls_back_to_dsn(mytracelight_init):
     )
 
     if OTLP_EXPORTER_VERSION is not None and OTLP_EXPORTER_VERSION >= (1, 45):
-        assert "x-sentry-auth" in exporter._client._headers
+        assert "x-mytracelight-auth" in exporter._client._headers
         return
 
-    assert "X-Sentry-Auth" in exporter._headers
+    assert "X-MyTraceLight-Auth" in exporter._headers
 
 
 def test_capture_exceptions_enabled(mytracelight_init, capture_events):

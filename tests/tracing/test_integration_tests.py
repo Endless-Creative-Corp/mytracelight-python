@@ -32,17 +32,17 @@ def test_basic(mytracelight_init, capture_items, sample_rate):
         span1, span2, parent_span = [item.payload for item in items]
 
         assert parent_span["name"] == "hi"
-        assert parent_span["attributes"]["sentry.segment.name.source"] == "custom"
+        assert parent_span["attributes"]["mytracelight.segment.name.source"] == "custom"
 
         assert span1["status"] == "error"
         assert span1["name"] == "foo"
-        assert span1["attributes"]["sentry.segment.id"] == parent_span["span_id"]
-        assert span1["attributes"]["sentry.segment.name"] == "hi"
+        assert span1["attributes"]["mytracelight.segment.id"] == parent_span["span_id"]
+        assert span1["attributes"]["mytracelight.segment.name"] == "hi"
 
         assert span2["status"] == "ok"
         assert span2["name"] == "bar"
-        assert span2["attributes"]["sentry.segment.id"] == parent_span["span_id"]
-        assert span2["attributes"]["sentry.segment.name"] == "hi"
+        assert span2["attributes"]["mytracelight.segment.id"] == parent_span["span_id"]
+        assert span2["attributes"]["mytracelight.segment.name"] == "hi"
     else:
         assert not items
 
@@ -53,7 +53,7 @@ def test_error_event_linked_without_performance(mytracelight_init, capture_items
 
     with mytracelight_sdk.start_span(
         name="no-op span",
-        attributes={"sentry.segment.name.source": "custom segment source"},
+        attributes={"mytracelight.segment.name.source": "custom segment source"},
     ):
         mytracelight_sdk.capture_message("hi")
 
@@ -91,21 +91,21 @@ def test_continue_trace(mytracelight_init, capture_items, parent_sampled, sample
         parent_sample_rate = "0.001"
 
     headers = {
-        "sentry-trace": f"{trace_id}-{parent_span_id}{sampled_flag}",
+        "mytracelight-trace": f"{trace_id}-{parent_span_id}{sampled_flag}",
         "baggage": (
             "other-vendor-value-1=foo;bar;baz,"
-            f"sentry-trace_id={trace_id},"
-            "sentry-public_key=49d0f7386ad645858ae85020e393bef3,"
-            f"sentry-sample_rate={parent_sample_rate},"
-            "sentry-user_id=Amelie,"
-            "sentry-sample_rand=0.250000,"
+            f"mytracelight-trace_id={trace_id},"
+            "mytracelight-public_key=49d0f7386ad645858ae85020e393bef3,"
+            f"mytracelight-sample_rate={parent_sample_rate},"
+            "mytracelight-user_id=Amelie,"
+            "mytracelight-sample_rand=0.250000,"
             "other-vendor-value-2=foo;bar;"
         ),
     }
 
     mytracelight_sdk.continue_trace(headers)
 
-    # child segment, to prove that we can read 'sentry-trace' header data correctly
+    # child segment, to prove that we can read 'mytracelight-trace' header data correctly
     with mytracelight_sdk.start_span(name="WRONG") as child_segment:
         assert child_segment is not None
         assert child_segment._parent_sampled == parent_sampled
@@ -159,7 +159,7 @@ def test_continue_trace(mytracelight_init, capture_items, parent_sampled, sample
         child_span_payload = spans[0].payload
         message_payload = messages[0].payload
 
-        assert child_span_payload["attributes"]["sentry.segment.name"] == "ho"
+        assert child_span_payload["attributes"]["mytracelight.segment.name"] == "ho"
 
         assert (
             child_span_payload["trace_id"]
@@ -225,13 +225,13 @@ def test_dynamic_sampling_head_sdk_creates_dsc(
     }
 
     expected_baggage = (
-        f"sentry-trace_id={trace_id},"
-        "sentry-sample_rand=0.250000,"
-        "sentry-environment=production,"
-        "sentry-release=foo,"
-        "sentry-transaction=Head%20SDK%20segment,"
-        f"sentry-sample_rate={sample_rate},"
-        f"sentry-sampled={'true' if segment.sampled else 'false'}"
+        f"mytracelight-trace_id={trace_id},"
+        "mytracelight-sample_rand=0.250000,"
+        "mytracelight-environment=production,"
+        "mytracelight-release=foo,"
+        "mytracelight-transaction=Head%20SDK%20segment,"
+        f"mytracelight-sample_rate={sample_rate},"
+        f"mytracelight-sampled={'true' if segment.sampled else 'false'}"
     )
     assert baggage.serialize() == expected_baggage
 
@@ -341,7 +341,7 @@ def test_trace_propagation_meta_head_sdk(mytracelight_init):
     ind = meta.find(">") + 1
     mytracelight_trace, baggage = meta[:ind], meta[ind:]
 
-    assert 'meta name="sentry-trace"' in mytracelight_trace
+    assert 'meta name="mytracelight-trace"' in mytracelight_trace
     mytracelight_trace_content = re.findall('content="([^"]*)"', mytracelight_trace)[0]
     assert mytracelight_trace_content == span._to_traceparent()
 
@@ -401,13 +401,13 @@ def test_good_sysexit_doesnt_fail_segment(mytracelight_init, capture_items, exce
 @pytest.mark.parametrize(
     "strict_trace_continuation,baggage_org_id,dsn_org_id,should_continue_trace",
     (
-        (True, "sentry-org_id=1234", "o1234", True),
-        (True, "sentry-org_id=1234", "o9999", False),
-        (True, "sentry-org_id=9999", "o1234", False),
-        (False, "sentry-org_id=1234", "o1234", True),
-        (False, "sentry-org_id=9999", "o1234", False),
-        (False, "sentry-org_id=1234", "o9999", False),
-        (False, "sentry-org_id=1234", "not_org_id", True),
+        (True, "mytracelight-org_id=1234", "o1234", True),
+        (True, "mytracelight-org_id=1234", "o9999", False),
+        (True, "mytracelight-org_id=9999", "o1234", False),
+        (False, "mytracelight-org_id=1234", "o1234", True),
+        (False, "mytracelight-org_id=9999", "o1234", False),
+        (False, "mytracelight-org_id=1234", "o9999", False),
+        (False, "mytracelight-org_id=1234", "not_org_id", True),
         (False, "", "o1234", True),
     ),
 )
@@ -426,14 +426,14 @@ def test_continue_trace_strict_trace_continuation(
     )
 
     headers = {
-        "sentry-trace": "771a43a4192642f0b136d5159a501700-1234567890abcdef-1",
+        "mytracelight-trace": "771a43a4192642f0b136d5159a501700-1234567890abcdef-1",
         "baggage": (
             "other-vendor-value-1=foo;bar;baz,"
-            "sentry-trace_id=771a43a4192642f0b136d5159a501700,"
+            "mytracelight-trace_id=771a43a4192642f0b136d5159a501700,"
             f"{baggage_org_id},"
-            "sentry-public_key=49d0f7386ad645858ae85020e393bef3,"
-            "sentry-sample_rate=0.01337,"
-            "sentry-user_id=Am%C3%A9lie,"
+            "mytracelight-public_key=49d0f7386ad645858ae85020e393bef3,"
+            "mytracelight-sample_rate=0.01337,"
+            "mytracelight-user_id=Am%C3%A9lie,"
             "other-vendor-value-2=foo;bar;"
         ),
     }

@@ -2,7 +2,7 @@
 
 We welcome contributions to `mytracelight-python` by the community.
 
-This file outlines the process to contribute to the SDK itself. For contributing to the documentation, please see the [Contributing to Docs](https://docs.mytracelight.my.id/contributing/) page.
+This file outlines the process to contribute to the SDK itself. The documentation is at https://app.mytracelight.my.id/docs.
 
 ## Table of Contents
 
@@ -13,10 +13,10 @@ This file outlines the process to contribute to the SDK itself. For contributing
 - [Debugging](#debugging)
 - [Adding a New Integration](#adding-a-new-integration)
 - [Releasing a New Version](#releasing-a-new-version)
-- [Contributing to MyTraceLight AWS Lambda Layer](#contributing-to-mytracelight-aws-lambda-layer)
 
 ## How to Report a Problem
 
+Open an [issue](https://github.com/Endless-Creative-Corp/mytracelight-python/issues).
 
 ## Submitting Changes
 
@@ -26,23 +26,23 @@ This file outlines the process to contribute to the SDK itself. For contributing
 2. **Discuss your approach with a maintainer.** Comment on the issue and wait for a maintainer to respond before you start working. This avoids wasted effort on both sides.
 3. **Check the assignee.** If the issue is already assigned to someone else, coordinate with them in the issue before starting work.
 
-PRs that don't meet these requirements will be automatically closed. See [Automated Checks](#automated-checks) below.
+PRs that don't meet these requirements may be closed.
 
 ### Making Your Contribution
 
 - Fork the `mytracelight-python` repo and prepare your changes.
 - Add tests for your changes to `tests/`.
 - Run tests and make sure all of them pass.
-- Submit a pull request, referencing the issue(s) your changes address. Please follow our [commit message format](https://docs.mytracelight.my.id/develop/commit-messages/#commit-message-format) when naming your pull request.
+- Submit a pull request, referencing the issue(s) your changes address. Please follow our [commit message format](https://www.conventionalcommits.org/) when naming your pull request.
 
 ### Pull Request Requirements
 
 To maintain the quality of contributions, we ask the following of non-maintainers:
 
-- **Issue reference required.** Your PR body must reference a GitHub issue in the `getsentry` organization (e.g. `#123`, `getsentry/sentry#456`, or a full GitHub issue URL).
+- **Issue reference required.** Your PR body must reference a GitHub issue of this repository (e.g. `#123` or a full GitHub issue URL).
 - **Prior discussion required.** The referenced issue must show a conversation between you and a maintainer.
 - **Respect existing assignees.** If the referenced issue is assigned to someone other than you, the PR will be closed. Coordinate in the issue first.
-- **All PRs must be created as drafts.** Non-draft PRs will be automatically converted to draft.
+- **All PRs must be created as drafts.**
 
 Mark your PR as "Ready for review" once:
 
@@ -51,8 +51,6 @@ Mark your PR as "Ready for review" once:
 - You've personally reviewed your own changes
 
 A PR should do one thing well. Don't mix functional changes with unrelated refactors or cleanup. Smaller, focused PRs are easier to review, reason about, and revert if needed.
-
-For the full set of PR standards, see the [code submission standard](https://docs.mytracelight.my.id/develop/sdk/getting-started/standards/code-submission/#pull-requests).
 
 ### AI Use
 
@@ -212,15 +210,15 @@ The SDK runs as part of users' applications. Users do not expect their applicati
 
 So this means you should write the ugly code in the library to work around this?
 Well, there's another consequence of running on thousands of applications. Maintenance burden is higher than for application code, because all code paths of the SDK are hit across the enormous variety of applications the SDK finds itself in. The diversity includes different CPython versions, permutations of package versions, and operating systems.
-And once something you write is out there, you cannot change or remove it from the SDK without good reason (https://docs.mytracelight.my.id/develop/sdk/processes/breaking_changes/#introducing-breaking-changes).
+And once something you write is out there, you cannot change or remove it from the SDK without good reason.
 
 What's the concrete advice when writing a new integration?
 
 ### Requirements
 
-1. Are you supporting a product feature? Then ensure that product expectations are clearly documented in the [develop docs](https://docs.mytracelight.my.id/develop/sdk/). Requirements for a given Insight Module must be available under https://docs.mytracelight.my.id/develop/sdk/telemetry/traces/modules/.
+1. Are you supporting a product feature? Then ensure that product expectations are clearly documented.
 
-2. Confirm that all span, breadcrumb, log or metric attributes are defined in https://github.com/getsentry/sentry-conventions.
+2. Confirm that all span, breadcrumb, log or metric attributes are defined in `SPANDATA` in `mytracelight_sdk/consts.py`.
 
 3. Ensure that the **semantics** of the attribute are clear. If the attribute is not uniquely defined, do not add it.
 - For instance, do not attach a request model to an agent invocation span. On the other hand, a default request model can be well-defined.
@@ -261,7 +259,7 @@ What's the concrete advice when writing a new integration?
 8. Obsess about the unhappy path.
   - Users are interested in seeing what went wrong when something doesn't work. The code in the `except` block should not be an afterthought.
   - Let exceptions bubble-up as far as possible when reporting unhandled exceptions.
-  - Preserve the user's original exception. Python chains exceptions when code in a `except` block throws, so if a `except` block in the SDK throws, the SDK exception takes the foreground ([#5188](https://github.com/Endless-Creative-Corp/mytracelight-python/issues/5188)).
+  - Preserve the user's original exception. Python chains exceptions when code in a `except` block throws, so if a `except` block in the SDK throws, the SDK exception takes the foreground.
   - Please don't report exceptions that are caught further up in the library's call chain as unhandled.
 
 9. Make sure your changes don't break end user contracts. The SDK should never alter the expected behavior of the underlying library or framework from the user's perspective and it shouldn't have any side effects.
@@ -277,7 +275,7 @@ What's the concrete advice when writing a new integration?
   - Mocks are _very expensive_ to maintain, particularly when testing patches for fast-moving libraries.
   - Consider the minimum versions supported, and document in `_MIN_VERSIONS` in `integrations/__init__.py`.
   - Create a new folder in `tests/integrations/`, with an `__init__` file that skips the entire suite if the package is not installed.
-  - Add the test suite to the script generating our test matrix. See [`scripts/populate_tox/README.md`](https://github.com/Endless-Creative-Corp/mytracelight-python/blob/main/scripts/populate_tox/README.md#add-a-new-test-suite).
+  - Add the test suite to the script generating our test matrix. See [`scripts/populate_tox/README.md`](scripts/populate_tox/README.md#add-a-new-test-suite).
 
 12. Be careful patching decorators
   - Does the library's decorator apply to sync or async functions?
@@ -289,39 +287,14 @@ What's the concrete advice when writing a new integration?
 
 ### Document
 
-1. Write the [docs](https://github.com/getsentry/sentry-docs). Follow the structure of [existing integration docs](https://docs.mytracelight.my.id/platforms/python/integrations/). And, please **make sure to add your integration to the table in `python/integrations/index.md`** (people often forget this step 🙂).
-
-2. Merge docs after new version has been released. The docs are built and deployed after each merge, so your changes should go live in a few minutes.
+Describe the integration, its options and the data it collects in the docstring of the integration class, and add an entry to [CHANGELOG.md](CHANGELOG.md).
 
 
 ## Releasing a New Version
 
-_(only relevant for Python SDK core team)_
-
-### Prerequisites
-
-- All the changes that should be released must be on the `master` branch.
-- Every commit should follow the [Commit Message Format](https://docs.mytracelight.my.id/develop/commit-messages/#commit-message-format) convention.
-- CHANGELOG.md is updated automatically. No human intervention is necessary, but you might want to consider polishing the changelog by hand to make it more user friendly by grouping related things together, adding small code snippets and links to docs, etc.
-
-### Manual Process
-
-- On GitHub in the `mytracelight-python` repository, go to "Actions" and select the "Release" workflow.
-- Click on "Run workflow" on the right side, and make sure the `master` branch is selected.
-- Set the "Version to release" input field. Here you decide if it is a major, minor or patch release (see "Versioning Policy" below).
-- Click "Run Workflow".
-
-This will trigger [Craft](https://github.com/getsentry/craft) to prepare everything needed for a release. (For more information, see [craft prepare](https://github.com/getsentry/craft#craft-prepare-preparing-a-new-release).) At the end of this process a release issue is created in the [Publish](https://github.com/getsentry/publish) repository (example issue: https://github.com/getsentry/publish/issues/815).
-
-At the same time, the action will create a release branch in the `mytracelight-python` repository called `release/<version>`. You may want to check out this branch and polish the auto-generated `CHANGELOG.md` before proceeding by including code snippets, descriptions, reordering and reformatting entries, in order to make the changelog as useful and actionable to users as possible.
-
-CI must be passing on the release branch; if there's any failure, Craft will not create a release.
-
-Once the release branch is ready and green, notify your team (or your manager). They will need to add the `accepted` label to the issue in the `publish` repo. There are always two people involved in a release. Do not accept your own releases.
-
-When the release issue is labeled `accepted`, [Craft](https://github.com/getsentry/craft) is triggered again to publish the release to all the right platforms. See [craft publish](https://github.com/getsentry/craft#craft-publish-publishing-the-release) for more information. At the end of this process, the release issue on GitHub will be closed and the release is completed! Congratulations!
-
-There is a sequence diagram visualizing all this in the [README.md](https://github.com/getsentry/publish) of the `Publish` repository.
+- All the changes that should be released must be on the `main` branch, and every commit should follow the [commit message format](https://www.conventionalcommits.org/).
+- Set the new version in `setup.py`, `docs/conf.py` and `mytracelight_sdk/consts.py`, and add a section for it to `CHANGELOG.md`.
+- Push a tag with the version and a `v` prefix (for example `v1.0.0`). The [release workflow](.github/workflows/release.yml) runs the tests, builds and checks the packages, and publishes them. Run the workflow by hand with `dry_run` to build and check only.
 
 ### Versioning Policy
 
@@ -333,33 +306,12 @@ This project follows [semver](https://semver.org/), with three additions:
 
 - Certain features (e.g. integrations) may be explicitly called out as "experimental" or "unstable" in the documentation. They come with their own versioning policy described in the documentation.
 
-We recommend to pin your version requirements against `2.x.*` or `2.x.y`.
+We recommend to pin your version requirements against `1.x.*` or `1.x.y`.
 Either one of the following is fine:
 
 ```
-mytracelight-sdk>=2.0.0,<3.0.0
-mytracelight-sdk==2.4.0
+mytracelight-sdk>=1.0.0,<2.0.0
+mytracelight-sdk==1.0.0
 ```
 
 A major release `N` implies the previous release `N-1` will no longer receive updates. We generally do not backport bugfixes to older versions unless they are security relevant. However, feel free to ask for backports of specific commits on the bugtracker.
-
-
-## Contributing to MyTraceLight AWS Lambda Layer
-
-### Development environment
-
-You need to have an AWS account and AWS CLI installed and setup.
-
-We put together two helper functions that can help you with development:
-
-- `./scripts/aws/aws-deploy-local-layer.sh`
-
-  This script [scripts/aws/aws-deploy-local-layer.sh](scripts/aws/aws-deploy-local-layer.sh) will take the code you have checked out locally, create a Lambda layer out of it and deploy it to the `eu-central-1` region of your configured AWS account using `aws` CLI.
-
-  The Lambda layer will have the name `MyTraceLightPythonServerlessSDK-local-dev`
-
-- `./scripts/aws/aws-attach-layer-to-lambda-function.sh`
-
-  You can use this script [scripts/aws/aws-attach-layer-to-lambda-function.sh](scripts/aws/aws-attach-layer-to-lambda-function.sh) to attach the Lambda layer you just deployed (using the first script) onto one of your existing Lambda functions. You will have to give the name of the Lambda function to attach onto as an argument. (See the script for details.)
-
-With these two helper scripts it should be easy to rapidly iterate your development on the Lambda layer.

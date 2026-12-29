@@ -9,9 +9,9 @@ from mytracelight_sdk.integrations.celery import _update_celery_task_headers
 from mytracelight_sdk.tracing_utils import Baggage
 
 BAGGAGE_VALUE = (
-    "sentry-trace_id=771a43a4192642f0b136d5159a501700,"
-    "sentry-public_key=49d0f7386ad645858ae85020e393bef3,"
-    "sentry-sample_rate=0.1337,"
+    "mytracelight-trace_id=771a43a4192642f0b136d5159a501700,"
+    "mytracelight-public_key=49d0f7386ad645858ae85020e393bef3,"
+    "mytracelight-sample_rate=0.1337,"
     "custom=value"
 )
 
@@ -80,8 +80,8 @@ def test_span_with_segment(mytracelight_init):
                 headers, span, monitor_beat_tasks
             )
 
-            assert outgoing_headers["sentry-trace"] == span._to_traceparent()
-            assert outgoing_headers["headers"]["sentry-trace"] == span._to_traceparent()
+            assert outgoing_headers["mytracelight-trace"] == span._to_traceparent()
+            assert outgoing_headers["headers"]["mytracelight-trace"] == span._to_traceparent()
             assert outgoing_headers["baggage"] == segment._get_baggage().serialize()
             assert (
                 outgoing_headers["headers"]["baggage"]
@@ -93,15 +93,15 @@ def test_span_with_segment_custom_headers(mytracelight_init):
     mytracelight_init(traces_sample_rate=1.0)
     headers = {
         "baggage": BAGGAGE_VALUE,
-        "sentry-trace": MYTRACELIGHT_TRACE_VALUE,
+        "mytracelight-trace": MYTRACELIGHT_TRACE_VALUE,
     }
 
     with mytracelight_sdk.start_span(name="test_segment") as segment:
         with mytracelight_sdk.start_span(name="test_span") as span:
             outgoing_headers = _update_celery_task_headers(headers, span, False)
 
-            assert outgoing_headers["sentry-trace"] == span._to_traceparent()
-            assert outgoing_headers["headers"]["sentry-trace"] == span._to_traceparent()
+            assert outgoing_headers["mytracelight-trace"] == span._to_traceparent()
+            assert outgoing_headers["headers"]["mytracelight-trace"] == span._to_traceparent()
 
             incoming_baggage = Baggage.from_incoming_header(headers["baggage"])
             combined_baggage = copy(segment._get_baggage())
@@ -130,8 +130,7 @@ def test_celery_trace_propagation_default(mytracelight_init, monitor_beat_tasks)
     The celery integration does not check the traces_sample_rate.
     By default traces_sample_rate is None which means "do not propagate traces".
     But the celery integration does not check this value.
-    The Celery integration has its own mechanism to propagate traces:
-    https://docs.mytracelight.my.id/platforms/python/integrations/celery/#distributed-traces
+    The Celery integration has its own mechanism to propagate traces.
     """
     mytracelight_init()
 
@@ -142,8 +141,8 @@ def test_celery_trace_propagation_default(mytracelight_init, monitor_beat_tasks)
 
     outgoing_headers = _update_celery_task_headers(headers, span, monitor_beat_tasks)
 
-    assert outgoing_headers["sentry-trace"] == scope.get_traceparent()
-    assert outgoing_headers["headers"]["sentry-trace"] == scope.get_traceparent()
+    assert outgoing_headers["mytracelight-trace"] == scope.get_traceparent()
+    assert outgoing_headers["headers"]["mytracelight-trace"] == scope.get_traceparent()
     assert outgoing_headers["baggage"] == scope.get_baggage().serialize()
     assert outgoing_headers["headers"]["baggage"] == scope.get_baggage().serialize()
 
@@ -166,8 +165,7 @@ def test_celery_trace_propagation_traces_sample_rate(
     The celery integration does not check the traces_sample_rate.
     By default traces_sample_rate is None which means "do not propagate traces".
     But the celery integration does not check this value.
-    The Celery integration has its own mechanism to propagate traces:
-    https://docs.mytracelight.my.id/platforms/python/integrations/celery/#distributed-traces
+    The Celery integration has its own mechanism to propagate traces.
     """
     mytracelight_init(traces_sample_rate=traces_sample_rate)
 
@@ -178,8 +176,8 @@ def test_celery_trace_propagation_traces_sample_rate(
 
     outgoing_headers = _update_celery_task_headers(headers, span, monitor_beat_tasks)
 
-    assert outgoing_headers["sentry-trace"] == scope.get_traceparent()
-    assert outgoing_headers["headers"]["sentry-trace"] == scope.get_traceparent()
+    assert outgoing_headers["mytracelight-trace"] == scope.get_traceparent()
+    assert outgoing_headers["headers"]["mytracelight-trace"] == scope.get_traceparent()
     assert outgoing_headers["baggage"] == scope.get_baggage().serialize()
     assert outgoing_headers["headers"]["baggage"] == scope.get_baggage().serialize()
 

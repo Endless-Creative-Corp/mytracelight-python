@@ -22,12 +22,12 @@ def get_file_text(file_name):
 
 setup(
     name="mytracelight-sdk",
-    version="3.1.0",
+    version="1.0.0",
     author="MyTraceLight Team and Contributors",
     author_email="hello@mytracelight.my.id",
     url="https://github.com/Endless-Creative-Corp/mytracelight-python",
     project_urls={
-        "Documentation": "https://mytracelight.my.id/docs",
+        "Documentation": "https://app.mytracelight.my.id/docs",
         "Changelog": "https://github.com/Endless-Creative-Corp/mytracelight-python/blob/main/CHANGELOG.md",
     },
     description="Python client for MyTraceLight (https://mytracelight.my.id)",

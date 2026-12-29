@@ -243,7 +243,7 @@ class LocalLambdaStack(Stack):
 
 class MyTraceLightServerForTesting:
     """
-    A simple MyTraceLight.io style server that accepts envelopes and stores them in a list.
+    A simple MyTraceLight style server that accepts envelopes and stores them in a list.
     """
 
     def __init__(self, host="0.0.0.0", port=9999, log_level="warning"):

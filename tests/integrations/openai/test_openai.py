@@ -328,7 +328,7 @@ def test_nonstreaming_chat_completion_no_sensitive_data(
     assert response == "the model response"
     mytracelight_sdk.flush()
     span = next(item.payload for item in items)
-    assert span["attributes"]["sentry.op"] == "gen_ai.chat"
+    assert span["attributes"]["mytracelight.op"] == "gen_ai.chat"
     assert span["attributes"][SPANDATA.GEN_AI_PROVIDER_NAME] == "openai"
     assert span["attributes"][SPANDATA.GEN_AI_RESPONSE_STREAMING] is False
 
@@ -478,7 +478,7 @@ def test_nonstreaming_chat_completion(
     assert response == "the model response"
     mytracelight_sdk.flush()
     span = next(item.payload for item in items)
-    assert span["attributes"]["sentry.op"] == "gen_ai.chat"
+    assert span["attributes"]["mytracelight.op"] == "gen_ai.chat"
     assert span["attributes"][SPANDATA.GEN_AI_PROVIDER_NAME] == "openai"
     assert span["attributes"][SPANDATA.GEN_AI_RESPONSE_STREAMING] is False
 
@@ -557,7 +557,7 @@ async def test_nonstreaming_chat_completion_async_no_sensitive_data(
     assert response == "the model response"
     mytracelight_sdk.flush()
     span = next(item.payload for item in items)
-    assert span["attributes"]["sentry.op"] == "gen_ai.chat"
+    assert span["attributes"]["mytracelight.op"] == "gen_ai.chat"
     assert span["attributes"][SPANDATA.GEN_AI_PROVIDER_NAME] == "openai"
     assert span["attributes"][SPANDATA.GEN_AI_RESPONSE_STREAMING] is False
 
@@ -705,7 +705,7 @@ async def test_nonstreaming_chat_completion_async(
     assert response == "the model response"
     mytracelight_sdk.flush()
     span = next(item.payload for item in items)
-    assert span["attributes"]["sentry.op"] == "gen_ai.chat"
+    assert span["attributes"]["mytracelight.op"] == "gen_ai.chat"
     assert span["attributes"][SPANDATA.GEN_AI_PROVIDER_NAME] == "openai"
     assert span["attributes"][SPANDATA.GEN_AI_RESPONSE_STREAMING] is False
 
@@ -839,7 +839,7 @@ def test_streaming_chat_completion_no_sensitive_data(
     assert response_string == "hello world"
     mytracelight_sdk.flush()
     span = next(item.payload for item in items)
-    assert span["attributes"]["sentry.op"] == "gen_ai.chat"
+    assert span["attributes"]["mytracelight.op"] == "gen_ai.chat"
     assert span["attributes"][SPANDATA.GEN_AI_PROVIDER_NAME] == "openai"
     assert span["attributes"][SPANDATA.GEN_AI_RESPONSE_STREAMING] is True
 
@@ -946,7 +946,7 @@ def test_streaming_chat_completion_with_usage_in_stream(
 
     mytracelight_sdk.flush()
     span = next(item.payload for item in items)
-    assert span["attributes"]["sentry.op"] == "gen_ai.chat"
+    assert span["attributes"]["mytracelight.op"] == "gen_ai.chat"
     assert span["attributes"]["gen_ai.usage.input_tokens"] == 20
     assert span["attributes"]["gen_ai.usage.output_tokens"] == 10
     assert span["attributes"]["gen_ai.usage.total_tokens"] == 30
@@ -1013,7 +1013,7 @@ def test_streaming_chat_completion_empty_content_preserves_token_usage(
 
     mytracelight_sdk.flush()
     span = next(item.payload for item in items)
-    assert span["attributes"]["sentry.op"] == "gen_ai.chat"
+    assert span["attributes"]["mytracelight.op"] == "gen_ai.chat"
     assert span["attributes"]["gen_ai.usage.input_tokens"] == 20
     assert "gen_ai.usage.output_tokens" not in span["attributes"]
     assert span["attributes"]["gen_ai.usage.total_tokens"] == 20
@@ -1084,7 +1084,7 @@ async def test_streaming_chat_completion_empty_content_preserves_token_usage_asy
 
     mytracelight_sdk.flush()
     span = next(item.payload for item in items)
-    assert span["attributes"]["sentry.op"] == "gen_ai.chat"
+    assert span["attributes"]["mytracelight.op"] == "gen_ai.chat"
     assert span["attributes"]["gen_ai.usage.input_tokens"] == 20
     assert "gen_ai.usage.output_tokens" not in span["attributes"]
     assert span["attributes"]["gen_ai.usage.total_tokens"] == 20
@@ -1174,7 +1174,7 @@ async def test_streaming_chat_completion_async_with_usage_in_stream(
 
     mytracelight_sdk.flush()
     span = next(item.payload for item in items)
-    assert span["attributes"]["sentry.op"] == "gen_ai.chat"
+    assert span["attributes"]["mytracelight.op"] == "gen_ai.chat"
     assert span["attributes"]["gen_ai.usage.input_tokens"] == 20
     assert span["attributes"]["gen_ai.usage.output_tokens"] == 10
     assert span["attributes"]["gen_ai.usage.total_tokens"] == 30
@@ -1361,7 +1361,7 @@ def test_streaming_chat_completion(
     assert response_string == "hello world"
     mytracelight_sdk.flush()
     span = next(item.payload for item in items)
-    assert span["attributes"]["sentry.op"] == "gen_ai.chat"
+    assert span["attributes"]["mytracelight.op"] == "gen_ai.chat"
     assert span["attributes"][SPANDATA.GEN_AI_PROVIDER_NAME] == "openai"
     assert span["attributes"][SPANDATA.GEN_AI_RESPONSE_STREAMING] is True
 
@@ -1504,7 +1504,7 @@ async def test_streaming_chat_completion_async_no_sensitive_data(
     assert response_string == "hello world"
     mytracelight_sdk.flush()
     span = next(item.payload for item in items)
-    assert span["attributes"]["sentry.op"] == "gen_ai.chat"
+    assert span["attributes"]["mytracelight.op"] == "gen_ai.chat"
     assert span["attributes"][SPANDATA.GEN_AI_PROVIDER_NAME] == "openai"
     assert span["attributes"][SPANDATA.GEN_AI_RESPONSE_STREAMING] is True
 
@@ -1720,7 +1720,7 @@ async def test_streaming_chat_completion_async(
     assert response_string == "hello world"
     mytracelight_sdk.flush()
     span = next(item.payload for item in items)
-    assert span["attributes"]["sentry.op"] == "gen_ai.chat"
+    assert span["attributes"]["mytracelight.op"] == "gen_ai.chat"
     assert span["attributes"][SPANDATA.GEN_AI_PROVIDER_NAME] == "openai"
     assert span["attributes"][SPANDATA.GEN_AI_RESPONSE_STREAMING] is True
 
@@ -1884,7 +1884,7 @@ def test_embeddings_create_no_sensitive_data(
 
     mytracelight_sdk.flush()
     span = next(item.payload for item in items)
-    assert span["attributes"]["sentry.op"] == "gen_ai.embeddings"
+    assert span["attributes"]["mytracelight.op"] == "gen_ai.embeddings"
     assert span["attributes"][SPANDATA.GEN_AI_PROVIDER_NAME] == "openai"
     assert span["attributes"][SPANDATA.GEN_AI_REQUEST_MODEL] == "text-embedding-3-large"
 
@@ -2004,7 +2004,7 @@ def test_embeddings_create(
 
     mytracelight_sdk.flush()
     span = next(item.payload for item in items)
-    assert span["attributes"]["sentry.op"] == "gen_ai.embeddings"
+    assert span["attributes"]["mytracelight.op"] == "gen_ai.embeddings"
     assert span["attributes"][SPANDATA.GEN_AI_PROVIDER_NAME] == "openai"
     assert span["attributes"][SPANDATA.GEN_AI_REQUEST_MODEL] == "text-embedding-3-large"
 
@@ -2057,7 +2057,7 @@ async def test_embeddings_create_async_no_sensitive_data(
 
     mytracelight_sdk.flush()
     span = next(item.payload for item in items)
-    assert span["attributes"]["sentry.op"] == "gen_ai.embeddings"
+    assert span["attributes"]["mytracelight.op"] == "gen_ai.embeddings"
     assert span["attributes"][SPANDATA.GEN_AI_PROVIDER_NAME] == "openai"
     assert span["attributes"][SPANDATA.GEN_AI_REQUEST_MODEL] == "text-embedding-3-large"
 
@@ -2178,7 +2178,7 @@ async def test_embeddings_create_async(
 
     mytracelight_sdk.flush()
     span = next(item.payload for item in items)
-    assert span["attributes"]["sentry.op"] == "gen_ai.embeddings"
+    assert span["attributes"]["mytracelight.op"] == "gen_ai.embeddings"
     assert span["attributes"][SPANDATA.GEN_AI_PROVIDER_NAME] == "openai"
     assert span["attributes"][SPANDATA.GEN_AI_REQUEST_MODEL] == "text-embedding-3-large"
 
@@ -2278,7 +2278,7 @@ def test_span_origin_nonstreaming_chat(
 
     mytracelight_sdk.flush()
     spans = [item.payload for item in items if item.type == "span"]
-    assert spans[0]["attributes"]["sentry.origin"] == "auto.ai.openai"
+    assert spans[0]["attributes"]["mytracelight.origin"] == "auto.ai.openai"
 
 
 @pytest.mark.asyncio
@@ -2315,7 +2315,7 @@ async def test_span_origin_nonstreaming_chat_async(
 
     mytracelight_sdk.flush()
     spans = [item.payload for item in items if item.type == "span"]
-    assert spans[0]["attributes"]["sentry.origin"] == "auto.ai.openai"
+    assert spans[0]["attributes"]["mytracelight.origin"] == "auto.ai.openai"
 
 
 def test_span_origin_streaming_chat(
@@ -2376,7 +2376,7 @@ def test_span_origin_streaming_chat(
 
     mytracelight_sdk.flush()
     spans = [item.payload for item in items if item.type == "span"]
-    assert spans[0]["attributes"]["sentry.origin"] == "auto.ai.openai"
+    assert spans[0]["attributes"]["mytracelight.origin"] == "auto.ai.openai"
 
 
 @pytest.mark.asyncio
@@ -2446,7 +2446,7 @@ async def test_span_origin_streaming_chat_async(
 
     mytracelight_sdk.flush()
     spans = [item.payload for item in items if item.type == "span"]
-    assert spans[0]["attributes"]["sentry.origin"] == "auto.ai.openai"
+    assert spans[0]["attributes"]["mytracelight.origin"] == "auto.ai.openai"
 
 
 def test_span_origin_embeddings(
@@ -2478,7 +2478,7 @@ def test_span_origin_embeddings(
 
     mytracelight_sdk.flush()
     spans = [item.payload for item in items if item.type == "span"]
-    assert spans[0]["attributes"]["sentry.origin"] == "auto.ai.openai"
+    assert spans[0]["attributes"]["mytracelight.origin"] == "auto.ai.openai"
 
 
 @pytest.mark.asyncio
@@ -2511,7 +2511,7 @@ async def test_span_origin_embeddings_async(
 
     mytracelight_sdk.flush()
     spans = [item.payload for item in items if item.type == "span"]
-    assert spans[0]["attributes"]["sentry.origin"] == "auto.ai.openai"
+    assert spans[0]["attributes"]["mytracelight.origin"] == "auto.ai.openai"
 
 
 @pytest.mark.skipif(
@@ -2863,8 +2863,8 @@ def test_ai_client_span_responses_api_no_sensitive_data(
         "gen_ai.usage.output_tokens": 10,
         SPANDATA.GEN_AI_USAGE_REASONING_OUTPUT_TOKENS: 8,
         "gen_ai.usage.total_tokens": 30,
-        "sentry.op": OP.GEN_AI_CHAT,
-        "sentry.origin": "auto.ai.openai",
+        "mytracelight.op": OP.GEN_AI_CHAT,
+        "mytracelight.origin": "auto.ai.openai",
     }
 
     for attr, value in expected_attributes.items():
@@ -3147,8 +3147,8 @@ def test_ai_client_span_responses_api(
         "gen_ai.request.messages": safe_serialize(expected_request_messages),
         "gen_ai.request.model": "gpt-4o",
         "gen_ai.response.text": "the model response",
-        "sentry.op": OP.GEN_AI_CHAT,
-        "sentry.origin": "auto.ai.openai",
+        "mytracelight.op": OP.GEN_AI_CHAT,
+        "mytracelight.origin": "auto.ai.openai",
     }
 
     if expected_system_instructions is not None:
@@ -3278,7 +3278,7 @@ def test_error_in_responses_api(
     # make sure the span where the error occurred is captured
     mytracelight_sdk.flush()
     spans = [item.payload for item in items if item.type == "span"]
-    assert spans[0]["attributes"]["sentry.op"] == OP.GEN_AI_CHAT
+    assert spans[0]["attributes"]["mytracelight.op"] == OP.GEN_AI_CHAT
 
     (error_event,) = (item.payload for item in items if item.type == "event")
 
@@ -3489,8 +3489,8 @@ async def test_ai_client_span_responses_async_api(
         SPANDATA.GEN_AI_USAGE_REASONING_OUTPUT_TOKENS: 8,
         "gen_ai.usage.total_tokens": 30,
         "gen_ai.response.text": "the model response",
-        "sentry.op": OP.GEN_AI_CHAT,
-        "sentry.origin": "auto.ai.openai",
+        "mytracelight.op": OP.GEN_AI_CHAT,
+        "mytracelight.origin": "auto.ai.openai",
     }
 
     if expected_system_instructions is not None:
@@ -3697,7 +3697,9 @@ async def test_ai_client_span_streaming_responses_async_api(
     mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     spans = [
-        span for span in spans if span["attributes"].get("sentry.op") == OP.GEN_AI_CHAT
+        span
+        for span in spans
+        if span["attributes"].get("mytracelight.op") == OP.GEN_AI_CHAT
     ]
 
     assert len(spans) == 1
@@ -3720,9 +3722,9 @@ async def test_ai_client_span_streaming_responses_async_api(
         "gen_ai.usage.total_tokens": 30,
         "gen_ai.request.model": "gpt-4o",
         "gen_ai.response.text": "hello world",
-        "sentry.environment": "production",
-        "sentry.op": OP.GEN_AI_CHAT,
-        "sentry.origin": "auto.ai.openai",
+        "mytracelight.environment": "production",
+        "mytracelight.op": OP.GEN_AI_CHAT,
+        "mytracelight.origin": "auto.ai.openai",
     }
 
     if expected_system_instructions is not None:
@@ -3768,7 +3770,7 @@ async def test_error_in_responses_async_api(
     # make sure the span where the error occurred is captured
     mytracelight_sdk.flush()
     spans = [item.payload for item in items if item.type == "span"]
-    assert spans[0]["attributes"]["sentry.op"] == OP.GEN_AI_CHAT
+    assert spans[0]["attributes"]["mytracelight.op"] == OP.GEN_AI_CHAT
 
     (error_event,) = (item.payload for item in items if item.type == "event")
 
@@ -3903,7 +3905,7 @@ def test_streaming_responses_api(
 
     mytracelight_sdk.flush()
     (span,) = (item.payload for item in items)
-    assert span["attributes"]["sentry.op"] == OP.GEN_AI_CHAT
+    assert span["attributes"]["mytracelight.op"] == OP.GEN_AI_CHAT
     assert span["attributes"][SPANDATA.GEN_AI_PROVIDER_NAME] == "openai"
     assert span["attributes"][SPANDATA.GEN_AI_REQUEST_MAX_TOKENS] == 100
     assert span["attributes"][SPANDATA.GEN_AI_REQUEST_TEMPERATURE] == 0.7
@@ -3971,7 +3973,7 @@ def test_streaming_responses_api_no_sensitive_data(
 
     mytracelight_sdk.flush()
     (span,) = (item.payload for item in items)
-    assert span["attributes"]["sentry.op"] == OP.GEN_AI_CHAT
+    assert span["attributes"]["mytracelight.op"] == OP.GEN_AI_CHAT
     assert span["attributes"][SPANDATA.GEN_AI_PROVIDER_NAME] == "openai"
     assert span["attributes"][SPANDATA.GEN_AI_REQUEST_MAX_TOKENS] == 100
     assert span["attributes"][SPANDATA.GEN_AI_REQUEST_TEMPERATURE] == 0.7
@@ -4039,7 +4041,7 @@ async def test_streaming_responses_api_async(
 
     mytracelight_sdk.flush()
     (span,) = (item.payload for item in items)
-    assert span["attributes"]["sentry.op"] == OP.GEN_AI_CHAT
+    assert span["attributes"]["mytracelight.op"] == OP.GEN_AI_CHAT
     assert span["attributes"][SPANDATA.GEN_AI_PROVIDER_NAME] == "openai"
     assert span["attributes"][SPANDATA.GEN_AI_REQUEST_MAX_TOKENS] == 100
     assert span["attributes"][SPANDATA.GEN_AI_REQUEST_TEMPERATURE] == 0.7
@@ -4107,7 +4109,7 @@ async def test_streaming_responses_api_async_no_sensitive_data(
 
     mytracelight_sdk.flush()
     (span,) = (item.payload for item in items)
-    assert span["attributes"]["sentry.op"] == OP.GEN_AI_CHAT
+    assert span["attributes"]["mytracelight.op"] == OP.GEN_AI_CHAT
     assert span["attributes"][SPANDATA.GEN_AI_PROVIDER_NAME] == "openai"
     assert span["attributes"][SPANDATA.GEN_AI_REQUEST_MAX_TOKENS] == 100
     assert span["attributes"][SPANDATA.GEN_AI_REQUEST_TEMPERATURE] == 0.7
@@ -4244,7 +4246,7 @@ def test_openai_message_role_mapping(
     # Verify that the span was created correctly
     mytracelight_sdk.flush()
     span = next(item.payload for item in items)
-    assert span["attributes"]["sentry.op"] == "gen_ai.chat"
+    assert span["attributes"]["mytracelight.op"] == "gen_ai.chat"
     assert SPANDATA.GEN_AI_REQUEST_MESSAGES in span["attributes"]
 
     stored_messages = json.loads(span["attributes"][SPANDATA.GEN_AI_REQUEST_MESSAGES])
@@ -4321,7 +4323,7 @@ def test_streaming_chat_completion_ttft(
 
     mytracelight_sdk.flush()
     span = next(item.payload for item in items)
-    assert span["attributes"]["sentry.op"] == "gen_ai.chat"
+    assert span["attributes"]["mytracelight.op"] == "gen_ai.chat"
 
     # Verify TTFT is captured
     assert SPANDATA.GEN_AI_RESPONSE_TIME_TO_FIRST_CHUNK in span["attributes"]
@@ -4403,7 +4405,7 @@ async def test_streaming_chat_completion_ttft_async(
 
     mytracelight_sdk.flush()
     span = next(item.payload for item in items)
-    assert span["attributes"]["sentry.op"] == "gen_ai.chat"
+    assert span["attributes"]["mytracelight.op"] == "gen_ai.chat"
 
     # Verify TTFT is captured
     assert SPANDATA.GEN_AI_RESPONSE_TIME_TO_FIRST_CHUNK in span["attributes"]
@@ -4452,7 +4454,7 @@ def test_streaming_responses_api_ttft(
 
     mytracelight_sdk.flush()
     span = next(item.payload for item in items)
-    assert span["attributes"]["sentry.op"] == OP.GEN_AI_CHAT
+    assert span["attributes"]["mytracelight.op"] == OP.GEN_AI_CHAT
 
     # Verify TTFT is captured
     assert SPANDATA.GEN_AI_RESPONSE_TIME_TO_FIRST_CHUNK in span["attributes"]
@@ -4503,7 +4505,7 @@ async def test_streaming_responses_api_ttft_async(
 
     mytracelight_sdk.flush()
     span = next(item.payload for item in items)
-    assert span["attributes"]["sentry.op"] == OP.GEN_AI_CHAT
+    assert span["attributes"]["mytracelight.op"] == OP.GEN_AI_CHAT
 
     # Verify TTFT is captured
     assert SPANDATA.GEN_AI_RESPONSE_TIME_TO_FIRST_CHUNK in span["attributes"]

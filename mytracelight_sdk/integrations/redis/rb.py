@@ -1,7 +1,5 @@
 """
 Instrumentation for Redis Blaster (rb)
-
-https://github.com/getsentry/rb
 """
 
 from mytracelight_sdk.integrations.redis._sync_common import patch_redis_client

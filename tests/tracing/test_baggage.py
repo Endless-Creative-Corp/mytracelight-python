@@ -22,9 +22,9 @@ def test_third_party_baggage():
 
 def test_mixed_baggage():
     header = (
-        "other-vendor-value-1=foo;bar;baz, sentry-trace_id=771a43a4192642f0b136d5159a501700, "
-        "sentry-public_key=49d0f7386ad645858ae85020e393bef3, sentry-sample_rate=0.01337, "
-        "sentry-user_id=Am%C3%A9lie, sentry-foo=bar, other-vendor-value-2=foo;bar;"
+        "other-vendor-value-1=foo;bar;baz, mytracelight-trace_id=771a43a4192642f0b136d5159a501700, "
+        "mytracelight-public_key=49d0f7386ad645858ae85020e393bef3, mytracelight-sample_rate=0.01337, "
+        "mytracelight-user_id=Am%C3%A9lie, mytracelight-foo=bar, other-vendor-value-2=foo;bar;"
     )
 
     baggage = Baggage.from_incoming_header(header)
@@ -53,25 +53,25 @@ def test_mixed_baggage():
     }
 
     assert baggage.serialize() == (
-        "sentry-trace_id=771a43a4192642f0b136d5159a501700,"
-        "sentry-public_key=49d0f7386ad645858ae85020e393bef3,"
-        "sentry-sample_rate=0.01337,sentry-user_id=Am%C3%A9lie,"
-        "sentry-foo=bar"
+        "mytracelight-trace_id=771a43a4192642f0b136d5159a501700,"
+        "mytracelight-public_key=49d0f7386ad645858ae85020e393bef3,"
+        "mytracelight-sample_rate=0.01337,mytracelight-user_id=Am%C3%A9lie,"
+        "mytracelight-foo=bar"
     )
 
     assert baggage.serialize(include_third_party=True) == (
-        "sentry-trace_id=771a43a4192642f0b136d5159a501700,"
-        "sentry-public_key=49d0f7386ad645858ae85020e393bef3,"
-        "sentry-sample_rate=0.01337,sentry-user_id=Am%C3%A9lie,sentry-foo=bar,"
+        "mytracelight-trace_id=771a43a4192642f0b136d5159a501700,"
+        "mytracelight-public_key=49d0f7386ad645858ae85020e393bef3,"
+        "mytracelight-sample_rate=0.01337,mytracelight-user_id=Am%C3%A9lie,mytracelight-foo=bar,"
         "other-vendor-value-1=foo;bar;baz,other-vendor-value-2=foo;bar;"
     )
 
 
 def test_mytracelight_only_baggage():
     header = (
-        "sentry-trace_id=771a43a4192642f0b136d5159a501700,"
-        "sentry-public_key=49d0f7386ad645858ae85020e393bef3,"
-        "sentry-sample_rate=0.01337"
+        "mytracelight-trace_id=771a43a4192642f0b136d5159a501700,"
+        "mytracelight-public_key=49d0f7386ad645858ae85020e393bef3,"
+        "mytracelight-sample_rate=0.01337"
     )
     baggage = Baggage.from_incoming_header(header)
 
@@ -82,9 +82,9 @@ def test_mytracelight_only_baggage():
     # with no third-party items, include_third_party should change nothing
     assert serialized == baggage.serialize()
     assert serialized == (
-        "sentry-trace_id=771a43a4192642f0b136d5159a501700,"
-        "sentry-public_key=49d0f7386ad645858ae85020e393bef3,"
-        "sentry-sample_rate=0.01337"
+        "mytracelight-trace_id=771a43a4192642f0b136d5159a501700,"
+        "mytracelight-public_key=49d0f7386ad645858ae85020e393bef3,"
+        "mytracelight-sample_rate=0.01337"
     )
 
 
@@ -101,8 +101,8 @@ def test_malformed_baggage():
 def test_baggage_with_optional_whitespace_around_equals():
     # W3C baggage allows optional whitespace around "=" in list members
     header = (
-        "sentry-trace_id = 771a43a4192642f0b136d5159a501700, "
-        "sentry-sample_rand= 0.5, other-vendor = foo"
+        "mytracelight-trace_id = 771a43a4192642f0b136d5159a501700, "
+        "mytracelight-sample_rand= 0.5, other-vendor = foo"
     )
 
     baggage = Baggage.from_incoming_header(header)
@@ -113,5 +113,5 @@ def test_baggage_with_optional_whitespace_around_equals():
     }
     assert baggage._sample_rand() == 0.5
     assert baggage.serialize() == (
-        "sentry-trace_id=771a43a4192642f0b136d5159a501700,sentry-sample_rand=0.5"
+        "mytracelight-trace_id=771a43a4192642f0b136d5159a501700,mytracelight-sample_rand=0.5"
     )

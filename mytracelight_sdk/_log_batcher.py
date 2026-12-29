@@ -21,7 +21,7 @@ class LogBatcher(Batcher["Log"]):
 
     TYPE = "log"
     CLIENT_REPORT_TYPE = "log_item"
-    CONTENT_TYPE = "application/vnd.sentry.items.log+json"
+    CONTENT_TYPE = "application/vnd.mytracelight.items.log+json"
 
     def __init__(
         self,
@@ -120,10 +120,10 @@ class LogBatcher(Batcher["Log"]):
 
     @staticmethod
     def _to_transport_format(item: "Log") -> "Any":
-        if "sentry.severity_number" not in item["attributes"]:
-            item["attributes"]["sentry.severity_number"] = item["severity_number"]
-        if "sentry.severity_text" not in item["attributes"]:
-            item["attributes"]["sentry.severity_text"] = item["severity_text"]
+        if "mytracelight.severity_number" not in item["attributes"]:
+            item["attributes"]["mytracelight.severity_number"] = item["severity_number"]
+        if "mytracelight.severity_text" not in item["attributes"]:
+            item["attributes"]["mytracelight.severity_text"] = item["severity_text"]
 
         res = {
             "timestamp": int(item["time_unix_nano"]) / 1.0e9,

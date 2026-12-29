@@ -475,7 +475,7 @@ def test_transactions(
         else "tests.integrations.tornado.test_tornado.CrashingHandler.post"
     )
     assert server_segment["name"] == expected_handler
-    assert server_segment["attributes"]["sentry.segment.name.source"] == "component"
+    assert server_segment["attributes"]["mytracelight.segment.name.source"] == "component"
     assert server_segment["attributes"]["http.request.method"] == "POST"
     assert server_segment["attributes"]["http.request.body.data"] == "heyoo"
     assert server_segment["attributes"]["http.response.status_code"] == code
@@ -700,7 +700,7 @@ def test_error_has_existing_trace_context_performance_enabled(
 ):
     """
     Check if a 'trace' context is added to events
-    from the incoming 'sentry-trace' header when performance monitoring is enabled.
+    from the incoming 'mytracelight-trace' header when performance monitoring is enabled.
     """
     mytracelight_init(
         integrations=[TornadoIntegration()],
@@ -713,7 +713,7 @@ def test_error_has_existing_trace_context_performance_enabled(
     parent_sampled = 1
     mytracelight_trace_header = "{}-{}-{}".format(trace_id, parent_span_id, parent_sampled)
 
-    headers = {"sentry-trace": mytracelight_trace_header}
+    headers = {"mytracelight-trace": mytracelight_trace_header}
 
     client = tornado_testcase(Application([(r"/hi", CrashingWithMessageHandler)]))
     client.fetch("/hi", headers=headers)
@@ -740,7 +740,7 @@ def test_error_has_existing_trace_context_performance_disabled(
 ):
     """
     Check if a 'trace' context is added to events
-    from the incoming 'sentry-trace' header when performance monitoring is disabled.
+    from the incoming 'mytracelight-trace' header when performance monitoring is disabled.
     """
     mytracelight_init(
         integrations=[TornadoIntegration()],
@@ -753,7 +753,7 @@ def test_error_has_existing_trace_context_performance_disabled(
     parent_sampled = 1
     mytracelight_trace_header = "{}-{}-{}".format(trace_id, parent_span_id, parent_sampled)
 
-    headers = {"sentry-trace": mytracelight_trace_header}
+    headers = {"mytracelight-trace": mytracelight_trace_header}
 
     client = tornado_testcase(Application([(r"/hi", CrashingWithMessageHandler)]))
     client.fetch("/hi", headers=headers)
@@ -794,7 +794,7 @@ def test_span_origin(
     mytracelight_sdk.flush()
 
     (segment,) = [i.payload for i in items]
-    assert segment["attributes"]["sentry.origin"] == "auto.http.tornado"
+    assert segment["attributes"]["mytracelight.origin"] == "auto.http.tornado"
 
 
 @pytest.mark.parametrize("data_collection, expect_ip", DATA_COLLECTION_USER_INFO_CASES)
@@ -844,7 +844,7 @@ def test_client_address_span_attribute_data_collection(
     (server_span,) = [
         item.payload
         for item in items
-        if item.payload["attributes"].get("sentry.origin") == "auto.http.tornado"
+        if item.payload["attributes"].get("mytracelight.origin") == "auto.http.tornado"
     ]
 
     if expect_ip:

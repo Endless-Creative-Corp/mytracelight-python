@@ -296,19 +296,19 @@ class HttpTransportCore(Transport):
     def _update_rate_limits(
         self: "Self", response: "Union[urllib3.BaseHTTPResponse, httpcore.Response]"
     ) -> None:
-        # new sentries with more rate limit insights.  We honor this header
+        # newer servers send more rate limit insights.  We honor this header
         # no matter of the status code to update our internal rate limits.
-        header = self._get_header_value(response, "x-sentry-rate-limits")
+        header = self._get_header_value(response, "x-mytracelight-rate-limits")
         if header:
-            logger.warning("Rate-limited via x-sentry-rate-limits")
+            logger.warning("Rate-limited via x-mytracelight-rate-limits")
             for category, until in _parse_rate_limits(header):
                 self._disabled_until[category] = max(
                     until, self._disabled_until.get(category, until)
                 )
 
-        # old sentries only communicate global rate limit hits via the
+        # older servers only communicate global rate limit hits via the
         # retry-after header on 429.  This header can also be emitted on new
-        # sentries if a proxy in front wants to globally slow things down.
+        # servers if a proxy in front wants to globally slow things down.
         elif response.status == 429:
             logger.warning("Rate-limited via 429")
             retry_after_value = self._get_header_value(response, "Retry-After")
@@ -364,7 +364,7 @@ class HttpTransportCore(Transport):
             # if we hit a 429.  Something was rate limited but we already
             # acted on this in `self._update_rate_limits`.  Note that we
             # do not want to record event loss here as we will have recorded
-            # an outcome in relay already.
+            # an outcome on the server already.
             self.on_dropped_event("status_429")
             pass
 
@@ -385,7 +385,7 @@ class HttpTransportCore(Transport):
         headers.update(
             {
                 "User-Agent": str(self._auth.client),
-                "X-Sentry-Auth": str(self._auth.to_header()),
+                "X-MyTraceLight-Auth": str(self._auth.to_header()),
             }
         )
 
@@ -482,7 +482,7 @@ class HttpTransportCore(Transport):
         )
 
         headers: "Dict[str, str]" = {
-            "Content-Type": "application/x-sentry-envelope",
+            "Content-Type": "application/x-mytracelight-envelope",
         }
         if content_encoding:
             headers["Content-Encoding"] = content_encoding

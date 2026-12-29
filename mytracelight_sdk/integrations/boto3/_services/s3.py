@@ -22,7 +22,6 @@ if TYPE_CHECKING:
     from mytracelight_sdk.traces import Span
 
 # s3 object apis get `object.*` ops, every other s3 api, e.g. `ListBuckets`, keeps the default `rpc`.
-# https://github.com/getsentry/sentry-conventions/blob/main/model/op/object.json
 _OBJECT_OPS: "Dict[str, str]" = {
     "GetObject": OP.OBJECT_GET,
     "HeadObject": OP.OBJECT_HEAD,

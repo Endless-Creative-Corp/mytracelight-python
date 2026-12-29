@@ -100,7 +100,7 @@ class ShouldBeIncludedTestCase:
 def test_should_be_included(
     test_case: "ShouldBeIncludedTestCase", expected: bool
 ) -> None:
-    """Checking logic, see: https://github.com/Endless-Creative-Corp/mytracelight-python/issues/3312"""
+    """Checks the in_app include/exclude logic."""
     kwargs = asdict(test_case)
     kwargs.pop("id")
     assert _should_be_included(**kwargs) == expected
@@ -112,13 +112,13 @@ def test_should_be_included(
         ("", ""),
         ("foo=bar", "foo=bar"),
         (" foo=bar, baz =  qux ", " foo=bar, baz =  qux "),
-        ("sentry-trace_id=123", ""),
-        ("  sentry-trace_id = 123  ", ""),
-        ("sentry-trace_id=123,sentry-public_key=456", ""),
-        ("foo=bar,sentry-trace_id=123", "foo=bar"),
-        ("foo=bar,sentry-trace_id=123,baz=qux", "foo=bar,baz=qux"),
+        ("mytracelight-trace_id=123", ""),
+        ("  mytracelight-trace_id = 123  ", ""),
+        ("mytracelight-trace_id=123,mytracelight-public_key=456", ""),
+        ("foo=bar,mytracelight-trace_id=123", "foo=bar"),
+        ("foo=bar,mytracelight-trace_id=123,baz=qux", "foo=bar,baz=qux"),
         (
-            "foo=bar,sentry-trace_id=123,baz=qux,sentry-public_key=456",
+            "foo=bar,mytracelight-trace_id=123,baz=qux,mytracelight-public_key=456",
             "foo=bar,baz=qux",
         ),
     ),
@@ -134,15 +134,15 @@ def test_strip_mytracelight_baggage(header, expected):
         (Baggage(mytracelight_items={}, mutable=False), '<Baggage "", mutable=False>'),
         (
             Baggage(mytracelight_items={"foo": "bar"}),
-            '<Baggage "sentry-foo=bar", mutable=True>',
+            '<Baggage "mytracelight-foo=bar", mutable=True>',
         ),
         (
             Baggage(mytracelight_items={"foo": "bar"}, mutable=False),
-            '<Baggage "sentry-foo=bar", mutable=False>',
+            '<Baggage "mytracelight-foo=bar", mutable=False>',
         ),
         (
             Baggage(mytracelight_items={"foo": "bar"}, third_party_items="asdf=1234,"),
-            '<Baggage "sentry-foo=bar,asdf=1234,", mutable=True>',
+            '<Baggage "mytracelight-foo=bar,asdf=1234,", mutable=True>',
         ),
         (
             Baggage(
@@ -150,7 +150,7 @@ def test_strip_mytracelight_baggage(header, expected):
                 third_party_items="asdf=1234,",
                 mutable=False,
             ),
-            '<Baggage "sentry-foo=bar,asdf=1234,", mutable=False>',
+            '<Baggage "mytracelight-foo=bar,asdf=1234,", mutable=False>',
         ),
     ),
 )
@@ -169,35 +169,35 @@ def test_baggage_repr(baggage, expected_repr):
     (
         # continue cases when strict_trace_continuation=False
         (
-            "sentry-trace_id=771a43a4192642f0b136d5159a501700, sentry-org_id=1234",
+            "mytracelight-trace_id=771a43a4192642f0b136d5159a501700, mytracelight-org_id=1234",
             "https://mysecret@o1234.ingest.mytracelight.my.id/12312012",
             None,
             False,
             True,
         ),
         (
-            "sentry-trace_id=771a43a4192642f0b136d5159a501700",
+            "mytracelight-trace_id=771a43a4192642f0b136d5159a501700",
             "https://mysecret@o1234.ingest.mytracelight.my.id/12312012",
             None,
             False,
             True,
         ),
         (
-            "sentry-trace_id=771a43a4192642f0b136d5159a501700, sentry-org_id=1234",
+            "mytracelight-trace_id=771a43a4192642f0b136d5159a501700, mytracelight-org_id=1234",
             None,
             None,
             False,
             True,
         ),
         (
-            "sentry-trace_id=771a43a4192642f0b136d5159a501700, sentry-org_id=1234",
+            "mytracelight-trace_id=771a43a4192642f0b136d5159a501700, mytracelight-org_id=1234",
             None,
             "1234",
             False,
             True,
         ),
         (
-            "sentry-trace_id=771a43a4192642f0b136d5159a501700, sentry-org_id=1234",
+            "mytracelight-trace_id=771a43a4192642f0b136d5159a501700, mytracelight-org_id=1234",
             "https://mysecret@not_org_id.ingest.mytracelight.my.id/12312012",
             None,
             False,
@@ -205,14 +205,14 @@ def test_baggage_repr(baggage, expected_repr):
         ),
         # start new cases when strict_trace_continuation=False
         (
-            "sentry-trace_id=771a43a4192642f0b136d5159a501700, sentry-org_id=1234",
+            "mytracelight-trace_id=771a43a4192642f0b136d5159a501700, mytracelight-org_id=1234",
             "https://mysecret@o9999.ingest.mytracelight.my.id/12312012",
             None,
             False,
             False,
         ),
         (
-            "sentry-trace_id=771a43a4192642f0b136d5159a501700, sentry-org_id=1234",
+            "mytracelight-trace_id=771a43a4192642f0b136d5159a501700, mytracelight-org_id=1234",
             "https://mysecret@o1234.ingest.mytracelight.my.id/12312012",
             "9999",
             False,
@@ -220,44 +220,44 @@ def test_baggage_repr(baggage, expected_repr):
         ),
         # continue cases when strict_trace_continuation=True
         (
-            "sentry-trace_id=771a43a4192642f0b136d5159a501700, sentry-org_id=1234",
+            "mytracelight-trace_id=771a43a4192642f0b136d5159a501700, mytracelight-org_id=1234",
             "https://mysecret@o1234.ingest.mytracelight.my.id/12312012",
             None,
             True,
             True,
         ),
-        ("sentry-trace_id=771a43a4192642f0b136d5159a501700", None, None, True, True),
+        ("mytracelight-trace_id=771a43a4192642f0b136d5159a501700", None, None, True, True),
         # start new cases when strict_trace_continuation=True
         (
-            "sentry-trace_id=771a43a4192642f0b136d5159a501700",
+            "mytracelight-trace_id=771a43a4192642f0b136d5159a501700",
             "https://mysecret@o1234.ingest.mytracelight.my.id/12312012",
             None,
             True,
             False,
         ),
         (
-            "sentry-trace_id=771a43a4192642f0b136d5159a501700, sentry-org_id=1234",
+            "mytracelight-trace_id=771a43a4192642f0b136d5159a501700, mytracelight-org_id=1234",
             None,
             None,
             True,
             False,
         ),
         (
-            "sentry-trace_id=771a43a4192642f0b136d5159a501700, sentry-org_id=1234",
+            "mytracelight-trace_id=771a43a4192642f0b136d5159a501700, mytracelight-org_id=1234",
             "https://mysecret@not_org_id.ingest.mytracelight.my.id/12312012",
             None,
             True,
             False,
         ),
         (
-            "sentry-trace_id=771a43a4192642f0b136d5159a501700, sentry-org_id=1234",
+            "mytracelight-trace_id=771a43a4192642f0b136d5159a501700, mytracelight-org_id=1234",
             "https://mysecret@o9999.ingest.mytracelight.my.id/12312012",
             None,
             True,
             False,
         ),
         (
-            "sentry-trace_id=771a43a4192642f0b136d5159a501700, sentry-org_id=1234",
+            "mytracelight-trace_id=771a43a4192642f0b136d5159a501700, mytracelight-org_id=1234",
             "https://mysecret@o1234.ingest.mytracelight.my.id/12312012",
             "9999",
             True,
@@ -287,7 +287,7 @@ def test_should_continue_trace(
 
 def test_baggage_from_incoming_header_value_with_equals_sign():
     # Baggage values that legitimately contain '=' (e.g. base64) must not be dropped
-    header = "sentry-release=v1.0==1,sentry-trace_id=abc123"
+    header = "mytracelight-release=v1.0==1,mytracelight-trace_id=abc123"
     baggage = Baggage.from_incoming_header(header)
     assert baggage.mytracelight_items == {"release": "v1.0==1", "trace_id": "abc123"}
 

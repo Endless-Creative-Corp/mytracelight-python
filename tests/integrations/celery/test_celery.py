@@ -289,7 +289,7 @@ def test_transaction_events(
 
     assert execution_span["name"] == "dummy_task"
     assert execution_span["is_segment"] is True
-    assert execution_span["attributes"]["sentry.segment.name.source"] == "task"
+    assert execution_span["attributes"]["mytracelight.segment.name.source"] == "task"
     assert execution_span["trace_id"] == span.trace_id
     if task_fails:
         assert execution_span["status"] == "error"
@@ -298,15 +298,15 @@ def test_transaction_events(
 
     assert process_span["name"] == "dummy_task"
     assert process_span["trace_id"] == span.trace_id
-    assert process_span["attributes"]["sentry.op"] == OP.QUEUE_PROCESS
+    assert process_span["attributes"]["mytracelight.op"] == OP.QUEUE_PROCESS
     assert process_span["parent_span_id"] == execution_span["span_id"]
 
     assert submission_span["name"] == "submission"
     assert submission_span["is_segment"] is True
 
     assert submit_span["name"] == "dummy_task"
-    assert submit_span["attributes"]["sentry.op"] == OP.QUEUE_PUBLISH
-    assert submit_span["attributes"]["sentry.origin"] == "auto.queue.celery"
+    assert submit_span["attributes"]["mytracelight.op"] == OP.QUEUE_PUBLISH
+    assert submit_span["attributes"]["mytracelight.origin"] == "auto.queue.celery"
     assert submit_span["parent_span_id"] == submission_span["span_id"] == span.span_id
     assert submit_span["trace_id"] == span.trace_id
 
@@ -316,8 +316,6 @@ def test_no_double_patching(celery):
 
     We used to have a bug in the Celery integration where its monkeypatching
     was repeated for every task invocation, leading to stackoverflows.
-
-    See https://github.com/Endless-Creative-Corp/mytracelight-python/issues/265
     """
 
     @celery.task(name="dummy_task")
@@ -435,7 +433,7 @@ def test_control_flow_exceptions_not_errors(init_celery, capture_items, exceptio
     assert not [item for item in items if item.type == "event"]
 
     process_span, execution_span = [item.payload for item in items]
-    assert process_span["attributes"]["sentry.op"] == OP.QUEUE_PROCESS
+    assert process_span["attributes"]["mytracelight.op"] == OP.QUEUE_PROCESS
     assert process_span["status"] == "ok"
     assert execution_span["is_segment"] is True
     assert execution_span["status"] == "ok"
@@ -551,7 +549,7 @@ def test_task_headers(celery):
 
     expected_headers = mytracelight_crons_setup.copy()
     # Newly added headers
-    expected_headers["sentry-trace"] = mock.ANY
+    expected_headers["mytracelight-trace"] = mock.ANY
     expected_headers["baggage"] = mock.ANY
     expected_headers["mytracelight-task-enqueued-time"] = mock.ANY
 
@@ -575,14 +573,14 @@ def test_baggage_propagation(init_celery):
 
             assert sorted(result["baggage"].split(",")) == sorted(
                 [
-                    "sentry-release=abcdef",
-                    "sentry-trace_id={}".format(segment.trace_id),
-                    "sentry-environment=production",
-                    "sentry-sample_rand=0.500000",
-                    "sentry-sample_rate=1.0",
-                    "sentry-sampled=true",
+                    "mytracelight-release=abcdef",
+                    "mytracelight-trace_id={}".format(segment.trace_id),
+                    "mytracelight-environment=production",
+                    "mytracelight-sample_rand=0.500000",
+                    "mytracelight-sample_rate=1.0",
+                    "mytracelight-sampled=true",
                     "custom=value",
-                    "sentry-transaction=segment",
+                    "mytracelight-transaction=segment",
                 ]
             )
 
@@ -627,7 +625,7 @@ def test_apply_async_manually_span(mytracelight_init):
 
     def dummy_function(*args, **kwargs):
         headers = kwargs.get("headers")
-        assert "sentry-trace" in headers
+        assert "mytracelight-trace" in headers
         assert "baggage" in headers
 
     wrapped = _wrap_task_run(dummy_function)
@@ -810,7 +808,7 @@ def test_producer_span_data(system, monkeypatch, mytracelight_init, capture_item
 
     span_items = [item.payload for item in items]
     publish_span = next(
-        s for s in span_items if s["attributes"].get("sentry.op") == OP.QUEUE_PUBLISH
+        s for s in span_items if s["attributes"].get("mytracelight.op") == OP.QUEUE_PUBLISH
     )
 
     assert publish_span["attributes"]["messaging.system"] == system
@@ -856,8 +854,8 @@ def tests_span_origin_consumer(init_celery, capture_items):
     mytracelight_sdk.flush()
 
     process_span, execution_span = items
-    assert execution_span.payload["attributes"]["sentry.origin"] == "auto.queue.celery"
-    assert process_span.payload["attributes"]["sentry.origin"] == "auto.queue.celery"
+    assert execution_span.payload["attributes"]["mytracelight.origin"] == "auto.queue.celery"
+    assert process_span.payload["attributes"]["mytracelight.origin"] == "auto.queue.celery"
 
 
 def tests_span_origin_producer(monkeypatch, mytracelight_init, capture_items):
@@ -886,10 +884,10 @@ def tests_span_origin_producer(monkeypatch, mytracelight_init, capture_items):
 
     parent = items.pop(-1).payload
     assert parent["name"] == "custom parent"
-    assert parent["attributes"]["sentry.origin"] == "manual"
+    assert parent["attributes"]["mytracelight.origin"] == "manual"
 
     for item in items:
-        assert item.payload["attributes"]["sentry.origin"] == "auto.queue.celery"
+        assert item.payload["attributes"]["mytracelight.origin"] == "auto.queue.celery"
 
     monkeypatch.setattr(kombu.messaging.Producer, "_publish", old_publish)
 
@@ -922,18 +920,18 @@ def test_send_task_wrapped(
     assert kwargs["kwargs"] == {"foo": "bar"}
     assert set(kwargs["headers"].keys()) == {
         "mytracelight-task-enqueued-time",
-        "sentry-trace",
+        "mytracelight-trace",
         "baggage",
         "headers",
     }
     assert set(kwargs["headers"]["headers"].keys()) == {
-        "sentry-trace",
+        "mytracelight-trace",
         "baggage",
         "mytracelight-task-enqueued-time",
     }
     assert (
-        kwargs["headers"]["sentry-trace"]
-        == kwargs["headers"]["headers"]["sentry-trace"]
+        kwargs["headers"]["mytracelight-trace"]
+        == kwargs["headers"]["headers"]["mytracelight-trace"]
     )
 
     submit_span, outer = [item.payload for item in items]
@@ -942,15 +940,13 @@ def test_send_task_wrapped(
     assert outer["is_segment"] is True
 
     assert submit_span["name"] == "very_creative_task_name"
-    assert submit_span["attributes"]["sentry.op"] == OP.QUEUE_PUBLISH
+    assert submit_span["attributes"]["mytracelight.op"] == OP.QUEUE_PUBLISH
     assert submit_span["trace_id"] == outer_span.trace_id
-    assert submit_span["trace_id"] == kwargs["headers"]["sentry-trace"].split("-")[0]
+    assert submit_span["trace_id"] == kwargs["headers"]["mytracelight-trace"].split("-")[0]
 
 
 def test_user_custom_headers_accessible_in_task(init_celery):
     """
-    Regression test for https://github.com/Endless-Creative-Corp/mytracelight-python/issues/5566
-
     User-provided custom headers passed to apply_async() must be accessible
     via task.request.headers on the worker side.
     """

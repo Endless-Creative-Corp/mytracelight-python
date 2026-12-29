@@ -22,8 +22,7 @@ def parse_json(data: "Union[bytes, str]") -> "Any":
 class Envelope:
     """
     Represents a MyTraceLight Envelope. The calling code is responsible for adhering to the constraints
-    documented in the MyTraceLight docs: https://docs.mytracelight.my.id/develop/sdk/envelopes/#data-model. In particular,
-    each envelope may have at most one Item with type "event".
+    of the envelope format. In particular, each envelope may have at most one Item with type "event".
     """
 
     def __init__(

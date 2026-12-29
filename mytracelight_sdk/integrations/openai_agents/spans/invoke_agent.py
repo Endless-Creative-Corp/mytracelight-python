@@ -25,8 +25,8 @@ def invoke_agent_span(
     span = mytracelight_sdk.start_span(
         name=f"invoke_agent {agent.name}",
         attributes={
-            "sentry.op": OP.GEN_AI_INVOKE_AGENT,
-            "sentry.origin": SPAN_ORIGIN,
+            "mytracelight.op": OP.GEN_AI_INVOKE_AGENT,
+            "mytracelight.origin": SPAN_ORIGIN,
             SPANDATA.GEN_AI_OPERATION_NAME: "invoke_agent",
         },
     )

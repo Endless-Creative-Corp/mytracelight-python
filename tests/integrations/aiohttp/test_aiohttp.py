@@ -66,7 +66,7 @@ async def test_basic(mytracelight_init, aiohttp_client, capture_events):
         "Host": host,
         "User-Agent": request["headers"]["User-Agent"],
         "baggage": mock.ANY,
-        "sentry-trace": mock.ANY,
+        "mytracelight-trace": mock.ANY,
     }
 
 
@@ -464,7 +464,7 @@ async def test_trace_from_headers_if_performance_enabled(
     client = await aiohttp_client(app)
     resp = await client.get("/")
 
-    mytracelight_trace_header = resp.request_info.headers.get("sentry-trace")
+    mytracelight_trace_header = resp.request_info.headers.get("mytracelight-trace")
     trace_id = mytracelight_trace_header.split("-")[0]
 
     assert resp.status == 500
@@ -514,11 +514,11 @@ async def test_trace_from_headers_if_performance_disabled(
 
     events = capture_events()
 
-    # The aiohttp_client is instrumented so will generate the sentry-trace header and add request.
-    # Get the sentry-trace header from the request so we can later compare with transaction events.
+    # The aiohttp_client is instrumented so will generate the mytracelight-trace header and add request.
+    # Get the mytracelight-trace header from the request so we can later compare with transaction events.
     client = await aiohttp_client(app)
     resp = await client.get("/")
-    mytracelight_trace_header = resp.request_info.headers.get("sentry-trace")
+    mytracelight_trace_header = resp.request_info.headers.get("mytracelight-trace")
     trace_id = mytracelight_trace_header.split("-")[0]
 
     assert resp.status == 500
@@ -686,7 +686,7 @@ async def test_outgoing_trace_headers_adds_missing_unsigned_propagation_headers(
     with mytracelight_sdk.start_span(
         name="/interactions/other-dogs/new-dog",
         attributes={
-            "sentry.op": "greeting.sniff",
+            "mytracelight.op": "greeting.sniff",
         },
     ):
         client = await aiohttp_client(raw_server)
@@ -695,17 +695,17 @@ async def test_outgoing_trace_headers_adds_missing_unsigned_propagation_headers(
     mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     (request_span,) = (
-        span for span in spans if span["attributes"].get("sentry.op") == "http.client"
+        span for span in spans if span["attributes"].get("mytracelight.op") == "http.client"
     )
 
     assert resp.request_info.headers[
-        "sentry-trace"
+        "mytracelight-trace"
     ] == "{trace_id}-{parent_span_id}-{sampled}".format(
         trace_id=request_span["trace_id"],
         parent_span_id=request_span["span_id"],
         sampled=1,
     )
-    assert resp.request_info.headers["baggage"].count("sentry-trace_id=") == 1
+    assert resp.request_info.headers["baggage"].count("mytracelight-trace_id=") == 1
 
 
 @pytest.mark.asyncio
@@ -732,14 +732,14 @@ async def test_outgoing_trace_headers_appends_baggage_but_preserves_mytracelight
                 "/",
                 headers={
                     "bagGage": "custom=value",
-                    "Sentry-Trace": "existing-trace",
+                    "MyTraceLight-Trace": "existing-trace",
                 },
             )
 
             baggage = resp.request_info.headers["baggage"]
             assert baggage.startswith("custom=value,")
-            assert "sentry-sample_rand=0.500000" in baggage
-            assert "sentry-sampled=true" in baggage
+            assert "mytracelight-sample_rand=0.500000" in baggage
+            assert "mytracelight-sampled=true" in baggage
 
 
 @pytest.mark.asyncio
@@ -747,12 +747,12 @@ async def test_outgoing_trace_headers_appends_baggage_but_preserves_mytracelight
     "signed_headers,baggage",
     [
         # both propagation headers are named in `SignedHeaders`.
-        ("baggage;host;sentry-trace", "vendor=value"),
+        ("baggage;host;mytracelight-trace", "vendor=value"),
         # botocore 1.43.115+ never signs `baggage`; MyTraceLight members were merged by
         # the boto3 integration before signing.
         (
-            "host;sentry-trace",
-            "vendor=value,sentry-trace_id=existing,sentry-sampled=true",
+            "host;mytracelight-trace",
+            "vendor=value,mytracelight-trace_id=existing,mytracelight-sampled=true",
         ),
     ],
 )
@@ -781,7 +781,7 @@ async def test_outgoing_trace_headers_preserves_existing_propagation_headers(
             "/",
             headers={
                 "baggage": baggage,
-                "sentry-trace": "existing-trace",
+                "mytracelight-trace": "existing-trace",
                 "Authorization": authorization,
             },
         )
@@ -789,8 +789,8 @@ async def test_outgoing_trace_headers_preserves_existing_propagation_headers(
     headers = resp.request_info.headers
     # signed `baggage` or `baggage` with MyTraceLight members: leave as-is.
     assert headers["baggage"] == baggage
-    # signed `sentry-trace`: leave as-is.
-    assert headers["sentry-trace"] == "existing-trace"
+    # signed `mytracelight-trace`: leave as-is.
+    assert headers["mytracelight-trace"] == "existing-trace"
 
 
 @pytest.mark.asyncio
@@ -824,8 +824,8 @@ async def test_outgoing_trace_headers_preserves_query_signed_baggage(
     headers = resp.request_info.headers
     # query-signed `baggage`: leave as-is.
     assert headers["baggage"] == "vendor=value"
-    # unsigned `sentry-trace`: add it.
-    assert "sentry-trace" in headers
+    # unsigned `mytracelight-trace`: add it.
+    assert "mytracelight-trace" in headers
 
 
 @pytest.mark.asyncio
@@ -1174,8 +1174,8 @@ async def test_span_origin(
     mytracelight_sdk.flush()
 
     (span, segment) = [item.payload for item in items]
-    assert span["attributes"]["sentry.origin"] == "auto.http.aiohttp"
-    assert segment["attributes"]["sentry.origin"] == "auto.http.aiohttp"
+    assert span["attributes"]["mytracelight.origin"] == "auto.http.aiohttp"
+    assert segment["attributes"]["mytracelight.origin"] == "auto.http.aiohttp"
 
 
 @pytest.mark.parametrize(
@@ -1327,10 +1327,10 @@ async def test_tracing(mytracelight_init, aiohttp_client, capture_items):
 
     assert server_span["is_segment"] is True
     assert server_span["name"] == "/"
-    assert server_span["attributes"]["sentry.op"] == "http.server"
-    assert server_span["attributes"]["sentry.origin"] == "auto.http.aiohttp"
+    assert server_span["attributes"]["mytracelight.op"] == "http.server"
+    assert server_span["attributes"]["mytracelight.origin"] == "auto.http.aiohttp"
     assert server_span["attributes"]["http.response.status_code"] == 200
-    assert server_span["attributes"]["sentry.segment.name.source"] == "route"
+    assert server_span["attributes"]["mytracelight.segment.name.source"] == "route"
     assert server_span["status"] == "ok"
     # No query string on the request, so the attribute should be omitted.
     assert "url.query" not in server_span["attributes"]
@@ -1379,7 +1379,7 @@ async def test_user_address_with_data_collection(
     mytracelight_sdk.flush()
 
     (server_span,) = [item.payload for item in items]
-    assert server_span["attributes"]["sentry.origin"] == "auto.http.aiohttp"
+    assert server_span["attributes"]["mytracelight.origin"] == "auto.http.aiohttp"
 
     if expect_ip:
         assert server_span["attributes"]["client.address"] == "127.0.0.1"
@@ -1459,7 +1459,7 @@ async def test_transaction_style(
 
     assert server_segment["name"] == "/{var}"
     assert server_segment["is_segment"]
-    assert server_segment["attributes"]["sentry.segment.name.source"] == "route"
+    assert server_segment["attributes"]["mytracelight.segment.name.source"] == "route"
 
 
 @pytest.mark.asyncio
@@ -1530,7 +1530,7 @@ async def test_server_error(mytracelight_init, aiohttp_client, capture_items):
     # The integration's generic Exception path reraises without recording
     # http.response.status_code on the server span. Span.__exit__
     # observes the propagating exception and sets status to "error".
-    assert server_span["attributes"]["sentry.op"] == "http.server"
+    assert server_span["attributes"]["mytracelight.op"] == "http.server"
     assert "http.response.status_code" not in server_span["attributes"]
     assert server_span["status"] == "error"
 
@@ -1559,7 +1559,7 @@ async def test_http_exception(mytracelight_init, aiohttp_client, capture_items):
     assert len(items) == 1
     (server_span,) = [item.payload for item in items]
 
-    assert server_span["attributes"]["sentry.op"] == "http.server"
+    assert server_span["attributes"]["mytracelight.op"] == "http.server"
     assert server_span["attributes"]["http.response.status_code"] == 403
     assert server_span["status"] == "error"
 
@@ -1590,7 +1590,7 @@ async def test_http_exception_ok_status_not_overridden(
     assert len(items) == 1
     (server_span,) = [item.payload for item in items]
 
-    assert server_span["attributes"]["sentry.op"] == "http.server"
+    assert server_span["attributes"]["mytracelight.op"] == "http.server"
     assert server_span["attributes"]["http.response.status_code"] == 302
     assert server_span["status"] == "ok"
 
@@ -1647,12 +1647,12 @@ async def test_outgoing_client_span(
     inner_client_span = items[0].payload
     server_span = items[1].payload
 
-    assert server_span["attributes"]["sentry.op"] == "http.server"
+    assert server_span["attributes"]["mytracelight.op"] == "http.server"
 
     assert inner_client_span["is_segment"] is False
     assert inner_client_span["name"].startswith("GET ")
-    assert inner_client_span["attributes"]["sentry.op"] == "http.client"
-    assert inner_client_span["attributes"]["sentry.origin"] == "auto.http.aiohttp"
+    assert inner_client_span["attributes"]["mytracelight.op"] == "http.client"
+    assert inner_client_span["attributes"]["mytracelight.origin"] == "auto.http.aiohttp"
     assert inner_client_span["attributes"]["http.request.method"] == "GET"
     assert inner_client_span["attributes"]["http.response.status_code"] == 200
     assert inner_client_span["status"] == "ok"
@@ -1695,7 +1695,7 @@ async def test_outgoing_trace_headers(
 
     # Even though no span is created, the trace propagation headers must still
     # be added to the outgoing request so the trace is not broken.
-    assert "sentry-trace" in resp.request_info.headers
+    assert "mytracelight-trace" in resp.request_info.headers
     assert "baggage" in resp.request_info.headers
 
 
@@ -1733,8 +1733,8 @@ async def test_user_ip_address_on_all_spans(
 
     child_span, server_span = [item.payload for item in items]
 
-    assert server_span["attributes"]["sentry.segment.name.source"] == "route"
-    assert "sentry.segment.name.source" not in child_span["attributes"]
+    assert server_span["attributes"]["mytracelight.segment.name.source"] == "route"
+    assert "mytracelight.segment.name.source" not in child_span["attributes"]
 
     if expect_user_info:
         assert server_span["attributes"]["user.ip_address"] == "127.0.0.1"

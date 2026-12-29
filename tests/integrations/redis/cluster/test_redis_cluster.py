@@ -94,7 +94,7 @@ def test_rediscluster_basic(
     span = redis_spans[-1]
     assert span["name"] == description
     attrs = span["attributes"]
-    assert attrs["sentry.op"] == OP.DB_QUERY
+    assert attrs["mytracelight.op"] == OP.DB_QUERY
     assert attrs[SPANDATA.DB_SYSTEM_NAME] == "redis"
     assert attrs[SPANDATA.DB_DRIVER_NAME] == "redis-py"
     # ClusterNode converts localhost to 127.0.0.1
@@ -132,7 +132,7 @@ def test_rediscluster_pipeline(mytracelight_init, capture_items):
     pipeline_span = redis_spans[-1]
     assert pipeline_span["name"] == "redis.pipeline.execute"
     attrs = pipeline_span["attributes"]
-    assert attrs["sentry.op"] == OP.DB_QUERY
+    assert attrs["mytracelight.op"] == OP.DB_QUERY
     assert attrs[SPANDATA.DB_SYSTEM_NAME] == "redis"
     assert attrs[SPANDATA.DB_DRIVER_NAME] == "redis-py"
     # ClusterNode converts localhost to 127.0.0.1
@@ -170,8 +170,8 @@ def test_rediscluster_span_origin(
     redis_spans = payloads[:-1]
 
     assert parent_span["name"] == "custom parent"
-    assert parent_span["attributes"]["sentry.origin"] == "manual"
+    assert parent_span["attributes"]["mytracelight.origin"] == "manual"
     assert len(redis_spans) >= 2
 
     for span in redis_spans:
-        assert span["attributes"]["sentry.origin"] == "auto.db.redis"
+        assert span["attributes"]["mytracelight.origin"] == "auto.db.redis"

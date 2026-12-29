@@ -71,8 +71,8 @@ def _install_httpx2_client() -> None:
                     parsed_url.url if parsed_url else SENSITIVE_DATA_SUBSTITUTE,
                 ),
                 attributes={
-                    "sentry.op": OP.HTTP_CLIENT,
-                    "sentry.origin": Httpx2Integration.origin,
+                    "mytracelight.op": OP.HTTP_CLIENT,
+                    "mytracelight.origin": Httpx2Integration.origin,
                     "http.request.method": request.method,
                 },
             )
@@ -142,8 +142,8 @@ def _install_httpx2_async_client() -> None:
                     parsed_url.url if parsed_url else SENSITIVE_DATA_SUBSTITUTE,
                 ),
                 attributes={
-                    "sentry.op": OP.HTTP_CLIENT,
-                    "sentry.origin": Httpx2Integration.origin,
+                    "mytracelight.op": OP.HTTP_CLIENT,
+                    "mytracelight.origin": Httpx2Integration.origin,
                     "http.request.method": request.method,
                 },
             )

@@ -42,11 +42,11 @@ def _capture_log(
             attributes[attribute] = format_attribute(value)
 
     for k, v in kwargs.items():
-        attributes[f"sentry.message.parameter.{k}"] = format_attribute(v)
+        attributes[f"mytracelight.message.parameter.{k}"] = format_attribute(v)
 
     if kwargs:
         # only attach template if there are parameters
-        attributes["sentry.message.template"] = format_attribute(template)
+        attributes["mytracelight.message.template"] = format_attribute(template)
 
         with capture_internal_exceptions():
             body = template.format_map(_dict_default_key(kwargs))

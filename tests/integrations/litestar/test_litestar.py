@@ -170,7 +170,7 @@ def test_segment_name_and_source(
 
     spans = [span for span in spans if expected_tx_name in span["name"]]
     assert len(spans) == 1
-    assert spans[0]["attributes"]["sentry.segment.name.source"] == "component"
+    assert spans[0]["attributes"]["mytracelight.segment.name.source"] == "component"
 
 
 def test_middleware_spans(
@@ -209,7 +209,8 @@ def test_middleware_spans(
     litestar_spans = (
         span
         for span in spans
-        if span["attributes"]["sentry.op"] == OP.MIDDLEWARE and span["name"] in expected
+        if span["attributes"]["mytracelight.op"] == OP.MIDDLEWARE
+        and span["name"] in expected
     )
 
     for span in litestar_spans:
@@ -251,7 +252,7 @@ def test_middleware_callback_spans(
             "attributes": ApproxDict(
                 {
                     "middleware.name": "SampleMiddleware",
-                    "sentry.op": OP.MIDDLEWARE,
+                    "mytracelight.op": OP.MIDDLEWARE,
                 },
             ),
         },
@@ -260,7 +261,7 @@ def test_middleware_callback_spans(
             "attributes": ApproxDict(
                 {
                     "middleware.name": "SampleMiddleware",
-                    "sentry.op": OP.MIDDLEWARE,
+                    "mytracelight.op": OP.MIDDLEWARE,
                 }
             ),
         },
@@ -269,7 +270,7 @@ def test_middleware_callback_spans(
             "attributes": ApproxDict(
                 {
                     "middleware.name": "SampleMiddleware",
-                    "sentry.op": OP.MIDDLEWARE,
+                    "mytracelight.op": OP.MIDDLEWARE,
                 }
             ),
         },
@@ -284,7 +285,9 @@ def test_middleware_callback_spans(
     mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     actual_litestar_spans = list(
-        span for span in spans if OP.MIDDLEWARE in span["attributes"].get("sentry.op")
+        span
+        for span in spans
+        if OP.MIDDLEWARE in span["attributes"].get("mytracelight.op")
     )
 
     assert len(actual_litestar_spans) == 3
@@ -366,7 +369,7 @@ def test_middleware_partial_receive_send(
             "attributes": ApproxDict(
                 {
                     "middleware.name": "SamplePartialReceiveSendMiddleware",
-                    "sentry.op": OP.MIDDLEWARE,
+                    "mytracelight.op": OP.MIDDLEWARE,
                 }
             ),
         },
@@ -375,7 +378,7 @@ def test_middleware_partial_receive_send(
             "attributes": ApproxDict(
                 {
                     "middleware.name": "SamplePartialReceiveSendMiddleware",
-                    "sentry.op": OP.MIDDLEWARE,
+                    "mytracelight.op": OP.MIDDLEWARE,
                 }
             ),
         },
@@ -384,7 +387,7 @@ def test_middleware_partial_receive_send(
             "attributes": ApproxDict(
                 {
                     "middleware.name": "SamplePartialReceiveSendMiddleware",
-                    "sentry.op": OP.MIDDLEWARE,
+                    "mytracelight.op": OP.MIDDLEWARE,
                 }
             ),
         },
@@ -397,7 +400,9 @@ def test_middleware_partial_receive_send(
         )
 
     actual_litestar_spans = list(
-        span for span in spans if OP.MIDDLEWARE in span["attributes"].get("sentry.op")
+        span
+        for span in spans
+        if OP.MIDDLEWARE in span["attributes"].get("mytracelight.op")
     )
     assert len(actual_litestar_spans) == 3
 
@@ -439,9 +444,9 @@ def test_span_origin(
     spans = [item.payload for item in items]
 
     for span in spans:
-        if span["attributes"]["sentry.origin"] == "auto.http.httpx":
+        if span["attributes"]["mytracelight.origin"] == "auto.http.httpx":
             continue
-        assert span["attributes"]["sentry.origin"] == "auto.http.litestar"
+        assert span["attributes"]["mytracelight.origin"] == "auto.http.litestar"
 
 
 @pytest.mark.parametrize(

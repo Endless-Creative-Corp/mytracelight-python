@@ -112,12 +112,12 @@ async def test_agent_run_async(
     spans = [item.payload for item in items]
 
     assert spans[1]["name"] == "invoke_agent test_agent"
-    assert spans[1]["attributes"]["sentry.origin"] == "auto.ai.pydantic_ai"
+    assert spans[1]["attributes"]["mytracelight.origin"] == "auto.ai.pydantic_ai"
 
-    assert spans[1]["attributes"]["sentry.op"] == "gen_ai.invoke_agent"
+    assert spans[1]["attributes"]["mytracelight.op"] == "gen_ai.invoke_agent"
 
     chat_spans = [
-        s for s in spans if s["attributes"].get("sentry.op", "") == "gen_ai.chat"
+        s for s in spans if s["attributes"].get("mytracelight.op", "") == "gen_ai.chat"
     ]
     assert len(chat_spans) == 1
 
@@ -210,10 +210,10 @@ def test_agent_run_sync(
     spans = [item.payload for item in items]
 
     assert spans[1]["name"] == "invoke_agent test_agent"
-    assert spans[1]["attributes"]["sentry.origin"] == "auto.ai.pydantic_ai"
+    assert spans[1]["attributes"]["mytracelight.origin"] == "auto.ai.pydantic_ai"
 
     chat_spans = [
-        s for s in spans if s["attributes"].get("sentry.op", "") == "gen_ai.chat"
+        s for s in spans if s["attributes"].get("mytracelight.op", "") == "gen_ai.chat"
     ]
     assert len(chat_spans) == 1
 
@@ -284,10 +284,10 @@ async def test_agent_run_stream(
     spans = [item.payload for item in items]
 
     assert spans[1]["name"] == "invoke_agent test_agent"
-    assert spans[1]["attributes"]["sentry.origin"] == "auto.ai.pydantic_ai"
+    assert spans[1]["attributes"]["mytracelight.origin"] == "auto.ai.pydantic_ai"
 
     chat_spans = [
-        s for s in spans if s["attributes"].get("sentry.op", "") == "gen_ai.chat"
+        s for s in spans if s["attributes"].get("mytracelight.op", "") == "gen_ai.chat"
     ]
     assert len(chat_spans) == 1
 
@@ -358,7 +358,7 @@ async def test_agent_run_stream_events(
     assert spans[-1]["name"] == "invoke_agent test_agent"
 
     chat_spans = [
-        s for s in spans if s["attributes"].get("sentry.op", "") == "gen_ai.chat"
+        s for s in spans if s["attributes"].get("mytracelight.op", "") == "gen_ai.chat"
     ]
     assert len(chat_spans) == 1
 
@@ -401,12 +401,12 @@ async def test_agent_with_tools(
 
     # Find child span types (invoke_agent is the transaction, not a child span)
     chat_spans = [
-        s for s in spans if s["attributes"].get("sentry.op", "") == "gen_ai.chat"
+        s for s in spans if s["attributes"].get("mytracelight.op", "") == "gen_ai.chat"
     ]
     tool_spans = [
         s
         for s in spans
-        if s["attributes"].get("sentry.op", "") == "gen_ai.execute_tool"
+        if s["attributes"].get("mytracelight.op", "") == "gen_ai.execute_tool"
     ]
 
     # Should have tool spans
@@ -485,12 +485,12 @@ async def test_agent_with_tool_model_retry(
     spans = [item.payload for item in items if item.type == "span"]
     # Find child span types (invoke_agent is the transaction, not a child span)
     chat_spans = [
-        s for s in spans if s["attributes"].get("sentry.op", "") == "gen_ai.chat"
+        s for s in spans if s["attributes"].get("mytracelight.op", "") == "gen_ai.chat"
     ]
     tool_spans = [
         s
         for s in spans
-        if s["attributes"].get("sentry.op", "") == "gen_ai.execute_tool"
+        if s["attributes"].get("mytracelight.op", "") == "gen_ai.execute_tool"
     ]
 
     # Should have tool spans
@@ -575,7 +575,7 @@ async def test_agent_with_tool_validation_error(
     mytracelight_sdk.flush()
     spans = [item.payload for item in items if item.type == "span"]
     chat_spans = [
-        s for s in spans if s["attributes"].get("sentry.op", "") == "gen_ai.chat"
+        s for s in spans if s["attributes"].get("mytracelight.op", "") == "gen_ai.chat"
     ]
 
     # Check chat spans have available_tools
@@ -625,7 +625,7 @@ async def test_agent_with_tools_streaming(
     tool_spans = [
         s
         for s in spans
-        if s["attributes"].get("sentry.op", "") == "gen_ai.execute_tool"
+        if s["attributes"].get("mytracelight.op", "") == "gen_ai.execute_tool"
     ]
 
     # Should have tool spans
@@ -662,7 +662,7 @@ async def test_model_settings(
 
     # Find chat span
     chat_spans = [
-        s for s in spans if s["attributes"].get("sentry.op", "") == "gen_ai.chat"
+        s for s in spans if s["attributes"].get("mytracelight.op", "") == "gen_ai.chat"
     ]
     assert len(chat_spans) == 1
 
@@ -706,7 +706,7 @@ async def test_system_prompt_attribute(
 
     # The transaction IS the invoke_agent span, check for messages in chat spans instead
     chat_spans = [
-        s for s in spans if s["attributes"].get("sentry.op", "") == "gen_ai.chat"
+        s for s in spans if s["attributes"].get("mytracelight.op", "") == "gen_ai.chat"
     ]
     assert len(chat_spans) == 1
 
@@ -754,7 +754,7 @@ async def test_system_prompt_attribute_no_sensitive_data(
 
     # The transaction IS the invoke_agent span, check for messages in chat spans instead
     chat_spans = [
-        s for s in spans if s["attributes"].get("sentry.op", "") == "gen_ai.chat"
+        s for s in spans if s["attributes"].get("mytracelight.op", "") == "gen_ai.chat"
     ]
     assert len(chat_spans) == 1
 
@@ -820,7 +820,7 @@ async def test_no_sensitive_data(
 
     # Find child spans (invoke_agent is the transaction, not a child span)
     chat_spans = [
-        s for s in spans if s["attributes"].get("sentry.op", "") == "gen_ai.chat"
+        s for s in spans if s["attributes"].get("mytracelight.op", "") == "gen_ai.chat"
     ]
 
     # Verify that messages and response text are not captured
@@ -864,7 +864,7 @@ async def test_tools_no_sensitive_data(
     tool_spans = [
         s
         for s in spans
-        if s["attributes"].get("sentry.op", "") == "gen_ai.execute_tool"
+        if s["attributes"].get("mytracelight.op", "") == "gen_ai.execute_tool"
     ]
 
     # If tool was executed, verify input/output are not captured
@@ -953,7 +953,7 @@ async def test_message_history(
     mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     chat_spans = [
-        s for s in spans if s["attributes"].get("sentry.op", "") == "gen_ai.chat"
+        s for s in spans if s["attributes"].get("mytracelight.op", "") == "gen_ai.chat"
     ]
 
     if chat_spans:
@@ -988,7 +988,7 @@ async def test_gen_ai_system(
 
     # Find chat span
     chat_spans = [
-        s for s in spans if s["attributes"].get("sentry.op", "") == "gen_ai.chat"
+        s for s in spans if s["attributes"].get("mytracelight.op", "") == "gen_ai.chat"
     ]
     assert len(chat_spans) == 1
 
@@ -1232,7 +1232,7 @@ async def test_invoke_agent_with_instructions(
 
     # The transaction IS the invoke_agent span, check for messages in chat spans instead
     chat_spans = [
-        s for s in spans if s["attributes"].get("sentry.op", "") == "gen_ai.chat"
+        s for s in spans if s["attributes"].get("mytracelight.op", "") == "gen_ai.chat"
     ]
     assert len(chat_spans) == 1
 
@@ -1284,7 +1284,7 @@ async def test_invoke_agent_with_instructions_no_sensitive_data(
 
     # The transaction IS the invoke_agent span, check for messages in chat spans instead
     chat_spans = [
-        s for s in spans if s["attributes"].get("sentry.op", "") == "gen_ai.chat"
+        s for s in spans if s["attributes"].get("mytracelight.op", "") == "gen_ai.chat"
     ]
     assert len(chat_spans) == 1
 
@@ -1377,7 +1377,7 @@ async def test_usage_data_partial(
     spans = [item.payload for item in items]
 
     chat_spans = [
-        s for s in spans if s["attributes"].get("sentry.op", "") == "gen_ai.chat"
+        s for s in spans if s["attributes"].get("mytracelight.op", "") == "gen_ai.chat"
     ]
 
     assert len(chat_spans) == 1
@@ -1446,7 +1446,7 @@ async def test_available_tools_without_description(
     spans = [item.payload for item in items]
 
     chat_spans = [
-        s for s in spans if s["attributes"].get("sentry.op", "") == "gen_ai.chat"
+        s for s in spans if s["attributes"].get("mytracelight.op", "") == "gen_ai.chat"
     ]
     if chat_spans:
         chat_span = chat_spans[0]
@@ -1490,7 +1490,7 @@ async def test_output_with_tool_calls(
     spans = [item.payload for item in items]
 
     chat_spans = [
-        s for s in spans if s["attributes"].get("sentry.op", "") == "gen_ai.chat"
+        s for s in spans if s["attributes"].get("mytracelight.op", "") == "gen_ai.chat"
     ]
 
     # At least one chat span should exist
@@ -1546,7 +1546,7 @@ async def test_message_formatting_with_different_parts(
     spans = [item.payload for item in items]
 
     chat_spans = [
-        s for s in spans if s["attributes"].get("sentry.op", "") == "gen_ai.chat"
+        s for s in spans if s["attributes"].get("mytracelight.op", "") == "gen_ai.chat"
     ]
 
     # Should have chat spans
@@ -1793,7 +1793,7 @@ async def test_message_parts_with_tool_return(
     spans = [item.payload for item in items]
 
     chat_spans = [
-        s for s in spans if s["attributes"].get("sentry.op", "") == "gen_ai.chat"
+        s for s in spans if s["attributes"].get("mytracelight.op", "") == "gen_ai.chat"
     ]
 
     # Should have chat spans
@@ -1888,14 +1888,14 @@ async def test_output_data_transformations(
     invoke_agent_span = next(
         span
         for span in spans
-        if span["attributes"].get("sentry.op") == "gen_ai.invoke_agent"
+        if span["attributes"].get("mytracelight.op") == "gen_ai.invoke_agent"
     )
     assert invoke_agent_span["attributes"][SPANDATA.GEN_AI_RESPONSE_TEXT] == (
         "The answer is 15."
     )
 
     chat_spans = [
-        span for span in spans if span["attributes"].get("sentry.op") == "gen_ai.chat"
+        span for span in spans if span["attributes"].get("mytracelight.op") == "gen_ai.chat"
     ]
     assert json.loads(chat_spans[0]["attributes"][SPANDATA.GEN_AI_OUTPUT_MESSAGES]) == [
         {
@@ -2549,7 +2549,7 @@ async def test_binary_content_encoding_image(
     items = capture_items("span")
 
     span = mytracelight_sdk.start_span(
-        name="custom span", attributes={"sentry.op": "test_span"}
+        name="custom span", attributes={"mytracelight.op": "test_span"}
     )
     binary_content = BinaryContent(
         data=b"fake_image_data_12345", media_type="image/png"
@@ -2589,7 +2589,7 @@ async def test_binary_content_encoding_mixed_content(
     items = capture_items("span")
 
     span = mytracelight_sdk.start_span(
-        name="custom span", attributes={"sentry.op": "test_span"}
+        name="custom span", attributes={"mytracelight.op": "test_span"}
     )
     binary_content = BinaryContent(data=b"fake_image_bytes", media_type="image/jpeg")
     user_part = UserPromptPart(
@@ -2648,7 +2648,7 @@ async def test_binary_content_in_agent_run(
     mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     chat_spans = [
-        s for s in spans if s["attributes"].get("sentry.op", "") == "gen_ai.chat"
+        s for s in spans if s["attributes"].get("mytracelight.op", "") == "gen_ai.chat"
     ]
     assert len(chat_spans) == 1
 
@@ -2672,7 +2672,7 @@ async def test_set_usage_data_with_cache_tokens(
     items = capture_items("span")
 
     span = mytracelight_sdk.start_span(
-        name="custom span", attributes={"sentry.op": "test_span"}
+        name="custom span", attributes={"mytracelight.op": "test_span"}
     )
     usage = RequestUsage(
         input_tokens=100,
@@ -2768,7 +2768,7 @@ def test_image_url_base64_content_in_span(
     mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     chat_spans = [
-        s for s in spans if s["attributes"].get("sentry.op", "") == "gen_ai.chat"
+        s for s in spans if s["attributes"].get("mytracelight.op", "") == "gen_ai.chat"
     ]
     assert len(chat_spans) == 1
     messages_data = _get_messages_from_span(chat_spans[0]["attributes"])
@@ -2844,7 +2844,7 @@ async def test_invoke_agent_image_url(
     mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     chat_spans = [
-        s for s in spans if s["attributes"].get("sentry.op", "") == "gen_ai.chat"
+        s for s in spans if s["attributes"].get("mytracelight.op", "") == "gen_ai.chat"
     ]
     messages_data = _get_messages_from_span(chat_spans[0]["attributes"])
     for msg in messages_data:
@@ -2898,7 +2898,7 @@ async def test_tool_description_in_execute_tool_span(
     tool_spans = [
         s
         for s in spans
-        if s["attributes"].get("sentry.op", "") == "gen_ai.execute_tool"
+        if s["attributes"].get("mytracelight.op", "") == "gen_ai.execute_tool"
     ]
 
     assert len(tool_spans) >= 1
@@ -2922,7 +2922,7 @@ def _spans_by_op(items):
     mytracelight_sdk.flush()
     return [
         (
-            item.payload["attributes"].get("sentry.op", ""),
+            item.payload["attributes"].get("mytracelight.op", ""),
             item.payload["attributes"],
         )
         for item in items

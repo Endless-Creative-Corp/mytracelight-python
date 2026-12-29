@@ -440,7 +440,7 @@ def test_transactions(
     segments = [
         i.payload
         for i in items
-        if i.payload["attributes"].get("sentry.origin") == "auto.http.sanic"
+        if i.payload["attributes"].get("mytracelight.origin") == "auto.http.sanic"
         and i.payload["is_segment"]
     ]
     assert len(segments) <= 1
@@ -451,7 +451,7 @@ def test_transactions(
     if segment is not None:
         assert segment["name"] == test_config.expected_transaction_name
         assert (
-            segment["attributes"]["sentry.segment.name.source"]
+            segment["attributes"]["mytracelight.segment.name.source"]
             == test_config.expected_source
         )
 
@@ -498,9 +498,9 @@ def test_span_origin(mytracelight_init, app, capture_items):
     (segment,) = [
         i.payload
         for i in items
-        if i.payload["attributes"].get("sentry.origin") == "auto.http.sanic"
+        if i.payload["attributes"].get("mytracelight.origin") == "auto.http.sanic"
     ]
-    assert segment["attributes"]["sentry.origin"] == "auto.http.sanic"
+    assert segment["attributes"]["mytracelight.origin"] == "auto.http.sanic"
 
 
 @pytest.mark.parametrize("data_collection, expect_ip", DATA_COLLECTION_USER_INFO_CASES)
@@ -570,7 +570,7 @@ def test_client_address_span_attribute_data_collection(
     (server_span,) = [
         item.payload
         for item in items
-        if item.payload["attributes"].get("sentry.origin") == "auto.http.sanic"
+        if item.payload["attributes"].get("mytracelight.origin") == "auto.http.sanic"
     ]
 
     if expect_ip:
@@ -632,7 +632,7 @@ def test_url_query_data_collection(
     (server_span,) = [
         i.payload
         for i in items
-        if i.payload["attributes"].get("sentry.origin") == "auto.http.sanic"
+        if i.payload["attributes"].get("mytracelight.origin") == "auto.http.sanic"
         and i.payload["is_segment"]
     ]
 
@@ -820,8 +820,8 @@ def test_is_localhost_span_attribute(
 
     child_span, server_span = [item.payload for item in items]
 
-    assert server_span["attributes"]["sentry.is_localhost"] is is_localhost
-    assert child_span["attributes"]["sentry.is_localhost"] is is_localhost
+    assert server_span["attributes"]["mytracelight.is_localhost"] is is_localhost
+    assert child_span["attributes"]["mytracelight.is_localhost"] is is_localhost
 
 
 def test_user_agent_attribute(mytracelight_init, app, capture_items):
@@ -875,7 +875,7 @@ def test_ignore_spans_request_attributes(mytracelight_init, app, capture_items):
     segments = [
         i.payload
         for i in items
-        if i.payload["attributes"].get("sentry.origin") == "auto.http.sanic"
+        if i.payload["attributes"].get("mytracelight.origin") == "auto.http.sanic"
         and i.payload["is_segment"]
     ]
     assert len(segments) == 1

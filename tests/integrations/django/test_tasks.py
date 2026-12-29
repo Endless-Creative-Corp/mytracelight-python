@@ -73,14 +73,16 @@ def test_task_span_is_created(
     queue_submit_spans = [
         span
         for span in spans
-        if span["attributes"].get("sentry.op") == OP.QUEUE_PUBLISH
+        if span["attributes"].get("mytracelight.op") == OP.QUEUE_PUBLISH
     ]
     assert len(queue_submit_spans) == 1
     assert (
         queue_submit_spans[0]["name"]
         == "tests.integrations.django.test_tasks.simple_task"
     )
-    assert queue_submit_spans[0]["attributes"]["sentry.origin"] == "auto.http.django"
+    assert (
+        queue_submit_spans[0]["attributes"]["mytracelight.origin"] == "auto.http.django"
+    )
 
 
 def test_task_enqueue_returns_result(mytracelight_init, immediate_backend):
@@ -119,7 +121,7 @@ def test_task_enqueue_with_kwargs(
     queue_submit_spans = [
         span
         for span in spans
-        if span["attributes"].get("sentry.op") == OP.QUEUE_PUBLISH
+        if span["attributes"].get("mytracelight.op") == OP.QUEUE_PUBLISH
     ]
     assert len(queue_submit_spans) == 1
     assert queue_submit_spans[0]["name"] == "tests.integrations.django.test_tasks.greet"
@@ -152,7 +154,7 @@ def test_task_error_reporting(
     queue_submit_spans = [
         span
         for span in spans
-        if span["attributes"].get("sentry.op") == OP.QUEUE_PUBLISH
+        if span["attributes"].get("mytracelight.op") == OP.QUEUE_PUBLISH
     ]
 
     assert len(queue_submit_spans) == 1
@@ -185,7 +187,7 @@ def test_multiple_task_enqueues_create_multiple_spans(
     queue_submit_spans = [
         span
         for span in spans
-        if span["attributes"].get("sentry.op") == OP.QUEUE_PUBLISH
+        if span["attributes"].get("mytracelight.op") == OP.QUEUE_PUBLISH
     ]
     assert len(queue_submit_spans) == 3
 

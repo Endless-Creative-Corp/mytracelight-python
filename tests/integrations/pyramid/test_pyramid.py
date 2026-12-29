@@ -146,7 +146,7 @@ def test_segment_name_and_source(
     assert len(spans) == 1
     (segment,) = spans
     assert segment["name"] == expected_transaction
-    assert segment["attributes"]["sentry.segment.name.source"] == expected_source
+    assert segment["attributes"]["mytracelight.segment.name.source"] == expected_source
 
 
 def test_http_route(
@@ -429,7 +429,6 @@ def test_error_in_authenticated_userid(
     # event processors (from the global, isolation and current scope) and thus would again run the same pyramid
     # event processor that raised the error in the first place, leading on an infinite loop.
     # This test here is now deactivated and always passes, but it is kept here to document the problem.
-    # This change in behavior is also mentioned in the migration documentation for Python SDK 2.0
 
     # assert "message" not in events[0].keys()
 
@@ -499,7 +498,7 @@ def test_tracing_error(
 
     assert segment["name"] == "/tracing-error"
     assert segment["status"] == SpanStatus.ERROR
-    assert segment["attributes"]["sentry.origin"] == "auto.http.pyramid"
+    assert segment["attributes"]["mytracelight.origin"] == "auto.http.pyramid"
 
     assert error_event["exception"]["values"][-1]["type"] == "ZeroDivisionError"
     assert error_event["exception"]["values"][-1]["mechanism"]["type"] == "pyramid"
@@ -526,7 +525,7 @@ def test_span_origin(
     spans = [i.payload for i in items if i.type == "span"]
     assert len(spans) == 1
     (segment,) = spans
-    assert segment["attributes"]["sentry.origin"] == "auto.http.pyramid"
+    assert segment["attributes"]["mytracelight.origin"] == "auto.http.pyramid"
 
 
 @pytest.mark.parametrize(

@@ -733,8 +733,8 @@ def _new_sync_chat_completion(
     span = mytracelight_sdk.start_span(
         name=f"chat {model}",
         attributes={
-            "sentry.op": consts.OP.GEN_AI_CHAT,
-            "sentry.origin": OpenAIIntegration.origin,
+            "mytracelight.op": consts.OP.GEN_AI_CHAT,
+            "mytracelight.origin": OpenAIIntegration.origin,
             SPANDATA.GEN_AI_PROVIDER_NAME: "openai",
             SPANDATA.GEN_AI_RESPONSE_STREAMING: is_streaming_response,
         },
@@ -811,8 +811,8 @@ async def _new_async_chat_completion(
     span = mytracelight_sdk.start_span(
         name=f"chat {model}",
         attributes={
-            "sentry.op": consts.OP.GEN_AI_CHAT,
-            "sentry.origin": OpenAIIntegration.origin,
+            "mytracelight.op": consts.OP.GEN_AI_CHAT,
+            "mytracelight.origin": OpenAIIntegration.origin,
             SPANDATA.GEN_AI_PROVIDER_NAME: "openai",
             SPANDATA.GEN_AI_RESPONSE_STREAMING: is_streaming_response,
         },
@@ -1217,8 +1217,8 @@ def _new_sync_embeddings_create(f: "Any", *args: "Any", **kwargs: "Any") -> "Any
     with mytracelight_sdk.start_span(
         name=f"embeddings {model}",
         attributes={
-            "sentry.op": consts.OP.GEN_AI_EMBEDDINGS,
-            "sentry.origin": OpenAIIntegration.origin,
+            "mytracelight.op": consts.OP.GEN_AI_EMBEDDINGS,
+            "mytracelight.origin": OpenAIIntegration.origin,
             SPANDATA.GEN_AI_PROVIDER_NAME: "openai",
         },
     ) as span:
@@ -1254,8 +1254,8 @@ async def _new_async_embeddings_create(
     with mytracelight_sdk.start_span(
         name=f"embeddings {model}",
         attributes={
-            "sentry.op": consts.OP.GEN_AI_EMBEDDINGS,
-            "sentry.origin": OpenAIIntegration.origin,
+            "mytracelight.op": consts.OP.GEN_AI_EMBEDDINGS,
+            "mytracelight.origin": OpenAIIntegration.origin,
             SPANDATA.GEN_AI_PROVIDER_NAME: "openai",
         },
     ) as span:
@@ -1321,8 +1321,8 @@ def _new_sync_responses_create(
     span = mytracelight_sdk.start_span(
         name=f"responses {model}",
         attributes={
-            "sentry.op": consts.OP.GEN_AI_CHAT,
-            "sentry.origin": OpenAIIntegration.origin,
+            "mytracelight.op": consts.OP.GEN_AI_CHAT,
+            "mytracelight.origin": OpenAIIntegration.origin,
             SPANDATA.GEN_AI_PROVIDER_NAME: "openai",
             SPANDATA.GEN_AI_RESPONSE_STREAMING: is_streaming_response,
         },
@@ -1389,8 +1389,8 @@ async def _new_async_responses_create(
     span = mytracelight_sdk.start_span(
         name=f"responses {model}",
         attributes={
-            "sentry.op": consts.OP.GEN_AI_CHAT,
-            "sentry.origin": OpenAIIntegration.origin,
+            "mytracelight.op": consts.OP.GEN_AI_CHAT,
+            "mytracelight.origin": OpenAIIntegration.origin,
             SPANDATA.GEN_AI_PROVIDER_NAME: "openai",
             SPANDATA.GEN_AI_RESPONSE_STREAMING: is_streaming_response,
         },

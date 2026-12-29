@@ -123,8 +123,8 @@ def _wrap_pregel_invoke(f: "Callable[..., Any]") -> "Callable[..., Any]":
         with mytracelight_sdk.start_span(
             name=f"invoke_agent {graph_name}".strip() if graph_name else "invoke_agent",
             attributes={
-                "sentry.op": OP.GEN_AI_INVOKE_AGENT,
-                "sentry.origin": LanggraphIntegration.origin,
+                "mytracelight.op": OP.GEN_AI_INVOKE_AGENT,
+                "mytracelight.origin": LanggraphIntegration.origin,
                 SPANDATA.GEN_AI_OPERATION_NAME: "invoke_agent",
             },
         ) as span:
@@ -170,8 +170,8 @@ def _wrap_pregel_ainvoke(f: "Callable[..., Any]") -> "Callable[..., Any]":
         with mytracelight_sdk.start_span(
             name=f"invoke_agent {graph_name}".strip() if graph_name else "invoke_agent",
             attributes={
-                "sentry.op": OP.GEN_AI_INVOKE_AGENT,
-                "sentry.origin": LanggraphIntegration.origin,
+                "mytracelight.op": OP.GEN_AI_INVOKE_AGENT,
+                "mytracelight.origin": LanggraphIntegration.origin,
                 SPANDATA.GEN_AI_OPERATION_NAME: "invoke_agent",
             },
         ) as span:

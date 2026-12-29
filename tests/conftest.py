@@ -555,8 +555,8 @@ def render_span_tree():
             by_parent.setdefault(span["parent_span_id"], []).append(span)
 
         def render_span(span):
-            yield "- sentry.op={}: name={}".format(
-                json.dumps(span["attributes"].get("sentry.op")),
+            yield "- mytracelight.op={}: name={}".format(
+                json.dumps(span["attributes"].get("mytracelight.op")),
                 json.dumps(span["name"]),
             )
 

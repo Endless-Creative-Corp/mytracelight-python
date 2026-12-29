@@ -64,8 +64,8 @@ def _patch_cache_method(
         with mytracelight_sdk.start_span(
             name=description,
             attributes={
-                "sentry.op": op,
-                "sentry.origin": DjangoIntegration.origin,
+                "mytracelight.op": op,
+                "mytracelight.origin": DjangoIntegration.origin,
             },
         ) as span:
             value = original_method(*args, **kwargs)
@@ -139,7 +139,6 @@ def _get_address_port(
 
     # TODO: location can also be an array of locations
     #       see: https://docs.djangoproject.com/en/5.0/topics/cache/#redis
-    #       GitHub issue: https://github.com/Endless-Creative-Corp/mytracelight-python/issues/3062
     if not isinstance(location, str):
         return None, None
 

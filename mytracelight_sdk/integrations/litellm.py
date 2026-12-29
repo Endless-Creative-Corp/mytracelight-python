@@ -92,12 +92,12 @@ def _input_callback(kwargs: "Dict[str, Any]") -> None:
     span = mytracelight_sdk.start_span(
         name=f"{operation} {model}",
         attributes={
-            "sentry.op": (
+            "mytracelight.op": (
                 consts.OP.GEN_AI_CHAT
                 if operation == "chat"
                 else consts.OP.GEN_AI_EMBEDDINGS
             ),
-            "sentry.origin": LiteLLMIntegration.origin,
+            "mytracelight.origin": LiteLLMIntegration.origin,
         },
     )
 

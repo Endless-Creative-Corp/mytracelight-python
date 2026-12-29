@@ -241,8 +241,8 @@ def _wrap_system_one(f: "Callable[..., Any]") -> "Callable[..., Any]":
         with mytracelight_sdk.start_span(
             name=f"decide {model}".strip(),
             attributes={
-                "sentry.op": OP.GEN_AI_DECIDE,
-                "sentry.origin": TypeSafeIntegration.origin,
+                "mytracelight.op": OP.GEN_AI_DECIDE,
+                "mytracelight.origin": TypeSafeIntegration.origin,
                 SPANDATA.GEN_AI_PROVIDER_NAME: "typesafe",
                 SPANDATA.GEN_AI_OPERATION_NAME: "decide",
             },
@@ -327,8 +327,8 @@ def _wrap_system_one_async(f: "Callable[..., Any]") -> "Callable[..., Any]":
         with mytracelight_sdk.start_span(
             name=f"decide {model}".strip(),
             attributes={
-                "sentry.op": OP.GEN_AI_DECIDE,
-                "sentry.origin": TypeSafeIntegration.origin,
+                "mytracelight.op": OP.GEN_AI_DECIDE,
+                "mytracelight.origin": TypeSafeIntegration.origin,
                 SPANDATA.GEN_AI_PROVIDER_NAME: "typesafe",
                 SPANDATA.GEN_AI_OPERATION_NAME: "decide",
             },

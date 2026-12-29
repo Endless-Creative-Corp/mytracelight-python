@@ -18,8 +18,8 @@ def execute_tool_span(
     return mytracelight_sdk.start_span(
         name=f"execute_tool {tool.name}",
         attributes={
-            "sentry.op": OP.GEN_AI_EXECUTE_TOOL,
-            "sentry.origin": SPAN_ORIGIN,
+            "mytracelight.op": OP.GEN_AI_EXECUTE_TOOL,
+            "mytracelight.origin": SPAN_ORIGIN,
             SPANDATA.GEN_AI_OPERATION_NAME: "execute_tool",
             SPANDATA.GEN_AI_TOOL_NAME: tool.name,
             SPANDATA.GEN_AI_TOOL_DESCRIPTION: tool.description,

@@ -143,8 +143,8 @@ def record_sql_queries(
     with mytracelight_sdk.start_span(
         name="<unknown SQL query>" if query is None else query,
         attributes={
-            "sentry.origin": span_origin,
-            "sentry.op": span_op_override_value if span_op_override_value else OP.DB,
+            "mytracelight.origin": span_origin,
+            "mytracelight.op": span_op_override_value if span_op_override_value else OP.DB,
             **additional_attributes,
         },
     ) as span:
@@ -413,7 +413,7 @@ def extract_mytracelighttrace_data(
     header: "Optional[str]",
 ) -> "Optional[Dict[str, Union[str, bool, None]]]":
     """
-    Given a `sentry-trace` header string, return a dictionary of data.
+    Given a `mytracelight-trace` header string, return a dictionary of data.
     """
     if not header:
         return None
@@ -525,7 +525,7 @@ class PropagationContext:
         mytracelight_trace_header = normalized_data.get(MYTRACELIGHT_TRACE_HEADER_NAME)
         mytracelighttrace_data = extract_mytracelighttrace_data(mytracelight_trace_header)
 
-        # nothing to propagate if no sentry-trace
+        # nothing to propagate if no mytracelight-trace
         if mytracelighttrace_data is None:
             return propagation_context
 
@@ -584,7 +584,7 @@ class PropagationContext:
 
     def iter_headers(self) -> "Iterator[Tuple[str, str]]":
         """
-        Creates a generator which returns the propagation_context's ``sentry-trace`` and ``baggage`` headers.
+        Creates a generator which returns the propagation_context's ``mytracelight-trace`` and ``baggage`` headers.
         """
         yield MYTRACELIGHT_TRACE_HEADER_NAME, self.to_traceparent()
 
@@ -689,8 +689,8 @@ class Baggage:
 
     __slots__ = ("mytracelight_items", "third_party_items", "mutable")
 
-    MYTRACELIGHT_PREFIX = "sentry-"
-    MYTRACELIGHT_PREFIX_REGEX = re.compile("^sentry-")
+    MYTRACELIGHT_PREFIX = "mytracelight-"
+    MYTRACELIGHT_PREFIX_REGEX = re.compile("^mytracelight-")
 
     def __init__(
         self,
@@ -801,7 +801,7 @@ class Baggage:
                 mytracelight_items["org_id"] = client.parsed_dsn.org_id
 
         if (
-            segment.get_attributes().get("sentry.segment.name.source")
+            segment.get_attributes().get("mytracelight.segment.name.source")
             not in LOW_QUALITY_SEGMENT_SOURCES
         ) and segment.name:
             mytracelight_items["transaction"] = segment.name
@@ -892,7 +892,7 @@ def propagate_trace_headers(
     client: "mytracelight_sdk.client.BaseClient", request: "Any"
 ) -> None:
     """
-    Attach MyTraceLight trace propagation headers (``sentry-trace``/``baggage``) from the
+    Attach MyTraceLight trace propagation headers (``mytracelight-trace``/``baggage``) from the
     current scope's propagation context to an outgoing request, if the request's
     URL matches the configured ``trace_propagation_targets``.
 
@@ -948,8 +948,8 @@ def create_span_decorator(
         Decorator to create a span for the given function.
         """
         new_attributes = dict(attributes) if attributes else {}
-        if "sentry.op" not in new_attributes:
-            new_attributes["sentry.op"] = OP.FUNCTION
+        if "mytracelight.op" not in new_attributes:
+            new_attributes["mytracelight.op"] = OP.FUNCTION
 
         @functools.wraps(f)
         async def async_wrapper(*args: "Any", **kwargs: "Any") -> "Any":
@@ -1055,7 +1055,6 @@ def _get_value(source: "Any", key: str) -> "Optional[Any]":
 def _should_continue_trace(baggage: "Optional[Baggage]") -> bool:
     """
     Check if we should continue the incoming trace according to the strict_trace_continuation spec.
-    https://docs.mytracelight.my.id/develop/sdk/telemetry/traces/#stricttracecontinuation
     """
 
     client = mytracelight_sdk.get_client()
@@ -1147,12 +1146,12 @@ def _make_sampling_decision(
                 "trace_id": propagation_context.trace_id,
                 "span_id": None,
                 "parent_span_id": propagation_context.parent_span_id,
-                "op": attributes.get("sentry.op"),
+                "op": attributes.get("mytracelight.op"),
                 "name": name,
                 "description": name,
                 "start_timestamp": None,
                 "timestamp": None,
-                "source": attributes.get("sentry.segment.name.source"),
+                "source": attributes.get("mytracelight.segment.name.source"),
                 "sampled": None,
                 "data": attributes,
             },

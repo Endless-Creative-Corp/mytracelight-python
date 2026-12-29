@@ -79,6 +79,6 @@ def test_iter_headers(mytracelight_init, monkeypatch):
     with mytracelight_sdk.start_span(name="/interactions/other-dogs/new-dog") as span:
         headers = dict(span._iter_headers())
         assert (
-            headers["sentry-trace"]
+            headers["mytracelight-trace"]
             == "12312012123120121231201212312012-0415201309082013-0"
         )

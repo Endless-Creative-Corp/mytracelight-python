@@ -329,15 +329,15 @@ def test_delete_message(
 @pytest.mark.parametrize(
     "names,sent_names",
     [
-        pytest.param(None, ["sentry-trace", "baggage"], id="default"),
+        pytest.param(None, ["mytracelight-trace", "baggage"], id="default"),
         pytest.param(
             ["orderId", "baggage"],
-            ["orderId", "baggage", "sentry-trace"],
+            ["orderId", "baggage", "mytracelight-trace"],
             id="caller-names",
         ),
         pytest.param(
-            ["baggage", "sentry-trace"],
-            ["baggage", "sentry-trace"],
+            ["baggage", "mytracelight-trace"],
+            ["baggage", "mytracelight-trace"],
             id="already-requested",
         ),
         pytest.param(["All"], ["All"], id="all"),
@@ -369,7 +369,7 @@ def test_receive_message_requests_carrier(
 def test_receive_message_links(client_factory, capture_items):
     client = client_factory("sqs")
     mytracelight_trace = {
-        "sentry-trace": {
+        "mytracelight-trace": {
             "DataType": "String",
             "StringValue": "771a43a4192642f0b136d5159a501700-a3e9e5ba6f99f4d6-1",
         }
@@ -380,7 +380,7 @@ def test_receive_message_links(client_factory, capture_items):
         "TopicArn": "arn:aws:sns:eu-north-1:123456789012:alerts",
         "Message": "hi",
         "MessageAttributes": {
-            "sentry-trace": {
+            "mytracelight-trace": {
                 "Type": "String",
                 "Value": "b2c1b1d6cb5f4a0d8a6a2f1c3e9d7b40-9c4f3a2b1e0d8f7a",
             }
@@ -393,19 +393,19 @@ def test_receive_message_links(client_factory, capture_items):
             {"MessageId": "2", "Body": "hi", "MessageAttributes": mytracelight_trace},
             # SNS-to-SQS delivery without raw message delivery.
             {"MessageId": "3", "Body": json.dumps(sns_envelope)},
-            # trace id with malformed sentry-trace.
+            # trace id with malformed mytracelight-trace.
             {
                 "MessageId": "4",
                 "Body": "hi",
                 "MessageAttributes": {
-                    "sentry-trace": {
+                    "mytracelight-trace": {
                         "DataType": "String",
                         "StringValue": "771a43a4192642f0b136d5159a501700",
                     }
                 },
             },
             # JSON body that is not an SNS envelope.
-            {"MessageId": "5", "Body": '{"sentry-trace": "not an SNS envelope"}'},
+            {"MessageId": "5", "Body": '{"mytracelight-trace": "not an SNS envelope"}'},
             {"MessageId": "6", "Body": "hi"},
         ]
     }

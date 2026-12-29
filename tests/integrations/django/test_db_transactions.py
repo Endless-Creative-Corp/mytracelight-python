@@ -142,10 +142,10 @@ VALUES ('password', false, %s, %s, %s, %s, false, true, %s);"""
     # Ensure operation is persisted
     assert User.objects.using("postgres").exists()
 
-    assert postgres_rollback["attributes"]["sentry.origin"] == "auto.http.django"
-    assert postgres_commit["attributes"]["sentry.origin"] == "auto.http.django"
-    assert sqlite_rollback["attributes"]["sentry.origin"] == "manual"
-    assert sqlite_commit["attributes"]["sentry.origin"] == "manual"
+    assert postgres_rollback["attributes"]["mytracelight.origin"] == "auto.http.django"
+    assert postgres_commit["attributes"]["mytracelight.origin"] == "auto.http.django"
+    assert sqlite_rollback["attributes"]["mytracelight.origin"] == "manual"
+    assert sqlite_commit["attributes"]["mytracelight.origin"] == "manual"
 
     commit_spans = [
         span
@@ -303,7 +303,7 @@ def test_db_no_autocommit_execute(
     # Ensure operation is persisted
     assert User.objects.using("postgres").exists()
 
-    assert spans[5]["attributes"]["sentry.origin"] == "auto.http.django"
+    assert spans[5]["attributes"]["mytracelight.origin"] == "auto.http.django"
 
     commit_spans = [
         span
@@ -314,7 +314,7 @@ def test_db_no_autocommit_execute(
     assert len(commit_spans) == 1
     commit_span = commit_spans[0]
 
-    assert commit_span["attributes"]["sentry.origin"] == "auto.db.django"
+    assert commit_span["attributes"]["mytracelight.origin"] == "auto.db.django"
 
     # Verify other database attributes
     assert commit_span["attributes"].get(SPANDATA.DB_SYSTEM_NAME) == "postgresql"
@@ -396,8 +396,8 @@ VALUES ('password', false, %s, %s, %s, %s, false, true, %s);"""
     # Ensure operation is persisted
     assert User.objects.exists()
 
-    assert spans[2]["attributes"]["sentry.origin"] == "manual"
-    assert spans[0]["attributes"]["sentry.origin"] == "auto.db.django"
+    assert spans[2]["attributes"]["mytracelight.origin"] == "manual"
+    assert spans[0]["attributes"]["mytracelight.origin"] == "auto.db.django"
 
     commit_spans = [
         span
@@ -408,7 +408,7 @@ VALUES ('password', false, %s, %s, %s, %s, false, true, %s);"""
     assert len(commit_spans) == 1
     commit_span = commit_spans[0]
 
-    assert commit_span["attributes"]["sentry.origin"] == "auto.db.django"
+    assert commit_span["attributes"]["mytracelight.origin"] == "auto.db.django"
 
     # Verify other database attributes
     assert commit_span["attributes"].get(SPANDATA.DB_SYSTEM_NAME) == "sqlite"
@@ -453,7 +453,7 @@ def test_db_no_autocommit_rollback_execute(
     # Ensure operation is rolled back
     assert not User.objects.using("postgres").exists()
 
-    assert spans[5]["attributes"]["sentry.origin"] == "auto.http.django"
+    assert spans[5]["attributes"]["mytracelight.origin"] == "auto.http.django"
 
     rollback_spans = [
         span
@@ -464,7 +464,7 @@ def test_db_no_autocommit_rollback_execute(
     assert len(rollback_spans) == 1
     rollback_span = rollback_spans[0]
 
-    assert rollback_span["attributes"]["sentry.origin"] == "auto.db.django"
+    assert rollback_span["attributes"]["mytracelight.origin"] == "auto.db.django"
 
     # Verify other database attributes
     assert rollback_span["attributes"].get(SPANDATA.DB_SYSTEM_NAME) == "postgresql"
@@ -546,8 +546,8 @@ VALUES ('password', false, %s, %s, %s, %s, false, true, %s);"""
     # Ensure operation is rolled back
     assert not User.objects.exists()
 
-    assert spans[2]["attributes"]["sentry.origin"] == "manual"
-    assert spans[0]["attributes"]["sentry.origin"] == "auto.db.django"
+    assert spans[2]["attributes"]["mytracelight.origin"] == "manual"
+    assert spans[0]["attributes"]["mytracelight.origin"] == "auto.db.django"
 
     rollback_spans = [
         span
@@ -557,7 +557,7 @@ VALUES ('password', false, %s, %s, %s, %s, false, true, %s);"""
     assert len(rollback_spans) == 1
     rollback_span = rollback_spans[0]
 
-    assert rollback_span["attributes"]["sentry.origin"] == "auto.db.django"
+    assert rollback_span["attributes"]["mytracelight.origin"] == "auto.db.django"
 
     # Verify other database attributes
     assert rollback_span["attributes"].get(SPANDATA.DB_SYSTEM_NAME) == "sqlite"
@@ -602,7 +602,7 @@ def test_db_atomic_execute(
     # Ensure operation is persisted
     assert User.objects.using("postgres").exists()
 
-    assert spans[5]["attributes"]["sentry.origin"] == "auto.http.django"
+    assert spans[5]["attributes"]["mytracelight.origin"] == "auto.http.django"
 
     commit_spans = [
         span
@@ -613,7 +613,7 @@ def test_db_atomic_execute(
     assert len(commit_spans) == 1
     commit_span = commit_spans[0]
 
-    assert commit_span["attributes"]["sentry.origin"] == "auto.db.django"
+    assert commit_span["attributes"]["mytracelight.origin"] == "auto.db.django"
 
     # Verify other database attributes
     assert commit_span["attributes"].get(SPANDATA.DB_SYSTEM_NAME) == "postgresql"
@@ -692,7 +692,7 @@ VALUES ('password', false, %s, %s, %s, %s, false, true, %s);"""
     # Ensure operation is persisted
     assert User.objects.exists()
 
-    assert spans[3]["attributes"]["sentry.origin"] == "manual"
+    assert spans[3]["attributes"]["mytracelight.origin"] == "manual"
 
     commit_spans = [
         span
@@ -702,7 +702,7 @@ VALUES ('password', false, %s, %s, %s, %s, false, true, %s);"""
     assert len(commit_spans) == 1
     commit_span = commit_spans[0]
 
-    assert commit_span["attributes"]["sentry.origin"] == "auto.db.django"
+    assert commit_span["attributes"]["mytracelight.origin"] == "auto.db.django"
 
     # Verify other database attributes
     assert commit_span["attributes"].get(SPANDATA.DB_SYSTEM_NAME) == "sqlite"
@@ -747,7 +747,7 @@ def test_db_atomic_rollback_execute(
     # Ensure operation is rolled back
     assert not User.objects.using("postgres").exists()
 
-    assert spans[5]["attributes"]["sentry.origin"] == "auto.http.django"
+    assert spans[5]["attributes"]["mytracelight.origin"] == "auto.http.django"
 
     rollback_spans = [
         span
@@ -758,7 +758,7 @@ def test_db_atomic_rollback_execute(
     assert len(rollback_spans) == 1
     rollback_span = rollback_spans[0]
 
-    assert rollback_span["attributes"]["sentry.origin"] == "auto.db.django"
+    assert rollback_span["attributes"]["mytracelight.origin"] == "auto.db.django"
 
     # Verify other database attributes
     assert rollback_span["attributes"].get(SPANDATA.DB_SYSTEM_NAME) == "postgresql"
@@ -839,7 +839,7 @@ VALUES ('password', false, %s, %s, %s, %s, false, true, %s);"""
     # Ensure operation is rolled back
     assert not User.objects.exists()
 
-    assert spans[3]["attributes"]["sentry.origin"] == "manual"
+    assert spans[3]["attributes"]["mytracelight.origin"] == "manual"
 
     rollback_spans = [
         span
@@ -850,7 +850,7 @@ VALUES ('password', false, %s, %s, %s, %s, false, true, %s);"""
     assert len(rollback_spans) == 1
     rollback_span = rollback_spans[0]
 
-    assert rollback_span["attributes"]["sentry.origin"] == "auto.db.django"
+    assert rollback_span["attributes"]["mytracelight.origin"] == "auto.db.django"
 
     # Verify other database attributes
     assert rollback_span["attributes"].get(SPANDATA.DB_SYSTEM_NAME) == "sqlite"
@@ -895,7 +895,7 @@ def test_db_atomic_execute_exception(
     # Ensure operation is rolled back
     assert not User.objects.using("postgres").exists()
 
-    assert spans[5]["attributes"]["sentry.origin"] == "auto.http.django"
+    assert spans[5]["attributes"]["mytracelight.origin"] == "auto.http.django"
 
     rollback_spans = [
         span
@@ -906,7 +906,7 @@ def test_db_atomic_execute_exception(
     assert len(rollback_spans) == 1
     rollback_span = rollback_spans[0]
 
-    assert rollback_span["attributes"]["sentry.origin"] == "auto.db.django"
+    assert rollback_span["attributes"]["mytracelight.origin"] == "auto.db.django"
 
     # Verify other database attributes
     assert rollback_span["attributes"].get(SPANDATA.DB_SYSTEM_NAME) == "postgresql"
@@ -989,7 +989,7 @@ VALUES ('password', false, %s, %s, %s, %s, false, true, %s);"""
     # Ensure operation is rolled back
     assert not User.objects.exists()
 
-    assert spans[3]["attributes"]["sentry.origin"] == "manual"
+    assert spans[3]["attributes"]["mytracelight.origin"] == "manual"
 
     rollback_spans = [
         span
@@ -999,7 +999,7 @@ VALUES ('password', false, %s, %s, %s, %s, false, true, %s);"""
     assert len(rollback_spans) == 1
     rollback_span = rollback_spans[0]
 
-    assert rollback_span["attributes"]["sentry.origin"] == "auto.db.django"
+    assert rollback_span["attributes"]["mytracelight.origin"] == "auto.db.django"
 
     # Verify other database attributes
     assert rollback_span["attributes"].get(SPANDATA.DB_SYSTEM_NAME) == "sqlite"

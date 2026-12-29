@@ -453,7 +453,7 @@ def test_span_origin(
     spans = [item.payload for item in items]
     segment = spans[-1]
     assert segment["is_segment"] is True
-    assert segment["attributes"]["sentry.origin"] == "auto.http.bottle"
+    assert segment["attributes"]["mytracelight.origin"] == "auto.http.bottle"
 
 
 def test_basic(mytracelight_init, capture_items):
@@ -483,8 +483,8 @@ def test_basic(mytracelight_init, capture_items):
     assert segment["is_segment"] is True
     assert "parent_span_id" not in segment
     assert segment["status"] == "ok"
-    assert segment["attributes"]["sentry.op"] == "http.server"
-    assert segment["attributes"]["sentry.origin"] == "auto.http.bottle"
+    assert segment["attributes"]["mytracelight.op"] == "http.server"
+    assert segment["attributes"]["mytracelight.origin"] == "auto.http.bottle"
     assert segment["attributes"]["http.request.method"] == "GET"
     assert segment["attributes"]["http.response.status_code"] == 200
     assert segment["name"] == "/message"
@@ -537,7 +537,7 @@ def test_segment_name_and_source(
     assert segment["is_segment"] is True
 
     assert segment["name"].endswith(expected_name)
-    assert segment["attributes"]["sentry.segment.name.source"] == expected_source
+    assert segment["attributes"]["mytracelight.segment.name.source"] == expected_source
 
 
 def test_http_route(

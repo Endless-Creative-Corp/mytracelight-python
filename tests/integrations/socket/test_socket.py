@@ -23,8 +23,8 @@ def test_getaddrinfo_trace(mytracelight_init, capture_items):
     spans = [item.payload for item in items]
     dns_span, _root = spans
 
-    assert dns_span["attributes"]["sentry.op"] == "socket.dns"
-    assert dns_span["attributes"]["sentry.origin"] == "auto.socket.socket"
+    assert dns_span["attributes"]["mytracelight.op"] == "socket.dns"
+    assert dns_span["attributes"]["mytracelight.origin"] == "auto.socket.socket"
     assert dns_span["name"] == f"localhost:{PORT}"
     assert dns_span["attributes"]["server.address"] == "localhost"
     assert dns_span["attributes"]["server.port"] == PORT
@@ -50,12 +50,12 @@ def test_create_connection_trace(mytracelight_init, capture_items):
     # spans finish in order: dns (inner) ends first, connect ends, then root
     dns_span, connect_span, _root = spans
 
-    assert connect_span["attributes"]["sentry.op"] == "socket.connection"
+    assert connect_span["attributes"]["mytracelight.op"] == "socket.connection"
     assert connect_span["name"] == f"localhost:{PORT}"
     assert connect_span["attributes"]["server.address"] == "localhost"
     assert connect_span["attributes"]["server.port"] == PORT
 
-    assert dns_span["attributes"]["sentry.op"] == "socket.dns"
+    assert dns_span["attributes"]["mytracelight.op"] == "socket.dns"
     assert dns_span["name"] == f"localhost:{PORT}"
     assert dns_span["attributes"]["server.address"] == "localhost"
     assert dns_span["attributes"]["server.port"] == PORT
@@ -77,8 +77,8 @@ def test_span_origin(mytracelight_init, capture_items):
     spans = [item.payload for item in items]
     dns_span, connect_span, _root = spans
 
-    assert connect_span["attributes"]["sentry.op"] == "socket.connection"
-    assert connect_span["attributes"]["sentry.origin"] == "auto.socket.socket"
+    assert connect_span["attributes"]["mytracelight.op"] == "socket.connection"
+    assert connect_span["attributes"]["mytracelight.origin"] == "auto.socket.socket"
 
-    assert dns_span["attributes"]["sentry.op"] == "socket.dns"
-    assert dns_span["attributes"]["sentry.origin"] == "auto.socket.socket"
+    assert dns_span["attributes"]["mytracelight.op"] == "socket.dns"
+    assert dns_span["attributes"]["mytracelight.origin"] == "auto.socket.socket"

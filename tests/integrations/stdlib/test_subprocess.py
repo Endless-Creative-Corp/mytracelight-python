@@ -132,9 +132,9 @@ def test_subprocess_basic(
     ) = (item.payload for item in items if item.type == "span")
 
     assert (
-        subprocess_init_span["attributes"]["sentry.op"],
-        subprocess_wait_span["attributes"]["sentry.op"],
-        subprocess_communicate_span["attributes"]["sentry.op"],
+        subprocess_init_span["attributes"]["mytracelight.op"],
+        subprocess_wait_span["attributes"]["mytracelight.op"],
+        subprocess_communicate_span["attributes"]["mytracelight.op"],
     ) == ("subprocess", "subprocess.wait", "subprocess.communicate")
 
     # span hierarchy
@@ -221,19 +221,22 @@ def test_subprocess_span_origin(
     mytracelight_sdk.flush()
     spans = [item.payload for item in items]
 
-    assert spans[3]["attributes"]["sentry.origin"] == "manual"
+    assert spans[3]["attributes"]["mytracelight.origin"] == "manual"
 
-    assert spans[0]["attributes"]["sentry.op"] == "subprocess"
+    assert spans[0]["attributes"]["mytracelight.op"] == "subprocess"
     assert (
-        spans[0]["attributes"]["sentry.origin"] == "auto.subprocess.stdlib.subprocess"
+        spans[0]["attributes"]["mytracelight.origin"]
+        == "auto.subprocess.stdlib.subprocess"
     )
 
-    assert spans[1]["attributes"]["sentry.op"] == "subprocess.wait"
+    assert spans[1]["attributes"]["mytracelight.op"] == "subprocess.wait"
     assert (
-        spans[1]["attributes"]["sentry.origin"] == "auto.subprocess.stdlib.subprocess"
+        spans[1]["attributes"]["mytracelight.origin"]
+        == "auto.subprocess.stdlib.subprocess"
     )
 
-    assert spans[2]["attributes"]["sentry.op"] == "subprocess.communicate"
+    assert spans[2]["attributes"]["mytracelight.op"] == "subprocess.communicate"
     assert (
-        spans[2]["attributes"]["sentry.origin"] == "auto.subprocess.stdlib.subprocess"
+        spans[2]["attributes"]["mytracelight.origin"]
+        == "auto.subprocess.stdlib.subprocess"
     )

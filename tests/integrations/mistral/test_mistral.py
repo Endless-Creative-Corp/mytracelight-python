@@ -95,7 +95,9 @@ def test_nonstreaming_chat(
     mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     (span,) = (
-        span for span in spans if span["attributes"].get("sentry.op") == OP.GEN_AI_CHAT
+        span
+        for span in spans
+        if span["attributes"].get("mytracelight.op") == OP.GEN_AI_CHAT
     )
 
     assert span["name"] == "chat mistral-medium-latest"
@@ -163,7 +165,9 @@ async def test_nonstreaming_chat_async(
     mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     (span,) = (
-        span for span in spans if span["attributes"].get("sentry.op") == OP.GEN_AI_CHAT
+        span
+        for span in spans
+        if span["attributes"].get("mytracelight.op") == OP.GEN_AI_CHAT
     )
 
     assert span["name"] == "chat mistral-medium-latest"
@@ -419,7 +423,9 @@ def test_input_attributes_nonstreaming_chat(
     mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     (span,) = (
-        span for span in spans if span["attributes"].get("sentry.op") == OP.GEN_AI_CHAT
+        span
+        for span in spans
+        if span["attributes"].get("mytracelight.op") == OP.GEN_AI_CHAT
     )
 
     assert span["name"] == "chat mistral-medium-latest"
@@ -668,7 +674,9 @@ async def test_input_attributes_nonstreaming_chat_async(
     mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     (span,) = (
-        span for span in spans if span["attributes"].get("sentry.op") == OP.GEN_AI_CHAT
+        span
+        for span in spans
+        if span["attributes"].get("mytracelight.op") == OP.GEN_AI_CHAT
     )
 
     assert span["name"] == "chat mistral-medium-latest"
@@ -721,7 +729,9 @@ def test_output_attributes_nonstreaming_chat(
     mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     (span,) = (
-        span for span in spans if span["attributes"].get("sentry.op") == OP.GEN_AI_CHAT
+        span
+        for span in spans
+        if span["attributes"].get("mytracelight.op") == OP.GEN_AI_CHAT
     )
 
     assert span["name"] == "chat mistral-medium-latest"
@@ -782,7 +792,9 @@ async def test_output_attributes_nonstreaming_chat_async(
     mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     (span,) = (
-        span for span in spans if span["attributes"].get("sentry.op") == OP.GEN_AI_CHAT
+        span
+        for span in spans
+        if span["attributes"].get("mytracelight.op") == OP.GEN_AI_CHAT
     )
 
     assert span["name"] == "chat mistral-medium-latest"

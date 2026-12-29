@@ -199,7 +199,7 @@ def test_cache_spans_middleware(
     mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     # first_event - cache.get
-    assert spans[0]["attributes"]["sentry.op"] == "cache.get"
+    assert spans[0]["attributes"]["mytracelight.op"] == "cache.get"
     assert spans[0]["name"].startswith("views.decorators.cache.cache_header.")
     assert spans[0]["attributes"]["network.peer.address"] is not None
     assert spans[0]["attributes"]["cache.key"][0].startswith(
@@ -208,7 +208,7 @@ def test_cache_spans_middleware(
     assert not spans[0]["attributes"]["cache.hit"]
     assert "cache.item_size" not in spans[0]["attributes"]
     # first_event - cache.put
-    assert spans[1]["attributes"]["sentry.op"] == "cache.put"
+    assert spans[1]["attributes"]["mytracelight.op"] == "cache.put"
     assert spans[1]["name"].startswith("views.decorators.cache.cache_header.")
     assert spans[1]["attributes"]["network.peer.address"] is not None
     assert spans[1]["attributes"]["cache.key"][0].startswith(
@@ -222,7 +222,7 @@ def test_cache_spans_middleware(
     mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     # second_event - cache.get
-    assert spans[4]["attributes"]["sentry.op"] == "cache.get"
+    assert spans[4]["attributes"]["mytracelight.op"] == "cache.get"
     assert spans[4]["name"].startswith("views.decorators.cache.cache_header.")
     assert spans[4]["attributes"]["network.peer.address"] is not None
     assert spans[4]["attributes"]["cache.key"][0].startswith(
@@ -231,7 +231,7 @@ def test_cache_spans_middleware(
     assert spans[4]["attributes"]["cache.hit"]
     assert spans[4]["attributes"]["cache.item_size"] == 2
     # second_event - cache.get 2
-    assert spans[5]["attributes"]["sentry.op"] == "cache.get"
+    assert spans[5]["attributes"]["mytracelight.op"] == "cache.get"
     assert spans[5]["name"].startswith("views.decorators.cache.cache_page.")
     assert spans[5]["attributes"]["network.peer.address"] is not None
     assert spans[5]["attributes"]["cache.key"][0].startswith(
@@ -266,9 +266,9 @@ def test_cache_spans_enabled_by_default(
 
     mytracelight_sdk.flush()
     spans = [item.payload for item in items]
-    assert spans[0]["attributes"]["sentry.op"] == "cache.get"
+    assert spans[0]["attributes"]["mytracelight.op"] == "cache.get"
     assert spans[0]["name"].startswith("views.decorators.cache.cache_header.")
-    assert spans[1]["attributes"]["sentry.op"] == "cache.put"
+    assert spans[1]["attributes"]["mytracelight.op"] == "cache.put"
     assert spans[1]["name"].startswith("views.decorators.cache.cache_header.")
 
 
@@ -296,7 +296,7 @@ def test_cache_spans_decorator(
     mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     # first_event - cache.get
-    assert spans[0]["attributes"]["sentry.op"] == "cache.get"
+    assert spans[0]["attributes"]["mytracelight.op"] == "cache.get"
     assert spans[0]["name"].startswith("views.decorators.cache.cache_header.")
     assert spans[0]["attributes"]["network.peer.address"] is not None
     assert spans[0]["attributes"]["cache.key"][0].startswith(
@@ -305,7 +305,7 @@ def test_cache_spans_decorator(
     assert not spans[0]["attributes"]["cache.hit"]
     assert "cache.item_size" not in spans[0]["attributes"]
     # first_event - cache.put
-    assert spans[1]["attributes"]["sentry.op"] == "cache.put"
+    assert spans[1]["attributes"]["mytracelight.op"] == "cache.put"
     assert spans[1]["name"].startswith("views.decorators.cache.cache_header.")
     assert spans[1]["attributes"]["network.peer.address"] is not None
     assert spans[1]["attributes"]["cache.key"][0].startswith(
@@ -318,7 +318,7 @@ def test_cache_spans_decorator(
     mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     # second_event - cache.get
-    assert spans[5]["attributes"]["sentry.op"] == "cache.get"
+    assert spans[5]["attributes"]["mytracelight.op"] == "cache.get"
     assert spans[5]["name"].startswith("views.decorators.cache.cache_page.")
     assert spans[5]["attributes"]["network.peer.address"] is not None
     assert spans[5]["attributes"]["cache.key"][0].startswith(
@@ -352,7 +352,7 @@ def test_cache_spans_templatetag(
     mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     # first_event - cache.get
-    assert spans[0]["attributes"]["sentry.op"] == "cache.get"
+    assert spans[0]["attributes"]["mytracelight.op"] == "cache.get"
     assert spans[0]["name"].startswith("template.cache.some_identifier.")
     assert spans[0]["attributes"]["network.peer.address"] is not None
     assert spans[0]["attributes"]["cache.key"][0].startswith(
@@ -361,7 +361,7 @@ def test_cache_spans_templatetag(
     assert not spans[0]["attributes"]["cache.hit"]
     assert "cache.item_size" not in spans[0]["attributes"]
     # first_event - cache.put
-    assert spans[1]["attributes"]["sentry.op"] == "cache.put"
+    assert spans[1]["attributes"]["mytracelight.op"] == "cache.put"
     assert spans[1]["name"].startswith("template.cache.some_identifier.")
     assert spans[1]["attributes"]["network.peer.address"] is not None
     assert spans[1]["attributes"]["cache.key"][0].startswith(
@@ -376,7 +376,7 @@ def test_cache_spans_templatetag(
 
     assert len(spans) == 5
     # second_event - cache.get
-    assert spans[3]["attributes"]["sentry.op"] == "cache.get"
+    assert spans[3]["attributes"]["mytracelight.op"] == "cache.get"
     assert spans[3]["name"].startswith("template.cache.some_identifier.")
     assert spans[3]["attributes"]["network.peer.address"] is not None
     assert spans[3]["attributes"]["cache.key"][0].startswith(
@@ -545,15 +545,15 @@ def test_cache_spans_item_size(
     mytracelight_sdk.flush()
     spans = [item.payload for item in items]
 
-    assert spans[0]["attributes"]["sentry.op"] == "cache.get"
+    assert spans[0]["attributes"]["mytracelight.op"] == "cache.get"
     assert not spans[0]["attributes"]["cache.hit"]
     assert "cache.item_size" not in spans[0]["attributes"]
 
-    assert spans[1]["attributes"]["sentry.op"] == "cache.put"
+    assert spans[1]["attributes"]["mytracelight.op"] == "cache.put"
     assert "cache.hit" not in spans[1]["attributes"]
     assert spans[1]["attributes"]["cache.item_size"] == 2
 
-    assert spans[2]["attributes"]["sentry.op"] == "cache.put"
+    assert spans[2]["attributes"]["mytracelight.op"] == "cache.put"
     assert "cache.hit" not in spans[2]["attributes"]
     assert spans[2]["attributes"]["cache.item_size"] == 58
 
@@ -563,11 +563,11 @@ def test_cache_spans_item_size(
 
     assert len(spans) == 7
 
-    assert spans[4]["attributes"]["sentry.op"] == "cache.get"
+    assert spans[4]["attributes"]["mytracelight.op"] == "cache.get"
     assert spans[4]["attributes"]["cache.hit"]
     assert spans[4]["attributes"]["cache.item_size"] == 2
 
-    assert spans[5]["attributes"]["sentry.op"] == "cache.get"
+    assert spans[5]["attributes"]["mytracelight.op"] == "cache.get"
     assert spans[5]["attributes"]["cache.hit"]
     assert spans[5]["attributes"]["cache.item_size"] == 58
 
@@ -613,26 +613,26 @@ def test_cache_spans_get_custom_default(
     spans = [item.payload for item in items]
     assert len(spans) == 9
 
-    assert spans[0]["attributes"]["sentry.op"] == "cache.put"
+    assert spans[0]["attributes"]["mytracelight.op"] == "cache.put"
     assert spans[0]["name"] == f"S{id}"
 
-    assert spans[1]["attributes"]["sentry.op"] == "cache.put"
+    assert spans[1]["attributes"]["mytracelight.op"] == "cache.put"
     assert spans[1]["name"] == f"S{id + 1}"
 
     for span in (spans[2], spans[3]):
-        assert span["attributes"]["sentry.op"] == "cache.get"
+        assert span["attributes"]["mytracelight.op"] == "cache.get"
         assert span["name"] == f"S{id}"
         assert span["attributes"]["cache.hit"]
         assert span["attributes"]["cache.item_size"] == 10
 
     for span in (spans[4], spans[5]):
-        assert span["attributes"]["sentry.op"] == "cache.get"
+        assert span["attributes"]["mytracelight.op"] == "cache.get"
         assert span["name"] == f"S{id + 1}"
         assert span["attributes"]["cache.hit"]
         assert span["attributes"]["cache.item_size"] == 0
 
     for span in (spans[6], spans[7]):
-        assert span["attributes"]["sentry.op"] == "cache.get"
+        assert span["attributes"]["mytracelight.op"] == "cache.get"
         assert span["name"] == f"S{id + 2}"
         assert not span["attributes"]["cache.hit"]
         assert "cache.item_size" not in span["attributes"]
@@ -671,30 +671,30 @@ def test_cache_spans_get_many(
     spans = [item.payload for item in items]
     assert len(spans) == 8
 
-    assert spans[2]["attributes"]["sentry.op"] == "cache.get"
+    assert spans[2]["attributes"]["mytracelight.op"] == "cache.get"
     assert spans[2]["name"] == f"S{id}, S{id + 1}"
     assert not spans[2]["attributes"]["cache.hit"]
 
-    assert spans[0]["attributes"]["sentry.op"] == "cache.get"
+    assert spans[0]["attributes"]["mytracelight.op"] == "cache.get"
     assert spans[0]["name"] == f"S{id}"
     assert not spans[0]["attributes"]["cache.hit"]
 
-    assert spans[1]["attributes"]["sentry.op"] == "cache.get"
+    assert spans[1]["attributes"]["mytracelight.op"] == "cache.get"
     assert spans[1]["name"] == f"S{id + 1}"
     assert not spans[1]["attributes"]["cache.hit"]
 
-    assert spans[3]["attributes"]["sentry.op"] == "cache.put"
+    assert spans[3]["attributes"]["mytracelight.op"] == "cache.put"
     assert spans[3]["name"] == f"S{id}"
 
-    assert spans[6]["attributes"]["sentry.op"] == "cache.get"
+    assert spans[6]["attributes"]["mytracelight.op"] == "cache.get"
     assert spans[6]["name"] == f"S{id}, S{id + 1}"
     assert spans[6]["attributes"]["cache.hit"]
 
-    assert spans[4]["attributes"]["sentry.op"] == "cache.get"
+    assert spans[4]["attributes"]["mytracelight.op"] == "cache.get"
     assert spans[4]["name"] == f"S{id}"
     assert spans[4]["attributes"]["cache.hit"]
 
-    assert spans[5]["attributes"]["sentry.op"] == "cache.get"
+    assert spans[5]["attributes"]["mytracelight.op"] == "cache.get"
     assert spans[5]["name"] == f"S{id + 1}"
     assert not spans[5]["attributes"]["cache.hit"]
 
@@ -731,16 +731,16 @@ def test_cache_spans_set_many(
     spans = [item.payload for item in items]
     assert len(spans) == 5
 
-    assert spans[2]["attributes"]["sentry.op"] == "cache.put"
+    assert spans[2]["attributes"]["mytracelight.op"] == "cache.put"
     assert spans[2]["name"] == f"S{id}, S{id + 1}"
 
-    assert spans[0]["attributes"]["sentry.op"] == "cache.put"
+    assert spans[0]["attributes"]["mytracelight.op"] == "cache.put"
     assert spans[0]["name"] == f"S{id}"
 
-    assert spans[1]["attributes"]["sentry.op"] == "cache.put"
+    assert spans[1]["attributes"]["mytracelight.op"] == "cache.put"
     assert spans[1]["name"] == f"S{id + 1}"
 
-    assert spans[3]["attributes"]["sentry.op"] == "cache.get"
+    assert spans[3]["attributes"]["mytracelight.op"] == "cache.get"
     assert spans[3]["name"] == f"S{id}"
 
 
@@ -770,11 +770,11 @@ def test_span_origin_cache(
     mytracelight_sdk.flush()
     spans = [item.payload for item in items]
 
-    assert spans[1]["attributes"]["sentry.origin"] == "auto.http.django"
+    assert spans[1]["attributes"]["mytracelight.origin"] == "auto.http.django"
 
     for span in spans:
-        assert span["attributes"]["sentry.origin"] == "auto.http.django"
-        if span["attributes"]["sentry.op"].startswith("cache."):
+        assert span["attributes"]["mytracelight.origin"] == "auto.http.django"
+        if span["attributes"]["mytracelight.op"].startswith("cache."):
             cache_span_found = True
 
     assert cache_span_found

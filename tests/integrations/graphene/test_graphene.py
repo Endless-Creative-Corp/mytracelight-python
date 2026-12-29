@@ -211,7 +211,7 @@ def test_graphql_span_holds_query_information(mytracelight_init, capture_items):
     graphql_span, flask_segment = spans
 
     assert graphql_span["name"] == query["operationName"]
-    assert graphql_span["attributes"]["sentry.op"] == OP.GRAPHQL_QUERY
+    assert graphql_span["attributes"]["mytracelight.op"] == OP.GRAPHQL_QUERY
     assert (
         graphql_span["attributes"]["graphql.operation.name"] == query["operationName"]
     )
@@ -265,7 +265,7 @@ def test_graphql_span_data_collection_sync(
     graphql_span, flask_segment = spans
 
     assert graphql_span["name"] == query["operationName"]
-    assert graphql_span["attributes"]["sentry.op"] == OP.GRAPHQL_QUERY
+    assert graphql_span["attributes"]["mytracelight.op"] == OP.GRAPHQL_QUERY
     assert (
         graphql_span["attributes"]["graphql.operation.name"] == query["operationName"]
     )
@@ -328,7 +328,7 @@ def test_graphql_span_data_collection_async(
     graphql_span, segment = spans
 
     assert graphql_span["name"] == query["operationName"]
-    assert graphql_span["attributes"]["sentry.op"] == OP.GRAPHQL_QUERY
+    assert graphql_span["attributes"]["mytracelight.op"] == OP.GRAPHQL_QUERY
     assert (
         graphql_span["attributes"]["graphql.operation.name"] == query["operationName"]
     )

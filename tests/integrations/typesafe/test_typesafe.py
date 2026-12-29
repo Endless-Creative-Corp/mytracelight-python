@@ -110,7 +110,7 @@ def test_system_one(mytracelight_init, capture_items, typesafe_response):
     (span,) = (
         span
         for span in spans
-        if span["attributes"].get("sentry.op") == OP.GEN_AI_DECIDE
+        if span["attributes"].get("mytracelight.op") == OP.GEN_AI_DECIDE
     )
     assert span["name"] == "decide jev-latest"
 
@@ -263,7 +263,7 @@ async def test_system_one_async(mytracelight_init, capture_items, typesafe_respo
     (span,) = (
         span
         for span in spans
-        if span["attributes"].get("sentry.op") == OP.GEN_AI_DECIDE
+        if span["attributes"].get("mytracelight.op") == OP.GEN_AI_DECIDE
     )
     assert span["name"] == "decide jev-latest"
 

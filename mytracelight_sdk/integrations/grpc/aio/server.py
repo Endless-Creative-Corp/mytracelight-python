@@ -58,9 +58,9 @@ class ServerInterceptor(grpc.aio.ServerInterceptor):  # type: ignore
                     with mytracelight_sdk.start_span(
                         name=name,
                         attributes={
-                            "sentry.op": OP.GRPC_SERVER,
-                            "sentry.segment.name.source": SegmentNameSource.CUSTOM.value,
-                            "sentry.origin": SPAN_ORIGIN,
+                            "mytracelight.op": OP.GRPC_SERVER,
+                            "mytracelight.segment.name.source": SegmentNameSource.CUSTOM.value,
+                            "mytracelight.origin": SPAN_ORIGIN,
                         },
                         parent_span=None,
                     ):

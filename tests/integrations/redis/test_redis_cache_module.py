@@ -33,7 +33,7 @@ def test_no_cache_basic(mytracelight_init, capture_items):
     assert len(items) == 2
     db_span, parent_span = items[0].payload, items[1].payload
     assert parent_span["name"] == "custom parent"
-    assert db_span["attributes"]["sentry.op"] == OP.DB_QUERY
+    assert db_span["attributes"]["mytracelight.op"] == OP.DB_QUERY
 
 
 def test_cache_basic(mytracelight_init, capture_items):
@@ -65,36 +65,36 @@ def test_cache_basic(mytracelight_init, capture_items):
     payloads = [item.payload for item in items]
 
     # hget: db only (HGET is not a cache command)
-    assert payloads[0]["attributes"]["sentry.op"] == OP.DB_QUERY
+    assert payloads[0]["attributes"]["mytracelight.op"] == OP.DB_QUERY
     assert payloads[0]["attributes"][SPANDATA.DB_OPERATION_NAME] == "HGET"
 
     # get: db then cache.get
-    assert payloads[1]["attributes"]["sentry.op"] == OP.DB_QUERY
+    assert payloads[1]["attributes"]["mytracelight.op"] == OP.DB_QUERY
     assert payloads[1]["attributes"][SPANDATA.DB_OPERATION_NAME] == "GET"
-    assert payloads[2]["attributes"]["sentry.op"] == "cache.get"
+    assert payloads[2]["attributes"]["mytracelight.op"] == "cache.get"
     assert payloads[2]["attributes"][SPANDATA.DB_QUERY_TEXT] == "GET 'mycachekey'"
 
     # set: db then cache.put
-    assert payloads[3]["attributes"]["sentry.op"] == OP.DB_QUERY
+    assert payloads[3]["attributes"]["mytracelight.op"] == OP.DB_QUERY
     assert payloads[3]["attributes"][SPANDATA.DB_OPERATION_NAME] == "SET"
-    assert payloads[4]["attributes"]["sentry.op"] == "cache.put"
+    assert payloads[4]["attributes"]["mytracelight.op"] == "cache.put"
     assert (
         payloads[4]["attributes"][SPANDATA.DB_QUERY_TEXT] == "SET 'mycachekey1' 'bla'"
     )
 
     # setex: db then cache.put
-    assert payloads[5]["attributes"]["sentry.op"] == OP.DB_QUERY
+    assert payloads[5]["attributes"]["mytracelight.op"] == OP.DB_QUERY
     assert payloads[5]["attributes"][SPANDATA.DB_OPERATION_NAME] == "SETEX"
-    assert payloads[6]["attributes"]["sentry.op"] == "cache.put"
+    assert payloads[6]["attributes"]["mytracelight.op"] == "cache.put"
     assert (
         payloads[6]["attributes"][SPANDATA.DB_QUERY_TEXT]
         == "SETEX 'mycachekey2' 10 'blub'"
     )
 
     # mget: db then cache.get
-    assert payloads[7]["attributes"]["sentry.op"] == OP.DB_QUERY
+    assert payloads[7]["attributes"]["mytracelight.op"] == OP.DB_QUERY
     assert payloads[7]["attributes"][SPANDATA.DB_OPERATION_NAME] == "MGET"
-    assert payloads[8]["attributes"]["sentry.op"] == "cache.get"
+    assert payloads[8]["attributes"]["mytracelight.op"] == "cache.get"
     assert (
         payloads[8]["attributes"][SPANDATA.DB_QUERY_TEXT]
         == "MGET 'mycachekey1' 'mycachekey2'"
@@ -129,25 +129,25 @@ def test_cache_keys(mytracelight_init, capture_items):
     payloads = [item.payload for item in items]
 
     # somethingelse: db only
-    assert payloads[0]["attributes"]["sentry.op"] == OP.DB_QUERY
+    assert payloads[0]["attributes"]["mytracelight.op"] == OP.DB_QUERY
     assert payloads[0]["name"] == "GET 'somethingelse'"
 
     # blub: db then cache.get
-    assert payloads[1]["attributes"]["sentry.op"] == OP.DB_QUERY
+    assert payloads[1]["attributes"]["mytracelight.op"] == OP.DB_QUERY
     assert payloads[1]["name"] == "GET 'blub'"
-    assert payloads[2]["attributes"]["sentry.op"] == "cache.get"
+    assert payloads[2]["attributes"]["mytracelight.op"] == "cache.get"
     assert payloads[2]["name"] == "blub"
     assert payloads[2]["attributes"][SPANDATA.DB_QUERY_TEXT] == "GET 'blub'"
 
     # blubkeything: db then cache.get
-    assert payloads[3]["attributes"]["sentry.op"] == OP.DB_QUERY
+    assert payloads[3]["attributes"]["mytracelight.op"] == OP.DB_QUERY
     assert payloads[3]["name"] == "GET 'blubkeything'"
-    assert payloads[4]["attributes"]["sentry.op"] == "cache.get"
+    assert payloads[4]["attributes"]["mytracelight.op"] == "cache.get"
     assert payloads[4]["name"] == "blubkeything"
     assert payloads[4]["attributes"][SPANDATA.DB_QUERY_TEXT] == "GET 'blubkeything'"
 
     # bl: db only (no prefix match)
-    assert payloads[5]["attributes"]["sentry.op"] == OP.DB_QUERY
+    assert payloads[5]["attributes"]["mytracelight.op"] == OP.DB_QUERY
     assert payloads[5]["name"] == "GET 'bl'"
 
     assert payloads[6]["name"] == "custom parent"
@@ -182,9 +182,9 @@ def test_cache_data(mytracelight_init, capture_items):
     payloads = [item.payload for item in items]
 
     # First get (miss)
-    assert payloads[0]["attributes"]["sentry.op"] == OP.DB_QUERY
+    assert payloads[0]["attributes"]["mytracelight.op"] == OP.DB_QUERY
     cache_get_miss = payloads[1]
-    assert cache_get_miss["attributes"]["sentry.op"] == "cache.get"
+    assert cache_get_miss["attributes"]["mytracelight.op"] == "cache.get"
     assert cache_get_miss["name"] == "mycachekey"
     assert cache_get_miss["attributes"]["cache.key"] == ["mycachekey"]
     assert cache_get_miss["attributes"]["cache.hit"] is False
@@ -199,9 +199,9 @@ def test_cache_data(mytracelight_init, capture_items):
         assert cache_get_miss["attributes"]["network.peer.address"] == host
 
     # Set
-    assert payloads[2]["attributes"]["sentry.op"] == OP.DB_QUERY
+    assert payloads[2]["attributes"]["mytracelight.op"] == OP.DB_QUERY
     cache_put = payloads[3]
-    assert cache_put["attributes"]["sentry.op"] == "cache.put"
+    assert cache_put["attributes"]["mytracelight.op"] == "cache.put"
     assert cache_put["name"] == "mycachekey"
     assert cache_put["attributes"]["cache.key"] == ["mycachekey"]
     assert "cache.hit" not in cache_put["attributes"]
@@ -216,9 +216,9 @@ def test_cache_data(mytracelight_init, capture_items):
         assert cache_put["attributes"]["network.peer.address"] == host
 
     # Second get (hit)
-    assert payloads[4]["attributes"]["sentry.op"] == OP.DB_QUERY
+    assert payloads[4]["attributes"]["mytracelight.op"] == OP.DB_QUERY
     cache_get_hit = payloads[5]
-    assert cache_get_hit["attributes"]["sentry.op"] == "cache.get"
+    assert cache_get_hit["attributes"]["mytracelight.op"] == "cache.get"
     assert cache_get_hit["attributes"]["cache.key"] == ["mycachekey"]
     assert cache_get_hit["attributes"]["cache.hit"] is True
     assert cache_get_hit["attributes"]["cache.item_size"] == 18
@@ -266,7 +266,7 @@ def test_cache_prefixes(mytracelight_init, capture_items):
     assert payloads[-1]["name"] == "custom parent"
 
     cache_spans = [
-        p for p in payloads if p["attributes"].get("sentry.op") == "cache.get"
+        p for p in payloads if p["attributes"].get("mytracelight.op") == "cache.get"
     ]
     assert len(cache_spans) == 5
 

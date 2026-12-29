@@ -82,8 +82,8 @@ def _wrap_middleware(middleware: "Any", middleware_name: str) -> "Any":
         middleware_span = mytracelight_sdk.start_span(
             name=description,
             attributes={
-                "sentry.op": OP.MIDDLEWARE,
-                "sentry.origin": DjangoIntegration.origin,
+                "mytracelight.op": OP.MIDDLEWARE,
+                "mytracelight.origin": DjangoIntegration.origin,
                 SPANDATA.MIDDLEWARE_NAME: middleware_name,
             },
         )

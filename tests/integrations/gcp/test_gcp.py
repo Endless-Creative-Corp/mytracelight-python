@@ -400,7 +400,7 @@ def test_error_has_new_trace_context_performance_disabled(run_cloud_function):
 def test_error_has_existing_trace_context_performance_disabled(run_cloud_function):
     """
     Check if a 'trace' context is added to errors and transactions
-    from the incoming 'sentry-trace' header when performance monitoring is disabled.
+    from the incoming 'mytracelight-trace' header when performance monitoring is disabled.
     """
     trace_id = "471a43a4192642f0b136d5159a501701"
     parent_span_id = "6e8f22c393e68f19"
@@ -414,7 +414,7 @@ def test_error_has_existing_trace_context_performance_disabled(run_cloud_functio
 
         from collections import namedtuple
         GCPEvent = namedtuple("GCPEvent", ["headers"])
-        event = GCPEvent(headers={"sentry-trace": "%s"})
+        event = GCPEvent(headers={"mytracelight-trace": "%s"})
 
         def cloud_function(functionhandler, event):
             mytracelight_sdk.capture_message("hi")
@@ -466,7 +466,7 @@ def test_span_origin(run_cloud_function):
     )
 
     assert len(span_items) == 1
-    assert span_items[0]["attributes"]["sentry.origin"] == "auto.function.gcp"
+    assert span_items[0]["attributes"]["mytracelight.origin"] == "auto.function.gcp"
 
 
 def test_performance_no_error(run_cloud_function):
@@ -493,9 +493,9 @@ def test_performance_no_error(run_cloud_function):
 
     assert segment_span["is_segment"] is True
     assert segment_span["name"] == "Google Cloud function"
-    assert segment_span["attributes"]["sentry.op"] == "function.gcp"
-    assert segment_span["attributes"]["sentry.origin"] == "auto.function.gcp"
-    assert segment_span["attributes"]["sentry.segment.name.source"] == "component"
+    assert segment_span["attributes"]["mytracelight.op"] == "function.gcp"
+    assert segment_span["attributes"]["mytracelight.origin"] == "auto.function.gcp"
+    assert segment_span["attributes"]["mytracelight.segment.name.source"] == "component"
     assert segment_span["attributes"]["cloud.provider"] == "gcp"
     assert segment_span["attributes"]["faas.name"] == "Google Cloud function"
     assert segment_span["attributes"]["gcp.project.id"] == "serverless_project"
@@ -533,9 +533,9 @@ def test_performance_error(run_cloud_function):
     segment_span = span_items[0]
     assert segment_span["is_segment"] is True
     assert segment_span["name"] == "Google Cloud function"
-    assert segment_span["attributes"]["sentry.op"] == "function.gcp"
-    assert segment_span["attributes"]["sentry.origin"] == "auto.function.gcp"
-    assert segment_span["attributes"]["sentry.segment.name.source"] == "component"
+    assert segment_span["attributes"]["mytracelight.op"] == "function.gcp"
+    assert segment_span["attributes"]["mytracelight.origin"] == "auto.function.gcp"
+    assert segment_span["attributes"]["mytracelight.segment.name.source"] == "component"
     assert segment_span["attributes"]["cloud.provider"] == "gcp"
     assert segment_span["attributes"]["faas.name"] == "Google Cloud function"
     assert segment_span["attributes"]["gcp.project.id"] == "serverless_project"
@@ -557,7 +557,7 @@ def test_existing_trace_context(run_cloud_function):
 
         from collections import namedtuple
         GCPEvent = namedtuple("GCPEvent", ["headers"])
-        event = GCPEvent(headers={"sentry-trace": "%s"})
+        event = GCPEvent(headers={"mytracelight-trace": "%s"})
 
         def cloud_function(functionhandler, event):
             mytracelight_sdk.capture_message("hi")
@@ -582,9 +582,9 @@ def test_existing_trace_context(run_cloud_function):
     assert segment_span["is_segment"] is True
     assert segment_span["trace_id"] == trace_id
     assert segment_span["name"] == "Google Cloud function"
-    assert segment_span["attributes"]["sentry.op"] == "function.gcp"
-    assert segment_span["attributes"]["sentry.origin"] == "auto.function.gcp"
-    assert segment_span["attributes"]["sentry.segment.name.source"] == "component"
+    assert segment_span["attributes"]["mytracelight.op"] == "function.gcp"
+    assert segment_span["attributes"]["mytracelight.origin"] == "auto.function.gcp"
+    assert segment_span["attributes"]["mytracelight.segment.name.source"] == "component"
     assert segment_span["attributes"]["cloud.provider"] == "gcp"
     assert segment_span["attributes"]["faas.name"] == "Google Cloud function"
     assert segment_span["attributes"]["gcp.project.id"] == "serverless_project"

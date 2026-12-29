@@ -183,8 +183,8 @@ def wrap_async_view(callback: "Any") -> "Any":
         with mytracelight_sdk.start_span(
             name=request.resolver_match.view_name,
             attributes={
-                "sentry.op": OP.VIEW_RENDER,
-                "sentry.origin": DjangoIntegration.origin,
+                "mytracelight.op": OP.VIEW_RENDER,
+                "mytracelight.origin": DjangoIntegration.origin,
             },
         ):
             return await callback(request, *args, **kwargs)

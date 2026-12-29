@@ -240,8 +240,8 @@ class MyTraceLightLangchainCallback(BaseCallbackHandler):
                     else parent,
                     name=name,
                     attributes={
-                        "sentry.op": op,
-                        "sentry.origin": origin,
+                        "mytracelight.op": op,
+                        "mytracelight.origin": origin,
                     },
                 )
 
@@ -249,8 +249,8 @@ class MyTraceLightLangchainCallback(BaseCallbackHandler):
             span = mytracelight_sdk.start_span(
                 name=name,
                 attributes={
-                    "sentry.op": op,
-                    "sentry.origin": origin,
+                    "mytracelight.op": op,
+                    "mytracelight.origin": origin,
                 },
             )
 
@@ -277,8 +277,8 @@ class MyTraceLightLangchainCallback(BaseCallbackHandler):
                     else parent,
                     name=name,
                     attributes={
-                        "sentry.op": op,
-                        "sentry.origin": origin,
+                        "mytracelight.op": op,
+                        "mytracelight.origin": origin,
                     },
                 )
 
@@ -286,8 +286,8 @@ class MyTraceLightLangchainCallback(BaseCallbackHandler):
             context = _AgentFrameworkChatGenerationContext(
                 name=name,
                 attributes={
-                    "sentry.op": op,
-                    "sentry.origin": origin,
+                    "mytracelight.op": op,
+                    "mytracelight.origin": origin,
                 },
             )
 
@@ -1133,8 +1133,8 @@ def _wrap_agent_executor_invoke(f: "Callable[..., Any]") -> "Callable[..., Any]"
         with mytracelight_sdk.start_span(
             name=f"invoke_agent {run_name}" if run_name else "invoke_agent",
             attributes={
-                "sentry.op": OP.GEN_AI_INVOKE_AGENT,
-                "sentry.origin": LangchainIntegration.origin,
+                "mytracelight.op": OP.GEN_AI_INVOKE_AGENT,
+                "mytracelight.origin": LangchainIntegration.origin,
                 SPANDATA.GEN_AI_OPERATION_NAME: "invoke_agent",
             },
         ) as span:
@@ -1182,8 +1182,8 @@ def _wrap_agent_executor_stream(f: "Callable[..., Any]") -> "Callable[..., Any]"
         span = mytracelight_sdk.start_span(
             name=f"invoke_agent {run_name}" if run_name else "invoke_agent",
             attributes={
-                "sentry.op": OP.GEN_AI_INVOKE_AGENT,
-                "sentry.origin": LangchainIntegration.origin,
+                "mytracelight.op": OP.GEN_AI_INVOKE_AGENT,
+                "mytracelight.origin": LangchainIntegration.origin,
                 SPANDATA.GEN_AI_OPERATION_NAME: "invoke_agent",
             },
         )

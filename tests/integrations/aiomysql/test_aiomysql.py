@@ -783,11 +783,11 @@ async def test_span_origin(mytracelight_init, capture_items):
     segment_spans = [s for s in spans if s.get("is_segment")]
 
     assert len(segment_spans) == 1
-    assert segment_spans[0]["attributes"]["sentry.origin"] == "manual"
+    assert segment_spans[0]["attributes"]["mytracelight.origin"] == "manual"
 
     assert len(non_segment_spans) == 3
     for span in non_segment_spans:
-        assert span["attributes"]["sentry.origin"] == "auto.db.aiomysql"
+        assert span["attributes"]["mytracelight.origin"] == "auto.db.aiomysql"
 
 
 @pytest.mark.asyncio

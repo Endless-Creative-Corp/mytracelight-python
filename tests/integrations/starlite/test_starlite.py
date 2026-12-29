@@ -162,7 +162,7 @@ def test_transaction_name_and_source(
     spans = [item.payload for item in items]
     spans = [span for span in spans if expected_tx_name in span["name"]]
     assert len(spans) == 1
-    assert spans[0]["attributes"]["sentry.segment.name.source"] == "component"
+    assert spans[0]["attributes"]["mytracelight.segment.name.source"] == "component"
 
 
 def test_middleware_spans(mytracelight_init, capture_items):
@@ -197,7 +197,7 @@ def test_middleware_spans(mytracelight_init, capture_items):
     middleware_spans = [
         item.payload
         for item in items
-        if item.payload.get("attributes", {}).get("sentry.op", "") == OP.MIDDLEWARE
+        if item.payload.get("attributes", {}).get("mytracelight.op", "") == OP.MIDDLEWARE
         and item.payload.get("name") in expected
     ]
     assert len(middleware_spans) == 3
@@ -251,13 +251,13 @@ def test_middleware_callback_spans(mytracelight_init, capture_items):
     actual_starlite_spans = [
         item.payload
         for item in items
-        if OP.MIDDLEWARE in item.payload.get("attributes", {}).get("sentry.op", "")
+        if OP.MIDDLEWARE in item.payload.get("attributes", {}).get("mytracelight.op", "")
     ]
     assert len(actual_starlite_spans) == 3
 
     def is_matching_span(expected_span, actual_span):
         return (
-            expected_span["op"] == actual_span["attributes"]["sentry.op"]
+            expected_span["op"] == actual_span["attributes"]["mytracelight.op"]
             and expected_span["description"] == actual_span["name"]
         )
 
@@ -344,13 +344,13 @@ def test_middleware_partial_receive_send(mytracelight_init, capture_items):
     actual_starlite_spans = [
         item.payload
         for item in items
-        if OP.MIDDLEWARE in item.payload.get("attributes", {}).get("sentry.op", "")
+        if OP.MIDDLEWARE in item.payload.get("attributes", {}).get("mytracelight.op", "")
     ]
     assert len(actual_starlite_spans) == 3
 
     def is_matching_span(expected_span, actual_span):
         return expected_span["op"] == actual_span["attributes"][
-            "sentry.op"
+            "mytracelight.op"
         ] and actual_span["name"].startswith(expected_span["description"])
 
     for expected_span in expected_starlite_spans:
@@ -390,11 +390,11 @@ def test_span_origin(mytracelight_init, capture_items):
     starlite_items = [
         item
         for item in items
-        if item.payload.get("attributes", {}).get("sentry.op", "") == OP.MIDDLEWARE
+        if item.payload.get("attributes", {}).get("mytracelight.op", "") == OP.MIDDLEWARE
     ]
     assert len(starlite_items) > 0
     for item in starlite_items:
-        assert item.payload["attributes"]["sentry.origin"] == "auto.http.starlite"
+        assert item.payload["attributes"]["mytracelight.origin"] == "auto.http.starlite"
 
 
 @pytest.mark.parametrize(

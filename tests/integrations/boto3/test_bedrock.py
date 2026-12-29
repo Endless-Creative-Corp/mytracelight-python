@@ -454,7 +454,9 @@ def test_converse(
     mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     (span,) = (
-        span for span in spans if span["attributes"].get("sentry.op") == OP.GEN_AI_CHAT
+        span
+        for span in spans
+        if span["attributes"].get("mytracelight.op") == OP.GEN_AI_CHAT
     )
 
     assert span["attributes"][SPANDATA.GEN_AI_PROVIDER_NAME] == "aws.bedrock"
@@ -528,7 +530,9 @@ def test_converse_error(
     mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     (span,) = (
-        span for span in spans if span["attributes"].get("sentry.op") == OP.GEN_AI_CHAT
+        span
+        for span in spans
+        if span["attributes"].get("mytracelight.op") == OP.GEN_AI_CHAT
     )
 
     assert span["attributes"][SPANDATA.GEN_AI_PROVIDER_NAME] == "aws.bedrock"
@@ -611,7 +615,9 @@ def test_converse_tool_definitions(
     mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     (span,) = (
-        span for span in spans if span["attributes"].get("sentry.op") == OP.GEN_AI_CHAT
+        span
+        for span in spans
+        if span["attributes"].get("mytracelight.op") == OP.GEN_AI_CHAT
     )
 
     assert (
@@ -656,7 +662,9 @@ def test_converse_input_attributes(
     mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     (span,) = (
-        span for span in spans if span["attributes"].get("sentry.op") == OP.GEN_AI_CHAT
+        span
+        for span in spans
+        if span["attributes"].get("mytracelight.op") == OP.GEN_AI_CHAT
     )
 
     assert json.loads(span["attributes"][SPANDATA.GEN_AI_SYSTEM_INSTRUCTIONS]) == [
@@ -713,7 +721,9 @@ def test_converse_output_attributes(
     mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     (span,) = (
-        span for span in spans if span["attributes"].get("sentry.op") == OP.GEN_AI_CHAT
+        span
+        for span in spans
+        if span["attributes"].get("mytracelight.op") == OP.GEN_AI_CHAT
     )
 
     assert (
@@ -759,7 +769,9 @@ def test_converse_stream(
     mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     (span,) = (
-        span for span in spans if span["attributes"].get("sentry.op") == OP.GEN_AI_CHAT
+        span
+        for span in spans
+        if span["attributes"].get("mytracelight.op") == OP.GEN_AI_CHAT
     )
 
     assert span["attributes"][SPANDATA.GEN_AI_PROVIDER_NAME] == "aws.bedrock"
@@ -820,7 +832,9 @@ def test_converse_stream_error_during_iteration(
     mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     (span,) = (
-        span for span in spans if span["attributes"].get("sentry.op") == OP.GEN_AI_CHAT
+        span
+        for span in spans
+        if span["attributes"].get("mytracelight.op") == OP.GEN_AI_CHAT
     )
 
     assert span["status"] == "error"
@@ -892,7 +906,9 @@ def test_converse_stream_tool_definitions(
     mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     (span,) = (
-        span for span in spans if span["attributes"].get("sentry.op") == OP.GEN_AI_CHAT
+        span
+        for span in spans
+        if span["attributes"].get("mytracelight.op") == OP.GEN_AI_CHAT
     )
 
     assert (
@@ -941,7 +957,9 @@ def test_converse_stream_input_attributes(
     mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     (span,) = (
-        span for span in spans if span["attributes"].get("sentry.op") == OP.GEN_AI_CHAT
+        span
+        for span in spans
+        if span["attributes"].get("mytracelight.op") == OP.GEN_AI_CHAT
     )
 
     assert json.loads(span["attributes"][SPANDATA.GEN_AI_SYSTEM_INSTRUCTIONS]) == [
@@ -1153,7 +1171,9 @@ def test_converse_stream_output_attributes(
     mytracelight_sdk.flush()
     spans = [item.payload for item in items]
     (span,) = (
-        span for span in spans if span["attributes"].get("sentry.op") == OP.GEN_AI_CHAT
+        span
+        for span in spans
+        if span["attributes"].get("mytracelight.op") == OP.GEN_AI_CHAT
     )
 
     assert json.loads(span["attributes"][SPANDATA.GEN_AI_OUTPUT_MESSAGES]) == [

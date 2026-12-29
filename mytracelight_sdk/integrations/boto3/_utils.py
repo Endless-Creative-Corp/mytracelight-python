@@ -72,7 +72,7 @@ def _get_batch_error_type(response: "Any") -> "Optional[str]":
 def _get_propagation_headers(
     ctx: "AwsCallContext", span: "Optional[Span]"
 ) -> "Dict[str, str]":
-    """Return the `sentry-trace` and `baggage` headers a call propagates to its consumer."""
+    """Return the `mytracelight-trace` and `baggage` headers a call propagates to its consumer."""
     if ctx.endpoint_url is None or not should_propagate_trace(
         mytracelight_sdk.get_client(), ctx.endpoint_url
     ):
@@ -91,7 +91,7 @@ def _inject_message_attributes(
     ctx: "AwsCallContext", span: "Optional[Span]", body_key: str, entries_key: str
 ) -> "Optional[Dict[str, Any]]":
     """
-    Return a copy of `ctx.params` with `sentry-trace` and `baggage` added in
+    Return a copy of `ctx.params` with `mytracelight-trace` and `baggage` added in
     string message attributes, or to each batch entry with room for them.
     """
     carrier = {

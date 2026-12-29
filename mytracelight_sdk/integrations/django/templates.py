@@ -60,8 +60,8 @@ def patch_templates() -> None:
         with mytracelight_sdk.start_span(
             name=_get_template_name_description(self.template_name),
             attributes={
-                "sentry.op": OP.TEMPLATE_RENDER,
-                "sentry.origin": DjangoIntegration.origin,
+                "mytracelight.op": OP.TEMPLATE_RENDER,
+                "mytracelight.origin": DjangoIntegration.origin,
             },
         ):
             return real_rendered_content.fget(self)
@@ -94,8 +94,8 @@ def patch_templates() -> None:
         with mytracelight_sdk.start_span(
             name=_get_template_name_description(template_name),
             attributes={
-                "sentry.op": OP.TEMPLATE_RENDER,
-                "sentry.origin": DjangoIntegration.origin,
+                "mytracelight.op": OP.TEMPLATE_RENDER,
+                "mytracelight.origin": DjangoIntegration.origin,
             },
         ):
             return real_render(request, template_name, context, *args, **kwargs)

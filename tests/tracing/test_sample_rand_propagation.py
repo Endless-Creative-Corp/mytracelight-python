@@ -19,8 +19,8 @@ def test_continue_trace_with_sample_rand(mytracelight_init):
     mytracelight_init(traces_sample_rate=1.0)
 
     headers = {
-        "sentry-trace": "00000000000000000000000000000000-0000000000000000-1",
-        "baggage": "sentry-sample_rand=0.100000,sentry-sample_rate=0.5",
+        "mytracelight-trace": "00000000000000000000000000000000-0000000000000000-1",
+        "baggage": "mytracelight-sample_rand=0.100000,mytracelight-sample_rate=0.5",
     }
 
     mytracelight_sdk.continue_trace(headers)
@@ -36,8 +36,8 @@ def test_continue_trace_missing_sample_rand(mytracelight_init):
     mytracelight_init(traces_sample_rate=1.0)
 
     headers = {
-        "sentry-trace": "00000000000000000000000000000000-0000000000000000",
-        "baggage": "sentry-placeholder=asdf",
+        "mytracelight-trace": "00000000000000000000000000000000-0000000000000000",
+        "baggage": "mytracelight-placeholder=asdf",
     }
 
     with mock.patch(

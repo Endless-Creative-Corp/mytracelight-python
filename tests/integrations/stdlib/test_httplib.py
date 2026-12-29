@@ -259,15 +259,15 @@ def test_outgoing_trace_headers(mytracelight_init, capture_items):
             return already_patched_getresponse(self, *args, **kwargs)
 
     headers = {
-        "sentry-trace": "771a43a4192642f0b136d5159a501700-1234567890abcdef-1",
+        "mytracelight-trace": "771a43a4192642f0b136d5159a501700-1234567890abcdef-1",
         "baggage": (
             "other-vendor-value-1=foo;bar;baz,"
-            "sentry-trace_id=771a43a4192642f0b136d5159a501700,"
-            "sentry-public_key=49d0f7386ad645858ae85020e393bef3,"
-            "sentry-sample_rate=0.01337,"
-            "sentry-user_id=Am%C3%A9lie,"
-            "sentry-sample_rand=0.000005,"
-            "sentry-sampled=true,"
+            "mytracelight-trace_id=771a43a4192642f0b136d5159a501700,"
+            "mytracelight-public_key=49d0f7386ad645858ae85020e393bef3,"
+            "mytracelight-sample_rate=0.01337,"
+            "mytracelight-user_id=Am%C3%A9lie,"
+            "mytracelight-sample_rand=0.000005,"
+            "mytracelight-sampled=true,"
             "other-vendor-value-2=foo;bar;"
         ),
     }
@@ -277,7 +277,7 @@ def test_outgoing_trace_headers(mytracelight_init, capture_items):
     with mytracelight_sdk.start_span(
         name="/interactions/other-dogs/new-dog",
         attributes={
-            "sentry.op": "greeting.sniff",
+            "mytracelight.op": "greeting.sniff",
         },
     ):
         connection = HTTPSConnectionRecordingRequestHeaders("localhost", port=PORT)
@@ -293,15 +293,15 @@ def test_outgoing_trace_headers(mytracelight_init, capture_items):
     )
 
     expected_outgoing_baggage = (
-        "sentry-trace_id=771a43a4192642f0b136d5159a501700,"
-        "sentry-public_key=49d0f7386ad645858ae85020e393bef3,"
-        "sentry-sample_rate=0.01337,"
-        "sentry-user_id=Am%C3%A9lie,"
-        "sentry-sample_rand=0.000005,"
-        "sentry-sampled=true"
+        "mytracelight-trace_id=771a43a4192642f0b136d5159a501700,"
+        "mytracelight-public_key=49d0f7386ad645858ae85020e393bef3,"
+        "mytracelight-sample_rate=0.01337,"
+        "mytracelight-user_id=Am%C3%A9lie,"
+        "mytracelight-sample_rand=0.000005,"
+        "mytracelight-sampled=true"
     )
 
-    assert request_headers["sentry-trace"] == expected_mytracelight_trace
+    assert request_headers["mytracelight-trace"] == expected_mytracelight_trace
     assert request_headers["baggage"] == expected_outgoing_baggage
 
 
@@ -349,16 +349,16 @@ def test_outgoing_trace_headers_head_sdk(mytracelight_init, capture_items):
     )
 
     expected_outgoing_baggage = (
-        "sentry-trace_id=%s,"
-        "sentry-sample_rand=0.250000,"
-        "sentry-environment=production,"
-        "sentry-release=foo,"
-        "sentry-transaction=Head%%20SDK%%20tx,"
-        "sentry-sample_rate=0.5,"
-        "sentry-sampled=true"
+        "mytracelight-trace_id=%s,"
+        "mytracelight-sample_rand=0.250000,"
+        "mytracelight-environment=production,"
+        "mytracelight-release=foo,"
+        "mytracelight-transaction=Head%%20SDK%%20tx,"
+        "mytracelight-sample_rate=0.5,"
+        "mytracelight-sampled=true"
     ) % request_span["trace_id"]
 
-    assert request_headers["sentry-trace"] == expected_mytracelight_trace
+    assert request_headers["mytracelight-trace"] == expected_mytracelight_trace
     assert request_headers["baggage"] == expected_outgoing_baggage
 
 
@@ -392,13 +392,13 @@ def test_outgoing_trace_headers_no_current_span(mytracelight_init):
             return already_patched_getresponse(self, *args, **kwargs)
 
     headers = {
-        "sentry-trace": "771a43a4192642f0b136d5159a501700-1234567890abcdef-1",
+        "mytracelight-trace": "771a43a4192642f0b136d5159a501700-1234567890abcdef-1",
         "baggage": (
-            "sentry-trace_id=771a43a4192642f0b136d5159a501700,"
-            "sentry-public_key=49d0f7386ad645858ae85020e393bef3,"
-            "sentry-sample_rate=0.01337,"
-            "sentry-sample_rand=0.000005,"
-            "sentry-sampled=true"
+            "mytracelight-trace_id=771a43a4192642f0b136d5159a501700,"
+            "mytracelight-public_key=49d0f7386ad645858ae85020e393bef3,"
+            "mytracelight-sample_rate=0.01337,"
+            "mytracelight-sample_rand=0.000005,"
+            "mytracelight-sampled=true"
         ),
     }
 
@@ -413,18 +413,18 @@ def test_outgoing_trace_headers_no_current_span(mytracelight_init):
     # Trace is still propagated, carrying the trace_id from the propagation
     # context. The span id segment is generated for the propagation context
     # (there is no active span), so we assert the stable trace_id prefix.
-    assert request_headers["sentry-trace"].startswith(
+    assert request_headers["mytracelight-trace"].startswith(
         "771a43a4192642f0b136d5159a501700-"
     )
 
     # The outgoing baggage is fully deterministic: it is the frozen incoming
     # baggage from the propagation context.
     expected_outgoing_baggage = (
-        "sentry-trace_id=771a43a4192642f0b136d5159a501700,"
-        "sentry-public_key=49d0f7386ad645858ae85020e393bef3,"
-        "sentry-sample_rate=0.01337,"
-        "sentry-sample_rand=0.000005,"
-        "sentry-sampled=true"
+        "mytracelight-trace_id=771a43a4192642f0b136d5159a501700,"
+        "mytracelight-public_key=49d0f7386ad645858ae85020e393bef3,"
+        "mytracelight-sample_rate=0.01337,"
+        "mytracelight-sample_rand=0.000005,"
+        "mytracelight-sampled=true"
     )
     assert request_headers["baggage"] == expected_outgoing_baggage
 
@@ -522,8 +522,8 @@ def test_option_trace_propagation_targets(
 
     headers = {
         "baggage": (
-            "sentry-trace_id=771a43a4192642f0b136d5159a501700, "
-            "sentry-public_key=49d0f7386ad645858ae85020e393bef3, sentry-sample_rate=0.01337, "
+            "mytracelight-trace_id=771a43a4192642f0b136d5159a501700, "
+            "mytracelight-public_key=49d0f7386ad645858ae85020e393bef3, mytracelight-sample_rate=0.01337, "
         )
     }
     mytracelight_sdk.continue_trace(headers)
@@ -531,7 +531,7 @@ def test_option_trace_propagation_targets(
     with mytracelight_sdk.start_span(
         name="/interactions/other-dogs/new-dog",
         attributes={
-            "sentry.op": "greeting.sniff",
+            "mytracelight.op": "greeting.sniff",
         },
     ):
         connection = HTTPSConnectionRecordingRequestHeaders(host)
@@ -539,10 +539,10 @@ def test_option_trace_propagation_targets(
         connection.getresponse()
 
     if trace_propagated:
-        assert "sentry-trace" in request_headers
+        assert "mytracelight-trace" in request_headers
         assert "baggage" in request_headers
     else:
-        assert "sentry-trace" not in request_headers
+        assert "mytracelight-trace" not in request_headers
         assert "baggage" not in request_headers
 
 
@@ -798,10 +798,10 @@ def test_span_origin(mytracelight_init, capture_items):
 
     mytracelight_sdk.flush()
     spans = [item.payload for item in items]
-    assert spans[1]["attributes"]["sentry.origin"] == "manual"
+    assert spans[1]["attributes"]["mytracelight.origin"] == "manual"
 
-    assert spans[0]["attributes"]["sentry.op"] == "http.client"
-    assert spans[0]["attributes"]["sentry.origin"] == "auto.http.stdlib.httplib"
+    assert spans[0]["attributes"]["mytracelight.op"] == "http.client"
+    assert spans[0]["attributes"]["mytracelight.origin"] == "auto.http.stdlib.httplib"
 
 
 def test_http_timeout(monkeypatch, mytracelight_init, capture_items):
@@ -817,7 +817,7 @@ def test_http_timeout(monkeypatch, mytracelight_init, capture_items):
         with mytracelight_sdk.start_span(
             name="name",
             attributes={
-                "sentry.op": "op",
+                "mytracelight.op": "op",
             },
         ):
             conn = HTTPConnection("localhost", port=PORT)
@@ -828,7 +828,7 @@ def test_http_timeout(monkeypatch, mytracelight_init, capture_items):
     spans = [item.payload for item in items]
     assert len(spans) == 2
     span = spans[0]
-    assert span["attributes"]["sentry.op"] == "http.client"
+    assert span["attributes"]["mytracelight.op"] == "http.client"
     assert span["name"] == f"GET http://localhost:{PORT}/bla"
 
 
@@ -850,7 +850,7 @@ def test_proxy_http_tunnel(mytracelight_init, capture_items, tunnel_port):
     (span,) = (
         span
         for span in spans
-        if span["attributes"].get("sentry.origin") == "auto.http.stdlib.httplib"
+        if span["attributes"].get("mytracelight.origin") == "auto.http.stdlib.httplib"
     )
 
     port_modifier = f":{tunnel_port}" if tunnel_port else ""
@@ -940,7 +940,7 @@ def test_url_query_data_collection(
     (span,) = (
         item.payload
         for item in items
-        if item.payload["attributes"].get("sentry.origin") == "auto.http.stdlib.httplib"
+        if item.payload["attributes"].get("mytracelight.origin") == "auto.http.stdlib.httplib"
     )
 
     if expected_query is None:
@@ -987,7 +987,7 @@ def test_url_full_reassembly(
     (span,) = (
         item.payload
         for item in items
-        if item.payload["attributes"].get("sentry.origin") == "auto.http.stdlib.httplib"
+        if item.payload["attributes"].get("mytracelight.origin") == "auto.http.stdlib.httplib"
     )
 
     base_url = "http://localhost:{}/some/random/url".format(PORT)

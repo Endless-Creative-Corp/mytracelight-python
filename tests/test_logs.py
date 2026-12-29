@@ -41,23 +41,23 @@ def test_logs_basics(mytracelight_init, capture_items):
 
     get_client().flush()
     logs = [item.payload for item in items]
-    assert logs[0]["attributes"]["sentry.severity_text"] == "trace"
-    assert logs[0]["attributes"]["sentry.severity_number"] == 1
+    assert logs[0]["attributes"]["mytracelight.severity_text"] == "trace"
+    assert logs[0]["attributes"]["mytracelight.severity_number"] == 1
 
-    assert logs[1]["attributes"]["sentry.severity_text"] == "debug"
-    assert logs[1]["attributes"]["sentry.severity_number"] == 5
+    assert logs[1]["attributes"]["mytracelight.severity_text"] == "debug"
+    assert logs[1]["attributes"]["mytracelight.severity_number"] == 5
 
-    assert logs[2]["attributes"]["sentry.severity_text"] == "info"
-    assert logs[2]["attributes"]["sentry.severity_number"] == 9
+    assert logs[2]["attributes"]["mytracelight.severity_text"] == "info"
+    assert logs[2]["attributes"]["mytracelight.severity_number"] == 9
 
-    assert logs[3]["attributes"]["sentry.severity_text"] == "warn"
-    assert logs[3]["attributes"]["sentry.severity_number"] == 13
+    assert logs[3]["attributes"]["mytracelight.severity_text"] == "warn"
+    assert logs[3]["attributes"]["mytracelight.severity_number"] == 13
 
-    assert logs[4]["attributes"]["sentry.severity_text"] == "error"
-    assert logs[4]["attributes"]["sentry.severity_number"] == 17
+    assert logs[4]["attributes"]["mytracelight.severity_text"] == "error"
+    assert logs[4]["attributes"]["mytracelight.severity_number"] == 17
 
-    assert logs[5]["attributes"]["sentry.severity_text"] == "fatal"
-    assert logs[5]["attributes"]["sentry.severity_number"] == 21
+    assert logs[5]["attributes"]["mytracelight.severity_text"] == "fatal"
+    assert logs[5]["attributes"]["mytracelight.severity_number"] == 21
 
 
 def test_logs_before_send_log(mytracelight_init, capture_items):
@@ -99,10 +99,10 @@ def test_logs_before_send_log(mytracelight_init, capture_items):
     logs = [item.payload for item in items]
     assert len(logs) == 4
 
-    assert logs[0]["attributes"]["sentry.severity_text"] == "trace"
-    assert logs[1]["attributes"]["sentry.severity_text"] == "debug"
-    assert logs[2]["attributes"]["sentry.severity_text"] == "info"
-    assert logs[3]["attributes"]["sentry.severity_text"] == "warn"
+    assert logs[0]["attributes"]["mytracelight.severity_text"] == "trace"
+    assert logs[1]["attributes"]["mytracelight.severity_text"] == "debug"
+    assert logs[2]["attributes"]["mytracelight.severity_text"] == "info"
+    assert logs[3]["attributes"]["mytracelight.severity_text"] == "warn"
     assert before_log_called is True
 
 
@@ -204,13 +204,13 @@ def test_logs_attributes(mytracelight_init, capture_items):
 
     for k, v in attrs.items():
         assert logs[0]["attributes"][k] == v
-    assert logs[0]["attributes"]["sentry.environment"] == "production"
+    assert logs[0]["attributes"]["mytracelight.environment"] == "production"
     if mytracelight_sdk.get_client().options.get("release") is not None:
-        assert "sentry.release" in logs[0]["attributes"]
-    assert logs[0]["attributes"]["sentry.message.parameter.my_var"] == "some value"
+        assert "mytracelight.release" in logs[0]["attributes"]
+    assert logs[0]["attributes"]["mytracelight.message.parameter.my_var"] == "some value"
     assert logs[0]["attributes"][SPANDATA.SERVER_ADDRESS] == "test-server"
-    assert logs[0]["attributes"]["sentry.sdk.name"].startswith("mytracelight.python")
-    assert logs[0]["attributes"]["sentry.sdk.version"] == VERSION
+    assert logs[0]["attributes"]["mytracelight.sdk.name"].startswith("mytracelight.python")
+    assert logs[0]["attributes"]["mytracelight.sdk.version"] == VERSION
 
 
 def test_logs_message_params(mytracelight_init, capture_items):
@@ -235,48 +235,48 @@ def test_logs_message_params(mytracelight_init, capture_items):
     logs = [item.payload for item in items]
 
     assert logs[0]["body"] == "The recorded value was '1'"
-    assert logs[0]["attributes"]["sentry.message.parameter.int_var"] == 1
+    assert logs[0]["attributes"]["mytracelight.message.parameter.int_var"] == 1
     assert (
-        logs[0]["attributes"]["sentry.message.template"]
+        logs[0]["attributes"]["mytracelight.message.template"]
         == "The recorded value was '{int_var}'"
     )
 
     assert logs[1]["body"] == "The recorded value was '2.0'"
-    assert logs[1]["attributes"]["sentry.message.parameter.float_var"] == 2.0
+    assert logs[1]["attributes"]["mytracelight.message.parameter.float_var"] == 2.0
     assert (
-        logs[1]["attributes"]["sentry.message.template"]
+        logs[1]["attributes"]["mytracelight.message.template"]
         == "The recorded value was '{float_var}'"
     )
 
     assert logs[2]["body"] == "The recorded value was 'False'"
-    assert logs[2]["attributes"]["sentry.message.parameter.bool_var"] is False
+    assert logs[2]["attributes"]["mytracelight.message.parameter.bool_var"] is False
     assert (
-        logs[2]["attributes"]["sentry.message.template"]
+        logs[2]["attributes"]["mytracelight.message.template"]
         == "The recorded value was '{bool_var}'"
     )
 
     assert logs[3]["body"] == "The recorded value was 'some string value'"
     assert (
-        logs[3]["attributes"]["sentry.message.parameter.string_var"]
+        logs[3]["attributes"]["mytracelight.message.parameter.string_var"]
         == "some string value"
     )
     assert (
-        logs[3]["attributes"]["sentry.message.template"]
+        logs[3]["attributes"]["mytracelight.message.template"]
         == "The recorded value was '{string_var}'"
     )
 
     assert logs[4]["body"] == "The recorded error was 'some error'"
     assert (
-        logs[4]["attributes"]["sentry.message.parameter.error"]
+        logs[4]["attributes"]["mytracelight.message.parameter.error"]
         == "Exception('some error')"
     )
     assert (
-        logs[4]["attributes"]["sentry.message.template"]
+        logs[4]["attributes"]["mytracelight.message.template"]
         == "The recorded error was '{error}'"
     )
 
     assert logs[5]["body"] == "The recorded value was hardcoded."
-    assert "sentry.message.template" not in logs[5]["attributes"]
+    assert "mytracelight.message.template" not in logs[5]["attributes"]
 
 
 def test_logs_tied_to_segments(mytracelight_init, capture_items):
@@ -430,7 +430,7 @@ def test_logs_with_literal_braces(
 ):
     """
     Test that log messages with literal braces (like JSON) work without crashing.
-    This is a regression test for issue #4975.
+    This is a regression test.
     """
     mytracelight_init()
     items = capture_items("log")
@@ -448,9 +448,9 @@ def test_logs_with_literal_braces(
 
     # Verify template is only stored when there are parameters
     if params:
-        assert logs[0]["attributes"]["sentry.message.template"] == message
+        assert logs[0]["attributes"]["mytracelight.message.template"] == message
     else:
-        assert "sentry.message.template" not in logs[0]["attributes"]
+        assert "mytracelight.message.template" not in logs[0]["attributes"]
 
 
 def test_transport_format(mytracelight_init, capture_envelopes):
@@ -470,7 +470,7 @@ def test_transport_format(mytracelight_init, capture_envelopes):
     assert item.headers == {
         "type": "log",
         "item_count": 1,
-        "content_type": "application/vnd.sentry.items.log+json",
+        "content_type": "application/vnd.mytracelight.items.log+json",
     }
     assert item.payload.json == {
         "version": 2,
@@ -481,23 +481,23 @@ def test_transport_format(mytracelight_init, capture_envelopes):
                 "timestamp": mock.ANY,
                 "trace_id": mock.ANY,
                 "attributes": {
-                    "sentry.environment": {
+                    "mytracelight.environment": {
                         "type": "string",
                         "value": "production",
                     },
-                    "sentry.release": {
+                    "mytracelight.release": {
                         "type": "string",
                         "value": "1.0.0",
                     },
-                    "sentry.sdk.name": {
+                    "mytracelight.sdk.name": {
                         "type": "string",
                         "value": mock.ANY,
                     },
-                    "sentry.sdk.version": {
+                    "mytracelight.sdk.version": {
                         "type": "string",
                         "value": VERSION,
                     },
-                    "sentry.severity_number": {
+                    "mytracelight.severity_number": {
                         "type": "integer",
                         "value": 13,
                     },
@@ -509,7 +509,7 @@ def test_transport_format(mytracelight_init, capture_envelopes):
                         "type": "string",
                         "value": mock.ANY,
                     },
-                    "sentry.severity_text": {
+                    "mytracelight.severity_text": {
                         "type": "string",
                         "value": "warn",
                     },
@@ -555,7 +555,7 @@ def test_batcher_drops_logs(mytracelight_init, monkeypatch):
         assert item.headers == {
             "type": "log",
             "item_count": 1,
-            "content_type": "application/vnd.sentry.items.log+json",
+            "content_type": "application/vnd.mytracelight.items.log+json",
         }
         assert item.payload.json == {
             "version": 2,
@@ -566,23 +566,23 @@ def test_batcher_drops_logs(mytracelight_init, monkeypatch):
                     "timestamp": mock.ANY,
                     "trace_id": mock.ANY,
                     "attributes": {
-                        "sentry.environment": {
+                        "mytracelight.environment": {
                             "type": "string",
                             "value": "production",
                         },
-                        "sentry.release": {
+                        "mytracelight.release": {
                             "type": "string",
                             "value": "1.0.0",
                         },
-                        "sentry.sdk.name": {
+                        "mytracelight.sdk.name": {
                             "type": "string",
                             "value": mock.ANY,
                         },
-                        "sentry.sdk.version": {
+                        "mytracelight.sdk.version": {
                             "type": "string",
                             "value": VERSION,
                         },
-                        "sentry.severity_number": {
+                        "mytracelight.severity_number": {
                             "type": "integer",
                             "value": 9,
                         },
@@ -594,7 +594,7 @@ def test_batcher_drops_logs(mytracelight_init, monkeypatch):
                             "type": "string",
                             "value": mock.ANY,
                         },
-                        "sentry.severity_text": {
+                        "mytracelight.severity_text": {
                             "type": "string",
                             "value": "info",
                         },
@@ -784,7 +784,6 @@ def test_reentrant_add_does_not_deadlock(mytracelight_init, capture_envelopes):
     This covers the scenario where GC emits a ResourceWarning during
     _to_envelope_item (or _flush_event.wait/set), and the warning is
     routed through the logging integration back into batcher.add().
-    See https://github.com/Endless-Creative-Corp/mytracelight-python/issues/5681
     """
     mytracelight_init()
     capture_envelopes()
@@ -864,7 +863,7 @@ def test_log_batcher_state_reset_in_child_after_fork(mytracelight_init):
 def test_flush_loop_swallows_flush_exception():
     """The flush loop must not let one failed flush kill the flusher thread.
 
-    Regression test for #7138: an unhandled exception inside _flush_loop
+    Regression test: an unhandled exception inside _flush_loop
     terminated the daemon flusher thread. After that logs silently stopped
     being delivered and eventually got dropped at the queue cap. The loop must
     swallow the error and keep running.

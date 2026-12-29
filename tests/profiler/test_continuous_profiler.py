@@ -217,11 +217,11 @@ def assert_single_segment_with_profile_chunks(
     assert segment["attributes"]["thread.id"]["value"] == str(thread.ident)
     assert segment["attributes"]["thread.name"]["value"] == thread.name
 
-    profiler_id = segment["attributes"]["sentry.profiler_id"]["value"]
+    profiler_id = segment["attributes"]["mytracelight.profiler_id"]["value"]
 
     assert len(child_span_list) > 0
     for span in child_span_list:
-        assert span["attributes"]["sentry.profiler_id"]["value"] == profiler_id
+        assert span["attributes"]["mytracelight.profiler_id"]["value"] == profiler_id
         assert span["attributes"]["thread.id"]["value"] == str(thread.ident)
         assert span["attributes"]["thread.name"]["value"] == thread.name
 
@@ -270,7 +270,7 @@ def assert_single_segment_without_profile_chunks(envelopes):
     assert len(items["profile_chunk"]) == 0
 
     segment = segments_list[0]
-    assert "sentry.profiler_id" not in segment["attributes"]
+    assert "mytracelight.profiler_id" not in segment["attributes"]
 
 
 @pytest.mark.forked

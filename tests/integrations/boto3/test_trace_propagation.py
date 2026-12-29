@@ -72,14 +72,14 @@ def test_botocore_merges_propagation_before_sigv4_signing(
         def _inject_third_party_baggage(request, **kwargs):
             request.headers.add_header(
                 "baggage",
-                "dd-origin=synthetics,sentry-trace_id=stale,sentry-sample_rand=0.100000",
+                "dd-origin=synthetics,mytracelight-trace_id=stale,mytracelight-sample_rand=0.100000",
             )
             request.headers.add_header("baggage", "vendor=value")
 
         signed_request_headers = {}
 
         def capture_headers_after_instrumentation(request, **kwargs):
-            for header_name in ("baggage", "sentry-trace"):
+            for header_name in ("baggage", "mytracelight-trace"):
                 signed_request_headers[header_name] = request.headers.get_all(
                     header_name
                 )
@@ -110,22 +110,22 @@ def test_botocore_merges_propagation_before_sigv4_signing(
         assert "dd-origin=synthetics" in baggage
         assert "vendor=value" in baggage
         # stale MyTraceLight `baggage` members: replace with current values.
-        assert "sentry-trace_id=" in baggage
-        assert "sentry-trace_id=stale" not in baggage
+        assert "mytracelight-trace_id=" in baggage
+        assert "mytracelight-trace_id=stale" not in baggage
         # each MyTraceLight `baggage` member appears once after merge.
-        assert baggage.count("sentry-trace_id=") == 1
-        assert baggage.count("sentry-sample_rand=") == 1
+        assert baggage.count("mytracelight-trace_id=") == 1
+        assert baggage.count("mytracelight-sample_rand=") == 1
 
-        # `sentry-trace`: one value.
-        mytracelight_trace_headers = headers.get_all("sentry-trace")
+        # `mytracelight-trace`: one value.
+        mytracelight_trace_headers = headers.get_all("mytracelight-trace")
         assert mytracelight_trace_headers is not None
         assert len(mytracelight_trace_headers) == 1
-        assert mytracelight_trace_headers == signed_request_headers["sentry-trace"]
-        # final `sentry-trace` and `baggage` are named in SignedHeaders.
+        assert mytracelight_trace_headers == signed_request_headers["mytracelight-trace"]
+        # final `mytracelight-trace` and `baggage` are named in SignedHeaders.
         signed_headers = _get_aws_sigv4_signed_headers_from_authorization_header(
             headers.get("Authorization", "")
         )
-        assert "sentry-trace" in signed_headers
+        assert "mytracelight-trace" in signed_headers
         assert ("baggage" in signed_headers) == BOTOCORE_SIGNS_BAGGAGE
     finally:
         server.shutdown()
@@ -136,7 +136,7 @@ def test_botocore_merges_propagation_before_sigv4_signing(
 def test_botocore_without_boto3_integration_preserves_signed_baggage(
     mytracelight_init,
 ):
-    """Leave signed `baggage` as-is; add unsigned `sentry-trace`."""
+    """Leave signed `baggage` as-is; add unsigned `mytracelight-trace`."""
     mytracelight_init(
         traces_sample_rate=1.0,
         default_integrations=False,
@@ -168,12 +168,12 @@ def test_botocore_without_boto3_integration_preserves_signed_baggage(
 
         assert response["ResponseMetadata"]["HTTPStatusCode"] == 200
         headers = _AwsRequestHandler.requests[-1]
-        # unsigned `sentry-trace`: add it.
-        assert len(headers.get_all("sentry-trace")) == 1
+        # unsigned `mytracelight-trace`: add it.
+        assert len(headers.get_all("mytracelight-trace")) == 1
         signed_headers = _get_aws_sigv4_signed_headers_from_authorization_header(
             headers.get("Authorization", "")
         )
-        assert "sentry-trace" not in signed_headers
+        assert "mytracelight-trace" not in signed_headers
         if BOTOCORE_SIGNS_BAGGAGE:
             # signed `baggage`: leave as-is.
             assert headers.get_all("baggage") == ["vendor=value"]
@@ -182,7 +182,7 @@ def test_botocore_without_boto3_integration_preserves_signed_baggage(
             # unsigned `baggage`: append MyTraceLight members as a separate field.
             vendor_baggage, mytracelight_baggage = headers.get_all("baggage")
             assert vendor_baggage == "vendor=value"
-            assert mytracelight_baggage.startswith("sentry-trace_id=")
+            assert mytracelight_baggage.startswith("mytracelight-trace_id=")
             assert "baggage" not in signed_headers
     finally:
         server.shutdown()
@@ -191,7 +191,7 @@ def test_botocore_without_boto3_integration_preserves_signed_baggage(
 
 
 def test_presigned_urls_do_not_require_mytracelight_headers(mytracelight_init):
-    """Do not add or sign `sentry-trace` or `baggage` on a presigned URL."""
+    """Do not add or sign `mytracelight-trace` or `baggage` on a presigned URL."""
     mytracelight_init(
         traces_sample_rate=1.0,
         default_integrations=False,
@@ -211,11 +211,11 @@ def test_presigned_urls_do_not_require_mytracelight_headers(mytracelight_init):
     )
     query = parse_qs(urlparse(url).query)
 
-    # `SignedHeaders` must not require `sentry-trace` or `baggage`.
+    # `SignedHeaders` must not require `mytracelight-trace` or `baggage`.
     assert query["X-Amz-SignedHeaders"] == ["host"]
     assert _get_aws_sigv4_signed_headers_from_url_query_string(url) == {"host"}
-    # presigned URL query must not contain `sentry-trace` or `baggage`.
-    assert "sentry-trace" not in url
+    # presigned URL query must not contain `mytracelight-trace` or `baggage`.
+    assert "mytracelight-trace" not in url
     assert "baggage" not in url
 
 
@@ -302,14 +302,14 @@ def test_message_attributes_propagation(
     assert len(sent) == message_count
     for message in sent:
         attributes = message["MessageAttributes"]
-        assert attributes.keys() == {"orderId", "sentry-trace", "baggage"}
-        assert attributes["sentry-trace"] == {
+        assert attributes.keys() == {"orderId", "mytracelight-trace", "baggage"}
+        assert attributes["mytracelight-trace"] == {
             "DataType": "String",
             "StringValue": f"{span['trace_id']}-{span['span_id']}-1",
         }
         assert attributes["baggage"]["DataType"] == "String"
         assert (
-            f"sentry-trace_id={span['trace_id']}"
+            f"mytracelight-trace_id={span['trace_id']}"
             in attributes["baggage"]["StringValue"]
         )
 

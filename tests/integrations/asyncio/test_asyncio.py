@@ -75,7 +75,7 @@ async def test_create_task(
     items = capture_items("span")
 
     with mytracelight_sdk.start_span(
-        name="not so important", attributes={"sentry.op": "root"}
+        name="not so important", attributes={"mytracelight.op": "root"}
     ):
         foo_task = asyncio.create_task(foo())
         bar_task = asyncio.create_task(bar())
@@ -95,16 +95,16 @@ async def test_create_task(
 
     assert segment["is_segment"] is True
     assert segment["name"] == "not so important"
-    assert segment["attributes"]["sentry.op"] == "root"
+    assert segment["attributes"]["mytracelight.op"] == "root"
 
     spans = [item.payload for item in items]
     assert len(spans) == 2
 
-    assert spans[0]["attributes"]["sentry.op"] == OP.FUNCTION
+    assert spans[0]["attributes"]["mytracelight.op"] == OP.FUNCTION
     assert spans[0]["name"] == "foo"
     assert spans[0]["parent_span_id"] == segment["span_id"]
 
-    assert spans[1]["attributes"]["sentry.op"] == OP.FUNCTION
+    assert spans[1]["attributes"]["mytracelight.op"] == OP.FUNCTION
     assert spans[1]["name"] == "bar"
     assert spans[1]["parent_span_id"] == segment["span_id"]
 
@@ -123,7 +123,7 @@ async def test_gather(
     items = capture_items("span")
 
     with mytracelight_sdk.start_span(
-        name="not so important", attributes={"sentry.op": "root"}
+        name="not so important", attributes={"mytracelight.op": "root"}
     ):
         await asyncio.gather(foo(), bar(), return_exceptions=True)
 
@@ -132,16 +132,16 @@ async def test_gather(
     segment = items.pop().payload
     assert segment["is_segment"] is True
     assert segment["name"] == "not so important"
-    assert segment["attributes"]["sentry.op"] == "root"
+    assert segment["attributes"]["mytracelight.op"] == "root"
 
     spans = [item.payload for item in items]
     assert len(spans) == 2
 
-    assert spans[0]["attributes"]["sentry.op"] == OP.FUNCTION
+    assert spans[0]["attributes"]["mytracelight.op"] == OP.FUNCTION
     assert spans[0]["name"] == "foo"
     assert spans[0]["parent_span_id"] == segment["span_id"]
 
-    assert spans[1]["attributes"]["sentry.op"] == OP.FUNCTION
+    assert spans[1]["attributes"]["mytracelight.op"] == OP.FUNCTION
     assert spans[1]["name"] == "bar"
     assert spans[1]["parent_span_id"] == segment["span_id"]
 
@@ -387,11 +387,11 @@ async def test_span_origin(
 
     segment = items.pop().payload
     assert segment["is_segment"] is True
-    assert segment["attributes"]["sentry.origin"] == "manual"
+    assert segment["attributes"]["mytracelight.origin"] == "manual"
 
     spans = [item.payload for item in items]
     assert len(spans) == 1
-    assert spans[0]["attributes"]["sentry.origin"] == "auto.function.asyncio"
+    assert spans[0]["attributes"]["mytracelight.origin"] == "auto.function.asyncio"
 
 
 @minimum_python_38
@@ -501,7 +501,7 @@ async def test_delayed_enable_integration(
 
     spans = [item.payload for item in items]
     assert len(spans) == 1
-    assert spans[0]["attributes"]["sentry.origin"] == "auto.function.asyncio"
+    assert spans[0]["attributes"]["mytracelight.origin"] == "auto.function.asyncio"
 
 
 @minimum_python_38
@@ -598,7 +598,7 @@ async def test_delayed_enable_integration_after_disabling(
 
     spans = [item.payload for item in items]
     assert len(spans) == 1
-    assert spans[0]["attributes"]["sentry.origin"] == "auto.function.asyncio"
+    assert spans[0]["attributes"]["mytracelight.origin"] == "auto.function.asyncio"
 
 
 @minimum_python_39

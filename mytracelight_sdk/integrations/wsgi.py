@@ -163,9 +163,9 @@ class MyTraceLightWsgiMiddleware:
                             name=_DEFAULT_TRANSACTION_NAME,
                             attributes={
                                 **request_attributes,
-                                "sentry.segment.name.source": SegmentNameSource.ROUTE,
-                                "sentry.origin": self.span_origin,
-                                "sentry.op": OP.HTTP_SERVER,
+                                "mytracelight.segment.name.source": SegmentNameSource.ROUTE,
+                                "mytracelight.origin": self.span_origin,
+                                "mytracelight.op": OP.HTTP_SERVER,
                             },
                             parent_span=None,
                         )
