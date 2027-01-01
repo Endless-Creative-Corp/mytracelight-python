@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.0
+
+- Runtime protection (`mytracelight_sdk.rasp`): WSGI and ASGI middleware that detects attacks in requests, and checks for SQL, shell, file and URL sinks. It reports by default (`monitor`) and rejects attacks in `block` mode. Nothing is active until you add it.
+- Decoys: paths and API keys no legitimate client uses, from your MyTraceLight settings. Using one is reported as a critical detection.
+
 ## 1.0.0
 
 First MyTraceLight release.
